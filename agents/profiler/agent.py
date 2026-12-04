@@ -106,6 +106,7 @@ def handler(event: dict, model=None) -> dict:
         ctx = Context(event["user_id"], event["session_id"], event["index_version"])
     except (KeyError, TypeError):
         return {"error": "user_id, session_id and index_version are required"}
+    state.use_tenant(ctx.user_id)
     return run_profiler(ctx, model or BedrockModel())
 
 

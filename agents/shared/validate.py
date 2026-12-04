@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 import jsonschema
+from referencing import Registry, Resource
 
 SCHEMA_DIR = Path(__file__).parent / "schemas"
 # Gap analysis lists whose items carry a `source` chunk id.
@@ -15,11 +16,22 @@ class SchemaError(ValueError):
 
 
 @functools.lru_cache(maxsize=None)
+def _registry() -> Registry:
+    """Schemas with an $id can be referenced by other schemas in the folder."""
+    registry = Registry()
+    for path in SCHEMA_DIR.glob("*.schema.json"):
+        doc = json.loads(path.read_text())
+        if "$id" in doc:
+            registry = registry.with_resource(doc["$id"], Resource.from_contents(doc))
+    return registry
+
+
+@functools.lru_cache(maxsize=None)
 def _validator(schema_name: str) -> jsonschema.Draft202012Validator:
     path = SCHEMA_DIR / f"{schema_name}.schema.json"
     if not path.is_file():
         raise SchemaError(f"unknown schema: {schema_name}")
-    return jsonschema.Draft202012Validator(json.loads(path.read_text()))
+    return jsonschema.Draft202012Validator(json.loads(path.read_text()), registry=_registry())
 
 
 def parse_json(text: str) -> object:
