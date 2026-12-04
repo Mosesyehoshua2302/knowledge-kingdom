@@ -1,0 +1,206 @@
+{
+  "Outputs": {
+    "ExportsOutputFnGetAttDataKey17AFBB84ArnCE2A1BC6": {
+      "Export": {
+        "Name": "interview-coach-dev-security:ExportsOutputFnGetAttDataKey17AFBB84ArnCE2A1BC6"
+      },
+      "Value": {
+        "Fn::GetAtt": [
+          "DataKey17AFBB84",
+          "Arn"
+        ]
+      }
+    },
+    "ExportsOutputRefRoleBoundary507E8DE008147A7C": {
+      "Export": {
+        "Name": "interview-coach-dev-security:ExportsOutputRefRoleBoundary507E8DE008147A7C"
+      },
+      "Value": {
+        "Ref": "RoleBoundary507E8DE0"
+      }
+    }
+  },
+  "Parameters": {
+    "BootstrapVersion": {
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+      "Type": "AWS::SSM::Parameter::Value<String>"
+    }
+  },
+  "Resources": {
+    "DataKey17AFBB84": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "Description": "Interview Coach (dev) data key",
+        "EnableKeyRotation": true,
+        "KeyPolicy": {
+          "Statement": [
+            {
+              "Action": "kms:*",
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":iam::111111111111:root"
+                    ]
+                  ]
+                }
+              },
+              "Resource": "*"
+            },
+            {
+              "Action": "kms:Decrypt",
+              "Condition": {
+                "ArnLike": {
+                  "aws:SourceArn": {
+                    "Fn::Join": [
+                      "",
+                      [
+                        "arn:",
+                        {
+                          "Ref": "AWS::Partition"
+                        },
+                        ":s3vectors:us-east-1:111111111111:bucket/*"
+                      ]
+                    ]
+                  }
+                },
+                "ForAnyValue:StringEquals": {
+                  "kms:EncryptionContextKeys": [
+                    "aws:s3vectors:arn",
+                    "aws:s3vectors:resource-id"
+                  ]
+                },
+                "StringEquals": {
+                  "aws:SourceAccount": "111111111111"
+                }
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "indexing.s3vectors.amazonaws.com"
+              },
+              "Resource": "*",
+              "Sid": "AllowS3VectorsIndexing"
+            }
+          ],
+          "Version": "2012-10-17"
+        }
+      },
+      "Type": "AWS::KMS::Key",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "DataKeyAliasF989EB84": {
+      "Properties": {
+        "AliasName": "alias/interview-coach-dev",
+        "TargetKeyId": {
+          "Fn::GetAtt": [
+            "DataKey17AFBB84",
+            "Arn"
+          ]
+        }
+      },
+      "Type": "AWS::KMS::Alias"
+    },
+    "RoleBoundary507E8DE0": {
+      "Properties": {
+        "Description": "",
+        "ManagedPolicyName": "interview-coach-dev-role-boundary",
+        "Path": "/",
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "dynamodb:GetItem",
+                "dynamodb:PutItem",
+                "dynamodb:UpdateItem",
+                "dynamodb:DeleteItem",
+                "dynamodb:Query",
+                "dynamodb:BatchGetItem",
+                "dynamodb:BatchWriteItem",
+                "s3:GetObject",
+                "s3:PutObject",
+                "s3:DeleteObject",
+                "s3:ListBucket",
+                "kms:Decrypt",
+                "kms:GenerateDataKey",
+                "kms:Encrypt",
+                "bedrock:InvokeModel",
+                "bedrock:InvokeModelWithResponseStream",
+                "bedrock:Retrieve",
+                "bedrock:ApplyGuardrail",
+                "bedrock:StartIngestionJob",
+                "bedrock:GetIngestionJob",
+                "bedrock-agentcore:*",
+                "transcribe:StartTranscriptionJob",
+                "transcribe:GetTranscriptionJob",
+                "polly:SynthesizeSpeech",
+                "execute-api:ManageConnections",
+                "secretsmanager:GetSecretValue",
+                "ssm:GetParameter",
+                "logs:CreateLogStream",
+                "logs:PutLogEvents",
+                "logs:CreateLogGroup",
+                "xray:PutTraceSegments",
+                "xray:PutTelemetryRecords",
+                "sts:AssumeRole",
+                "sts:TagSession",
+                "sqs:ReceiveMessage",
+                "sqs:DeleteMessage",
+                "sqs:ChangeMessageVisibility",
+                "sqs:GetQueueAttributes",
+                "sqs:GetQueueUrl",
+                "lambda:InvokeFunction"
+              ],
+              "Effect": "Allow",
+              "Resource": "*"
+            },
+            {
+              "Action": [
+                "iam:*",
+                "organizations:*",
+                "account:*"
+              ],
+              "Effect": "Deny",
+              "Resource": "*"
+            }
+          ],
+          "Version": "2012-10-17"
+        }
+      },
+      "Type": "AWS::IAM::ManagedPolicy"
+    }
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                  ],
+                  {
+                    "Ref": "BootstrapVersion"
+                  }
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI."
+        }
+      ]
+    }
+  }
+}

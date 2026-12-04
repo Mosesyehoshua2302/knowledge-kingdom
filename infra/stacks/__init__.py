@@ -1,0 +1,66 @@
+import aws_cdk as cdk
+from cdk_nag import AwsSolutionsChecks
+
+from config import load_config
+
+from .api import ApiStack
+from .data import DataStack
+from .identity import IdentityStack
+from .ingestion import IngestionStack
+from .knowledge import KnowledgeStack
+from .security import SecurityStack
+from .storage import StorageStack
+
+
+def build_app(app: cdk.App, env: cdk.Environment | None = None, nag: bool = True) -> dict:
+    """Create all stacks. Resources are passed through constructor props."""
+    cfg = load_config(app)
+    name = cfg.prefix
+
+    security = SecurityStack(app, f"{name}-security", cfg=cfg, env=env)
+    identity = IdentityStack(app, f"{name}-identity", cfg=cfg, env=env)
+    data = DataStack(app, f"{name}-data", cfg=cfg, key=security.key, env=env)
+    storage = StorageStack(app, f"{name}-storage", cfg=cfg, key=security.key, env=env)
+    knowledge = KnowledgeStack(
+        app, f"{name}-knowledge", cfg=cfg, key=security.key, bucket=storage.bucket, env=env
+    )
+    api = ApiStack(
+        app,
+        f"{name}-api",
+        cfg=cfg,
+        key=security.key,
+        user_pool=identity.user_pool,
+        bucket=storage.bucket,
+        user_profile=data.user_profile,
+        session_state=data.session_state,
+        boundary=security.boundary,
+        env=env,
+    )
+    ingestion = IngestionStack(
+        app,
+        f"{name}-ingestion",
+        cfg=cfg,
+        key=security.key,
+        bucket=storage.bucket,
+        user_profile=data.user_profile,
+        session_state=data.session_state,
+        connections=api.connections,
+        ws_api_id=api.ws_api.ref,
+        ws_stage=api.ws_stage.stage_name,
+        knowledge_base_id=knowledge.knowledge_base.attr_knowledge_base_id,
+        data_source_id=knowledge.data_source.attr_data_source_id,
+        boundary=security.boundary,
+        env=env,
+    )
+    stacks = {
+        "security": security,
+        "identity": identity,
+        "data": data,
+        "storage": storage,
+        "knowledge": knowledge,
+        "api": api,
+        "ingestion": ingestion,
+    }
+    if nag:
+        cdk.Validations.of(app).add_plugins(AwsSolutionsChecks(app, verbose=True))
+    return stacks

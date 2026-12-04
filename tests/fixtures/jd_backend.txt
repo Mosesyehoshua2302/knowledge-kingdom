@@ -1,0 +1,16 @@
+Senior Backend Engineer at Northwind Health
+
+About Northwind Health
+We build software that helps clinics schedule patients.
+
+Responsibilities
+- Own the design of our scheduling APIs.
+- Run services on AWS with high availability.
+
+Requirements
+- 5+ years building backend services in Python or Go.
+- Experience with DynamoDB or another NoSQL store.
+- Strong grasp of distributed systems and event-driven design.
+
+Nice to have
+- Healthcare or HIPAA experience.

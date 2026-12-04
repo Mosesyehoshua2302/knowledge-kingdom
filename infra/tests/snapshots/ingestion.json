@@ -1,0 +1,706 @@
+{
+  "Parameters": {
+    "BootstrapVersion": {
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+      "Type": "AWS::SSM::Parameter::Value<String>"
+    }
+  },
+  "Resources": {
+    "CleanupFn7A805F67": {
+      "DependsOn": [
+        "CleanupRoleDefaultPolicyF2E6A473",
+        "CleanupRole9B76E1E6"
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64"
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-111111111111-us-east-1",
+          "S3Key": "ASSET.zip"
+        },
+        "Environment": {
+          "Variables": {
+            "DATA_SOURCE_ID": {
+              "Fn::ImportValue": "interview-coach-dev-knowledge:ExportsOutputFnGetAttDocumentsSourceDataSourceId9382CA6A"
+            },
+            "DOCS_BUCKET": {
+              "Fn::ImportValue": "interview-coach-dev-storage:ExportsOutputRefDocuments7E5B297854D21EB8"
+            },
+            "KNOWLEDGE_BASE_ID": {
+              "Fn::ImportValue": "interview-coach-dev-knowledge:ExportsOutputFnGetAttKnowledgeBaseKnowledgeBaseIdFC83E473"
+            }
+          }
+        },
+        "Handler": "ingestion.handlers.cleanup",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "CleanupFnLogsD7FAF936"
+          }
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "CleanupRole9B76E1E6",
+            "Arn"
+          ]
+        },
+        "Runtime": "python3.12",
+        "Timeout": 120
+      },
+      "Type": "AWS::Lambda::Function"
+    },
+    "CleanupFnLogsD7FAF936": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "RetentionInDays": 30
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "CleanupRole9B76E1E6": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PermissionsBoundary": {
+          "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputRefRoleBoundary507E8DE008147A7C"
+        }
+      },
+      "Type": "AWS::IAM::Role"
+    },
+    "CleanupRoleDefaultPolicyF2E6A473": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "s3:ListBucket",
+              "Condition": {
+                "StringLike": {
+                  "s3:prefix": [
+                    "*/resume/*",
+                    "chunks/*/resume-v*"
+                  ]
+                }
+              },
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "interview-coach-dev-storage:ExportsOutputFnGetAttDocuments7E5B2978Arn159F38C5"
+              }
+            },
+            {
+              "Action": "s3:DeleteObject",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    {
+                      "Fn::ImportValue": "interview-coach-dev-storage:ExportsOutputFnGetAttDocuments7E5B2978Arn159F38C5"
+                    },
+                    "/*/resume/*"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": "s3:DeleteObject",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    {
+                      "Fn::ImportValue": "interview-coach-dev-storage:ExportsOutputFnGetAttDocuments7E5B2978Arn159F38C5"
+                    },
+                    "/chunks/*"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": "bedrock:StartIngestionJob",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":bedrock:us-east-1:111111111111:knowledge-base/",
+                    {
+                      "Fn::ImportValue": "interview-coach-dev-knowledge:ExportsOutputFnGetAttKnowledgeBaseKnowledgeBaseIdFC83E473"
+                    }
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "CleanupFnLogsD7FAF936",
+                  "Arn"
+                ]
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "CleanupRoleDefaultPolicyF2E6A473",
+        "Roles": [
+          {
+            "Ref": "CleanupRole9B76E1E6"
+          }
+        ]
+      },
+      "Type": "AWS::IAM::Policy"
+    },
+    "IndexerFn7BB5C0AA": {
+      "DependsOn": [
+        "IndexerRoleDefaultPolicy6A4DDA8D",
+        "IndexerRole748B5730"
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64"
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-111111111111-us-east-1",
+          "S3Key": "ASSET.zip"
+        },
+        "Environment": {
+          "Variables": {
+            "CLEANUP_FUNCTION": {
+              "Ref": "CleanupFn7A805F67"
+            },
+            "CONNECTIONS_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-api:ExportsOutputRefConnections827CEF2F0F1035C6"
+            },
+            "DATA_SOURCE_ID": {
+              "Fn::ImportValue": "interview-coach-dev-knowledge:ExportsOutputFnGetAttDocumentsSourceDataSourceId9382CA6A"
+            },
+            "DOCS_BUCKET": {
+              "Fn::ImportValue": "interview-coach-dev-storage:ExportsOutputRefDocuments7E5B297854D21EB8"
+            },
+            "KNOWLEDGE_BASE_ID": {
+              "Fn::ImportValue": "interview-coach-dev-knowledge:ExportsOutputFnGetAttKnowledgeBaseKnowledgeBaseIdFC83E473"
+            },
+            "SESSION_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefSessionState49CFAFDDAE48C4F7"
+            },
+            "USER_PROFILE_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefUserProfile6AC1DA0B92E48EB1"
+            },
+            "WS_ENDPOINT": {
+              "Fn::Join": [
+                "",
+                [
+                  "https://",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-api:ExportsOutputRefWebSocketApi6DDF9954"
+                  },
+                  ".execute-api.us-east-1.",
+                  {
+                    "Ref": "AWS::URLSuffix"
+                  },
+                  "/notifications"
+                ]
+              ]
+            }
+          }
+        },
+        "Handler": "ingestion.handlers.index_document",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "IndexerFnLogs655797F6"
+          }
+        },
+        "MemorySize": 1024,
+        "Role": {
+          "Fn::GetAtt": [
+            "IndexerRole748B5730",
+            "Arn"
+          ]
+        },
+        "Runtime": "python3.12",
+        "Timeout": 300
+      },
+      "Type": "AWS::Lambda::Function"
+    },
+    "IndexerFnLogs655797F6": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "RetentionInDays": 30
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "IndexerFnSqsEventSourceinterviewcoachdevingestionUploadEventsC6A3017A76ABFF3F": {
+      "Properties": {
+        "BatchSize": 1,
+        "EventSourceArn": {
+          "Fn::GetAtt": [
+            "UploadEvents0740F976",
+            "Arn"
+          ]
+        },
+        "FunctionName": {
+          "Ref": "IndexerFn7BB5C0AA"
+        }
+      },
+      "Type": "AWS::Lambda::EventSourceMapping"
+    },
+    "IndexerRole748B5730": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PermissionsBoundary": {
+          "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputRefRoleBoundary507E8DE008147A7C"
+        }
+      },
+      "Type": "AWS::IAM::Role"
+    },
+    "IndexerRoleDefaultPolicy6A4DDA8D": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "s3:GetObject",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    {
+                      "Fn::ImportValue": "interview-coach-dev-storage:ExportsOutputFnGetAttDocuments7E5B2978Arn159F38C5"
+                    },
+                    "/*/resume/*"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": "s3:GetObject",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    {
+                      "Fn::ImportValue": "interview-coach-dev-storage:ExportsOutputFnGetAttDocuments7E5B2978Arn159F38C5"
+                    },
+                    "/*/jd/*"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": "s3:PutObject",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    {
+                      "Fn::ImportValue": "interview-coach-dev-storage:ExportsOutputFnGetAttDocuments7E5B2978Arn159F38C5"
+                    },
+                    "/chunks/*"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttDataKey17AFBB84ArnCE2A1BC6"
+              }
+            },
+            {
+              "Action": "dynamodb:UpdateItem",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputFnGetAttUserProfile6AC1DA0BArnA93790C5"
+              }
+            },
+            {
+              "Action": [
+                "dynamodb:GetItem",
+                "dynamodb:UpdateItem"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputFnGetAttSessionState49CFAFDDArnC71739A2"
+              }
+            },
+            {
+              "Action": [
+                "dynamodb:Query",
+                "dynamodb:DeleteItem"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::ImportValue": "interview-coach-dev-api:ExportsOutputFnGetAttConnections827CEF2FArn1632D106"
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::ImportValue": "interview-coach-dev-api:ExportsOutputFnGetAttConnections827CEF2FArn1632D106"
+                      },
+                      "/index/user_id-index"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": "bedrock:StartIngestionJob",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":bedrock:us-east-1:111111111111:knowledge-base/",
+                    {
+                      "Fn::ImportValue": "interview-coach-dev-knowledge:ExportsOutputFnGetAttKnowledgeBaseKnowledgeBaseIdFC83E473"
+                    }
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": "bedrock:GetIngestionJob",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":bedrock:us-east-1:111111111111:knowledge-base/",
+                    {
+                      "Fn::ImportValue": "interview-coach-dev-knowledge:ExportsOutputFnGetAttKnowledgeBaseKnowledgeBaseIdFC83E473"
+                    }
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": "execute-api:ManageConnections",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":execute-api:us-east-1:111111111111:",
+                    {
+                      "Fn::ImportValue": "interview-coach-dev-api:ExportsOutputRefWebSocketApi6DDF9954"
+                    },
+                    "/notifications/POST/@connections/*"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "CleanupFn7A805F67",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "CleanupFn7A805F67",
+                          "Arn"
+                        ]
+                      },
+                      ":*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "IndexerFnLogs655797F6",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Action": [
+                "sqs:ReceiveMessage",
+                "sqs:ChangeMessageVisibility",
+                "sqs:GetQueueUrl",
+                "sqs:DeleteMessage",
+                "sqs:GetQueueAttributes"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "UploadEvents0740F976",
+                  "Arn"
+                ]
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "IndexerRoleDefaultPolicy6A4DDA8D",
+        "Roles": [
+          {
+            "Ref": "IndexerRole748B5730"
+          }
+        ]
+      },
+      "Type": "AWS::IAM::Policy"
+    },
+    "UploadCreatedF3480A3D": {
+      "Properties": {
+        "EventPattern": {
+          "detail": {
+            "bucket": {
+              "name": [
+                {
+                  "Fn::ImportValue": "interview-coach-dev-storage:ExportsOutputRefDocuments7E5B297854D21EB8"
+                }
+              ]
+            },
+            "object": {
+              "key": [
+                {
+                  "wildcard": "*/resume/v*/*"
+                },
+                {
+                  "wildcard": "*/jd/*/*"
+                }
+              ]
+            }
+          },
+          "detail-type": [
+            "Object Created"
+          ],
+          "source": [
+            "aws.s3"
+          ]
+        },
+        "State": "ENABLED",
+        "Targets": [
+          {
+            "Arn": {
+              "Fn::GetAtt": [
+                "UploadEvents0740F976",
+                "Arn"
+              ]
+            },
+            "Id": "Target0"
+          }
+        ]
+      },
+      "Type": "AWS::Events::Rule"
+    },
+    "UploadEvents0740F976": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "RedrivePolicy": {
+          "deadLetterTargetArn": {
+            "Fn::GetAtt": [
+              "UploadEventsDlq3684D10D",
+              "Arn"
+            ]
+          },
+          "maxReceiveCount": 5
+        },
+        "SqsManagedSseEnabled": true,
+        "VisibilityTimeout": 1800
+      },
+      "Type": "AWS::SQS::Queue",
+      "UpdateReplacePolicy": "Delete"
+    },
+    "UploadEventsDlq3684D10D": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "MessageRetentionPeriod": 1209600,
+        "SqsManagedSseEnabled": true
+      },
+      "Type": "AWS::SQS::Queue",
+      "UpdateReplacePolicy": "Delete"
+    },
+    "UploadEventsDlqPolicy5D07EBF6": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sqs:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false"
+                }
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*"
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "UploadEventsDlq3684D10D",
+                  "Arn"
+                ]
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "Queues": [
+          {
+            "Ref": "UploadEventsDlq3684D10D"
+          }
+        ]
+      },
+      "Type": "AWS::SQS::QueuePolicy"
+    },
+    "UploadEventsPolicyB523595F": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sqs:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false"
+                }
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*"
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "UploadEvents0740F976",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Action": [
+                "sqs:SendMessage",
+                "sqs:GetQueueAttributes",
+                "sqs:GetQueueUrl"
+              ],
+              "Condition": {
+                "ArnEquals": {
+                  "aws:SourceArn": {
+                    "Fn::GetAtt": [
+                      "UploadCreatedF3480A3D",
+                      "Arn"
+                    ]
+                  }
+                }
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "events.amazonaws.com"
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "UploadEvents0740F976",
+                  "Arn"
+                ]
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "Queues": [
+          {
+            "Ref": "UploadEvents0740F976"
+          }
+        ]
+      },
+      "Type": "AWS::SQS::QueuePolicy"
+    }
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                  ],
+                  {
+                    "Ref": "BootstrapVersion"
+                  }
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI."
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,53 @@
+"""Deployment settings read from CDK context (cdk.json or -c key=value)."""
+import re
+from dataclasses import dataclass, field
+
+from constructs import Construct
+
+_ENV_NAME = re.compile(r"^[a-z][a-z0-9-]{1,15}$")
+
+
+@dataclass(frozen=True)
+class Config:
+    env_name: str
+    model_id: str
+    embedding_model_id: str
+    embedding_dimensions: int
+    callback_urls: list = field(default_factory=list)
+    logout_urls: list = field(default_factory=list)
+    domain_prefix: str = ""
+    # {"client_id": "...", "secret_name": "<Secrets Manager name>"}
+    google: dict = field(default_factory=dict)
+    # [{"name", "issuer_url", "client_id", "secret_name"}]
+    oidc_providers: list = field(default_factory=list)
+    # [{"name", "metadata_url"}]
+    saml_providers: list = field(default_factory=list)
+
+    @property
+    def prefix(self) -> str:
+        return f"interview-coach-{self.env_name}"
+
+
+def load_config(scope: Construct) -> Config:
+    def ctx(key, default=None):
+        value = scope.node.try_get_context(key)
+        return default if value is None else value
+
+    env_name = ctx("env_name")
+    model_id = ctx("model_id")
+    if not env_name or not _ENV_NAME.match(str(env_name)):
+        raise ValueError("context 'env_name' must be lowercase letters, digits or '-' (2-16 chars)")
+    if not model_id:
+        raise ValueError("context 'model_id' is required")
+    return Config(
+        env_name=env_name,
+        model_id=model_id,
+        embedding_model_id=ctx("embedding_model_id", "amazon.titan-embed-text-v2:0"),
+        embedding_dimensions=int(ctx("embedding_dimensions", 1024)),
+        callback_urls=list(ctx("callback_urls", [])),
+        logout_urls=list(ctx("logout_urls", [])),
+        domain_prefix=ctx("domain_prefix", "") or "",
+        google=dict(ctx("google", {})),
+        oidc_providers=list(ctx("oidc_providers", [])),
+        saml_providers=list(ctx("saml_providers", [])),
+    )

@@ -1,0 +1,2 @@
+# Bundled into the Lambda asset. boto3 comes with the Lambda runtime.
+pypdf==7.2.0

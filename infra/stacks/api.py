@@ -1,0 +1,208 @@
+import aws_cdk as cdk
+from aws_cdk import aws_apigateway as apigw
+from aws_cdk import aws_apigatewayv2 as apigwv2
+from aws_cdk import aws_cognito as cognito
+from aws_cdk import aws_dynamodb as dynamodb
+from aws_cdk import aws_iam as iam
+from aws_cdk import aws_kms as kms
+from aws_cdk import aws_logs as logs
+from aws_cdk import aws_s3 as s3
+from constructs import Construct
+
+from config import Config
+from nag import acknowledge
+
+from .ingestion import IngestionApi
+
+S = dynamodb.AttributeType.STRING
+
+# (method, path) from tech.md 2.4. Routes without an integration return 501
+# until their spec adds one.
+ROUTES = [
+    ("POST", "profile/resume"),
+    ("DELETE", "profile"),
+    ("POST", "sessions"),
+    ("GET", "sessions"),
+    ("PATCH", "sessions/{id}"),
+    ("GET", "sessions/{id}/tabs/{tab}/cards"),
+    ("POST", "sessions/{id}/cards/{card_id}/answer"),
+    ("POST", "sessions/{id}/cards/{card_id}/hint"),
+    ("POST", "sessions/{id}/index-refresh"),
+    ("POST", "sessions/{id}/grade"),
+]
+
+
+def _stub() -> apigw.MockIntegration:
+    return apigw.MockIntegration(
+        request_templates={"application/json": '{"statusCode": 501}'},
+        integration_responses=[
+            apigw.IntegrationResponse(
+                status_code="501",
+                response_templates={"application/json": '{"message": "not implemented"}'},
+            )
+        ],
+    )
+
+
+class ApiStack(cdk.Stack):
+    def __init__(
+        self,
+        scope: Construct,
+        construct_id: str,
+        *,
+        cfg: Config,
+        key: kms.IKey,
+        user_pool: cognito.IUserPool,
+        bucket: s3.IBucket,
+        user_profile: dynamodb.ITable,
+        session_state: dynamodb.ITable,
+        boundary: iam.IManagedPolicy,
+        **kwargs,
+    ) -> None:
+        super().__init__(scope, construct_id, **kwargs)
+
+        self.ingestion = IngestionApi(
+            self,
+            "Ingestion",
+            cfg=cfg,
+            key=key,
+            bucket=bucket,
+            user_profile=user_profile,
+            session_state=session_state,
+            boundary=boundary,
+        )
+        integrations = {
+            ("POST", "profile/resume"): apigw.LambdaIntegration(self.ingestion.resume_upload),
+            ("POST", "sessions"): apigw.LambdaIntegration(self.ingestion.create_session),
+        }
+
+        # WebSocket connections, one row per open socket.
+        self.connections = dynamodb.Table(
+            self,
+            "Connections",
+            table_name=f"{cfg.prefix}-Connections",
+            partition_key=dynamodb.Attribute(name="connection_id", type=S),
+            billing_mode=dynamodb.BillingMode.PAY_PER_REQUEST,
+            encryption=dynamodb.TableEncryption.CUSTOMER_MANAGED,
+            encryption_key=key,
+            point_in_time_recovery_specification=dynamodb.PointInTimeRecoverySpecification(
+                point_in_time_recovery_enabled=True
+            ),
+            time_to_live_attribute="ttl",
+            deletion_protection=True,
+            removal_policy=cdk.RemovalPolicy.RETAIN,
+        )
+        # Find a user's open sockets to push a notification.
+        self.connections.add_global_secondary_index(
+            index_name="user_id-index",
+            partition_key=dynamodb.Attribute(name="user_id", type=S),
+            projection_type=dynamodb.ProjectionType.KEYS_ONLY,
+        )
+
+        # REST API
+        access_logs = logs.LogGroup(self, "RestAccessLogs", retention=logs.RetentionDays.ONE_MONTH)
+        self.rest_api = apigw.RestApi(
+            self,
+            "RestApi",
+            rest_api_name=f"{cfg.prefix}-api",
+            cloud_watch_role=True,
+            endpoint_types=[apigw.EndpointType.REGIONAL],
+            deploy_options=apigw.StageOptions(
+                stage_name="v1",
+                logging_level=apigw.MethodLoggingLevel.INFO,
+                access_log_destination=apigw.LogGroupLogDestination(access_logs),
+                access_log_format=apigw.AccessLogFormat.json_with_standard_fields(
+                    caller=False,
+                    http_method=True,
+                    ip=True,
+                    protocol=True,
+                    request_time=True,
+                    resource_path=True,
+                    response_length=True,
+                    status=True,
+                    user=False,
+                ),
+                throttling_rate_limit=50,
+                throttling_burst_limit=100,
+            ),
+        )
+        self.authorizer = apigw.CognitoUserPoolsAuthorizer(
+            self,
+            "Authorizer",
+            cognito_user_pools=[user_pool],
+            identity_source="method.request.header.Authorization",
+        )
+        validator = self.rest_api.add_request_validator(
+            "Validator", validate_request_body=True, validate_request_parameters=True
+        )
+        for method, path in ROUTES:
+            resource = self.rest_api.root
+            for part in path.split("/"):
+                resource = resource.get_resource(part) or resource.add_resource(part)
+            integration = integrations.get((method, path))
+            resource.add_method(
+                method,
+                integration or _stub(),
+                authorizer=self.authorizer,
+                authorization_type=apigw.AuthorizationType.COGNITO,
+                request_validator=validator,
+                method_responses=None if integration else [apigw.MethodResponse(status_code="501")],
+            )
+
+        # WebSocket API for /notifications. $connect uses IAM auth until the
+        # connect handler and a JWT authorizer arrive in a later spec, so nobody
+        # can open a socket in the meantime.
+        self.ws_api = apigwv2.CfnApi(
+            self,
+            "WebSocketApi",
+            name=f"{cfg.prefix}-notifications",
+            protocol_type="WEBSOCKET",
+            route_selection_expression="$request.body.action",
+        )
+        connect_integration = apigwv2.CfnIntegration(
+            self,
+            "ConnectStub",
+            api_id=self.ws_api.ref,
+            integration_type="MOCK",
+            request_templates={"200": '{"statusCode": 200}'},
+            template_selection_expression="200",
+        )
+        connect_route = apigwv2.CfnRoute(
+            self,
+            "ConnectRoute",
+            api_id=self.ws_api.ref,
+            route_key="$connect",
+            authorization_type="AWS_IAM",
+            target=f"integrations/{connect_integration.ref}",
+        )
+        ws_logs = logs.LogGroup(self, "WsAccessLogs", retention=logs.RetentionDays.ONE_MONTH)
+        self.ws_stage = apigwv2.CfnStage(
+            self,
+            "WebSocketStage",
+            api_id=self.ws_api.ref,
+            stage_name="notifications",
+            auto_deploy=True,
+            access_log_settings=apigwv2.CfnStage.AccessLogSettingsProperty(
+                destination_arn=ws_logs.log_group_arn,
+                format='{"requestId":"$context.requestId","routeKey":"$context.routeKey","status":"$context.status","connectionId":"$context.connectionId"}',
+            ),
+            default_route_settings=apigwv2.CfnStage.RouteSettingsProperty(
+                throttling_rate_limit=50, throttling_burst_limit=100
+            ),
+        )
+        self.ws_stage.node.add_dependency(connect_route)
+        # Access logging needs the account-level CloudWatch role set by the REST API.
+        account = self.rest_api.node.try_find_child("Account")
+        if account is not None:
+            self.ws_stage.node.add_dependency(account)
+
+        acknowledge(
+            self.rest_api.deployment_stage,
+            "AwsSolutions-APIG3",
+            "WAF is not attached in v1. The API sits behind Cognito auth and stage throttling. Add a web ACL before a public launch.",
+        )
+        acknowledge(
+            self.rest_api,
+            "AwsSolutions-IAM4",
+            "API Gateway's account-level CloudWatch role uses the AWS managed policy, which is the documented setup.",
+        )

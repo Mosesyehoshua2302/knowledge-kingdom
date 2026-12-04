@@ -1,0 +1,28 @@
+Jordan Rivera
+jordan.rivera@example.com | Seattle, WA
+
+Summary
+Backend engineer with six years building payment and data platforms.
+
+Experience
+Senior Software Engineer, Acme Payments
+2021 - Present
+- Led migration of the settlement service to event-driven architecture on AWS, cutting batch time from 6 hours to 40 minutes.
+- Designed an idempotent ledger API handling 2,000 requests per second
+  with p99 latency under 80 ms.
+- Mentored four engineers through promotion.
+
+Software Engineer, DataCo
+2018 - 2021
+- Built ETL pipelines in Python and Spark processing 3 TB per day.
+- Reduced cloud spend by 30% by right-sizing clusters.
+
+Projects
+Open-source rate limiter
+- Token bucket library in Go with 1,200 GitHub stars.
+
+Skills
+Python, Go, AWS, DynamoDB, Kafka, PostgreSQL
+
+Education
+B.S. Computer Science, University of Washington, 2018

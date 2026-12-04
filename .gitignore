@@ -1,0 +1,23 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# CDK
+cdk.out/
+cdk.context.json
+
+# Node
+node_modules/
+
+# Local agent run artifacts
+.agents/
+
+# Env and secrets
+.env
+.env.*
+*.pem
+
+# OS
+.DS_Store
