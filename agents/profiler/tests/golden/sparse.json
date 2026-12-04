@@ -1,0 +1,15 @@
+{
+  "resume": "resume_no_headings.txt",
+  "jd": "jd_no_company.txt",
+  "model_output": {
+    "matched_skills": [],
+    "critical_gaps": [
+      {"skill": "Kubernetes", "importance": "required", "source": "jd:s:requirements:0"}
+    ],
+    "verification_points": [],
+    "competencies": [],
+    "company": "",
+    "fit_score": 5,
+    "fit_rationale": "The resume lists no skills or roles, so no requirement can be matched."
+  }
+}

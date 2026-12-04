@@ -1,0 +1,24 @@
+{
+  "resume": "resume_basic.txt",
+  "jd": "jd_backend.txt",
+  "model_output": {
+    "matched_skills": [
+      {"skill": "DynamoDB", "evidence": "Skills list includes DynamoDB.", "source": "resume:v1:skills:0"},
+      {"skill": "event-driven", "evidence": "Led migration of the settlement service to event-driven architecture on AWS.", "source": "resume:v1:experience:0:bullet:0"},
+      {"skill": "Python", "evidence": "Skills list includes Python and Go.", "source": "resume:v1:skills:0"}
+    ],
+    "critical_gaps": [
+      {"skill": "HIPAA", "importance": "preferred", "source": "jd:s:requirements:3"}
+    ],
+    "verification_points": [
+      {"claim": "Cut batch time from 6 hours to 40 minutes", "probe_focus": "What the candidate owned in the migration and how the gain was measured.", "source": "resume:v1:experience:0:bullet:0"},
+      {"claim": "Idempotent ledger API at 2,000 requests per second with p99 under 80 ms", "probe_focus": "Design choices for idempotency and how the latency target was met.", "source": "resume:v1:experience:0:bullet:1"}
+    ],
+    "competencies": [
+      {"name": "Ownership of API design", "source": "jd:s:responsibilities:0"}
+    ],
+    "company": "Northwind Health",
+    "fit_score": 82,
+    "fit_rationale": "Python, AWS, DynamoDB and event-driven work match the requirements. No healthcare or HIPAA experience is listed."
+  }
+}

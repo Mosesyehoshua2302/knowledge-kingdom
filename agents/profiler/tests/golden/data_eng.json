@@ -1,0 +1,21 @@
+{
+  "resume": "resume_basic.txt",
+  "jd": "jd_labeled.txt",
+  "model_output": {
+    "matched_skills": [
+      {"skill": "Python", "evidence": "Skills list includes Python; built ETL pipelines in Python and Spark.", "source": "resume:v1:experience:1:bullet:0"},
+      {"skill": "pipelines", "evidence": "Built ETL pipelines in Python and Spark processing 3 TB per day.", "source": "resume:v1:experience:1:bullet:0"}
+    ],
+    "critical_gaps": [
+      {"skill": "SQL", "importance": "required", "source": "jd:s:requirements:0"},
+      {"skill": "streaming pipelines", "importance": "required", "source": "jd:s:responsibilities:0"}
+    ],
+    "verification_points": [
+      {"claim": "ETL pipelines processing 3 TB per day", "probe_focus": "Pipeline design, failure handling and the candidate's own part in it.", "source": "resume:v1:experience:1:bullet:0"}
+    ],
+    "competencies": [],
+    "company": "Contoso Analytics",
+    "fit_score": 55,
+    "fit_rationale": "Batch pipeline experience in Python fits. The resume does not show streaming work."
+  }
+}

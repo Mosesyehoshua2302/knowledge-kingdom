@@ -2,3 +2,4 @@
 boto3
 moto[dynamodb,s3]==5.2.6
 pytest
+jsonschema

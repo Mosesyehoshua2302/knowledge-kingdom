@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GapAnalysisOrError",
+  "oneOf": [
+    {
+      "title": "GapAnalysis",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["matched_skills", "critical_gaps", "verification_points", "competencies", "company", "fit_score", "fit_rationale"],
+      "properties": {
+        "matched_skills": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["skill", "evidence", "source"],
+            "properties": {
+              "skill": {"type": "string", "minLength": 1},
+              "evidence": {"type": "string", "minLength": 1},
+              "source": {"type": "string", "minLength": 1}
+            }
+          }
+        },
+        "critical_gaps": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["skill", "importance", "source"],
+            "properties": {
+              "skill": {"type": "string", "minLength": 1},
+              "importance": {"enum": ["required", "preferred"]},
+              "source": {"type": "string", "minLength": 1}
+            }
+          }
+        },
+        "verification_points": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["claim", "probe_focus", "source"],
+            "properties": {
+              "claim": {"type": "string", "minLength": 1},
+              "probe_focus": {"type": "string", "minLength": 1},
+              "source": {"type": "string", "minLength": 1}
+            }
+          }
+        },
+        "competencies": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "source"],
+            "properties": {
+              "name": {"type": "string", "minLength": 1},
+              "source": {"type": "string", "minLength": 1}
+            }
+          }
+        },
+        "company": {"type": "string"},
+        "fit_score": {"type": "integer", "minimum": 0, "maximum": 100},
+        "fit_rationale": {"type": "string"}
+      }
+    },
+    {
+      "title": "Error",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["error"],
+      "properties": {"error": {"type": "string", "minLength": 1}}
+    }
+  ]
+}
