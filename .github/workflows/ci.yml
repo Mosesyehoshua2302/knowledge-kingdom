@@ -1,0 +1,117 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PYTHON_VERSION: "3.12"
+  NODE_VERSION: "22"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: |
+            infra/requirements.txt
+            services/requirements-dev.txt
+            services/ingestion/requirements.txt
+
+      - name: Service and agent tests
+        run: |
+          python -m venv services/.venv
+          services/.venv/bin/pip install -q -r services/requirements-dev.txt
+          services/.venv/bin/python -m pytest -q
+
+      - name: Infra tests
+        working-directory: infra
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -q -r requirements.txt
+          .venv/bin/python -m pytest -q
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # Offline synth with a placeholder account. Runs cdk-nag on every stack.
+      - name: CDK synth
+        working-directory: infra
+        env:
+          CDK_DEFAULT_ACCOUNT: "111111111111"
+          CDK_DEFAULT_REGION: us-east-1
+        run: npx -y aws-cdk@latest synth -q
+
+  diff:
+    # Shows what a merge would change in the real account. Read only: no deploy.
+    # Skipped for fork PRs, which have no access to secrets.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: infra/requirements.txt
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install CDK app
+        working-directory: infra
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -q -r requirements.txt
+
+      # Uses DIFF_ROLE_ARN (a read-only role) when set, and falls back to the deploy role.
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.DIFF_ROLE_ARN || secrets.DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
+          role-session-name: interview-coach-diff-${{ github.run_id }}
+
+      - name: CDK diff
+        working-directory: infra
+        run: |
+          set -o pipefail
+          npx -y aws-cdk@latest diff --all -c env_name=${{ vars.ENV_NAME || 'prod' }} 2>&1 | tee diff.txt
+
+      - name: Post diff to the PR
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: infra
+        run: |
+          [ -f diff.txt ] || exit 0
+          {
+            echo "### CDK diff"
+            echo '```'
+            tail -c 60000 diff.txt
+            echo '```'
+          } > comment.md
+          gh pr comment ${{ github.event.pull_request.number }} --body-file comment.md --edit-last \
+            || gh pr comment ${{ github.event.pull_request.number }} --body-file comment.md
