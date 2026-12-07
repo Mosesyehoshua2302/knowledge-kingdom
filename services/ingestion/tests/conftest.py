@@ -63,6 +63,26 @@ class FakeLambda:
         self.invocations.append((FunctionName, InvocationType, json.loads(Payload)))
 
 
+class Exists(Exception):
+    pass
+
+
+class FakeSfn:
+    class exceptions:
+        ExecutionAlreadyExists = Exists
+
+    def __init__(self):
+        self.started = []
+        self.fail = None
+
+    def start_execution(self, stateMachineArn, name, input):
+        if self.fail:
+            raise self.fail
+        if any(n == name for _, n, _ in self.started):
+            raise Exists()
+        self.started.append((stateMachineArn, name, json.loads(input)))
+
+
 class Gone(Exception):
     pass
 
@@ -84,7 +104,7 @@ def cloud(monkeypatch):
         monkeypatch.setenv(k, v)
     monkeypatch.delenv("TENANT_ROLE_ARN", raising=False)
     monkeypatch.setattr(aws, "_session", None)
-    for fn in (aws.s3, aws.dynamodb, aws.bedrock_agent, aws.lambda_client, aws.ws_client):
+    for fn in (aws.s3, aws.dynamodb, aws.bedrock_agent, aws.lambda_client, aws.ws_client, aws.stepfunctions):
         fn.cache_clear()
     with mock_aws():
         s3 = boto3.client("s3")
@@ -125,9 +145,10 @@ def cloud(monkeypatch):
             ],
             BillingMode="PAY_PER_REQUEST",
         )
-        fakes = {"bedrock": FakeBedrockAgent(), "lambda": FakeLambda(), "ws": FakeWs()}
+        fakes = {"bedrock": FakeBedrockAgent(), "lambda": FakeLambda(), "ws": FakeWs(), "sfn": FakeSfn()}
         monkeypatch.setattr(aws, "bedrock_agent", lambda: fakes["bedrock"])
         monkeypatch.setattr(aws, "lambda_client", lambda: fakes["lambda"])
+        monkeypatch.setattr(aws, "stepfunctions", lambda: fakes["sfn"])
         monkeypatch.setattr(aws, "ws_client", lambda endpoint: fakes["ws"])
         monkeypatch.setattr("ingestion.indexer.POLL_SECONDS", 0)
         fakes["s3"] = s3

@@ -66,5 +66,10 @@ def lambda_client():
 
 
 @functools.lru_cache(maxsize=None)
+def stepfunctions():
+    return boto3.client("stepfunctions")
+
+
+@functools.lru_cache(maxsize=None)
 def ws_client(endpoint_url: str):
     return boto3.client("apigatewaymanagementapi", endpoint_url=endpoint_url)

@@ -1,0 +1,225 @@
+"""Lambda entry points for the ProvisionSession state machine, the mode change and WebSocket."""
+import hashlib
+import json
+import logging
+import time
+
+import jwt
+
+from agents.shared import state
+
+from . import aws, notify
+from .common import ProvisionError, env, parse_json_body, response, user_id_from_event, valid_user_id
+
+log = logging.getLogger()
+log.setLevel(logging.INFO)
+
+# API Gateway closes a WebSocket after 2 hours. The row expires an hour later.
+CONNECTION_TTL_SECONDS = 3 * 3600
+
+
+class AgentNotDeployed(Exception):
+    """No runtime ARN is configured for this agent."""
+
+
+class AgentError(Exception):
+    """The agent ran and returned an `{"error": ...}` result."""
+
+
+def _scope(event: dict) -> tuple[str, str]:
+    """user_id and session_id come from the state-machine input, never from a model."""
+    user_id, session_id = event.get("user_id"), event.get("session_id")
+    if not valid_user_id(user_id) or not isinstance(session_id, str) or not session_id.strip():
+        raise ValueError("user_id and session_id are required")
+    return user_id, session_id
+
+
+def _runtime_arn(agent: str) -> str:
+    arns = json.loads(env("AGENT_RUNTIME_ARNS"))
+    arn = arns.get(agent) if isinstance(arns, dict) else None
+    if not arn:
+        raise AgentNotDeployed(f"no runtime is deployed for agent {agent!r}")
+    return arn
+
+
+def _read_result(out: dict):
+    body = out["response"]
+    raw = body.read() if hasattr(body, "read") else body
+    result = json.loads(raw)
+    if isinstance(result, str):  # the runtime entrypoint returns json.dumps(...)
+        result = json.loads(result)
+    return result
+
+
+def invoke_agent(event, context=None):
+    """Call one agent runtime. Event: {agent, payload}. The payload must hold user_id and session_id."""
+    agent = event.get("agent")
+    payload = event.get("payload")
+    if not isinstance(agent, str) or not isinstance(payload, dict):
+        raise ValueError("agent and payload are required")
+    user_id, session_id = _scope(payload)
+    arn = _runtime_arn(agent)
+    # A runtime session id must be 33+ characters. Hashing both ids keeps one
+    # user's runtime session from ever being reused for another user.
+    runtime_session = hashlib.sha256(f"{user_id}|{session_id}|{agent}".encode()).hexdigest()
+    out = aws.agentcore().invoke_agent_runtime(
+        agentRuntimeArn=arn,
+        runtimeSessionId=runtime_session,
+        contentType="application/json",
+        accept="application/json",
+        payload=json.dumps(payload).encode(),
+    )
+    result = _read_result(out)
+    if not isinstance(result, dict):
+        raise AgentError(f"{agent} returned something other than a JSON object")
+    if "error" in result:
+        raise AgentError(f"{agent}: {result['error']}")
+    return result
+
+
+def mark_tab(event, context=None):
+    """Set tab status to provisioning or failed. Event: {user_id, session_id, status, tab} or `tabs` list."""
+    user_id, session_id = _scope(event)
+    status = event.get("status")
+    if status not in ("provisioning", "failed"):
+        raise ValueError("status must be provisioning or failed")
+    tabs = event.get("tabs") or [event.get("tab")]
+    for tab in tabs:
+        state.set_tab_status(user_id, session_id, tab, status)
+        if status == "failed":
+            notify.push_quietly(user_id, "tab_failed", {"session_id": session_id, "tab": tab})
+    return {"tabs": list(tabs), "status": status}
+
+
+def write_tab(event, context=None):
+    """Validate and store a specialist's cards, then notify. Event: {user_id, session_id, tab, result}."""
+    user_id, session_id = _scope(event)
+    tab = event.get("tab")
+    result = event.get("result")
+    if not isinstance(result, dict):
+        raise ValueError("result is required")
+    extra = None
+    if "company_brief" in result:
+        if tab != "company" or not isinstance(result["company_brief"], dict):
+            raise ValueError("only the company tab may carry a company_brief object")
+        extra = {"company_brief": result["company_brief"]}
+    written = state.write_tab(user_id, session_id, tab, result.get("cards"), extra)
+    # A retried step finds the tab already ready, writes nothing and stays quiet.
+    if written:
+        notify.push_quietly(user_id, "tab_ready", {"session_id": session_id, "tab": tab})
+    return {"tab": tab, "written": written}
+
+
+def _guard(fn):
+    def wrapper(event, context):
+        try:
+            return fn(event, context)
+        except ProvisionError as exc:
+            return response(exc.status, {"error": exc.reason})
+        except Exception:
+            log.exception("unhandled error")
+            return response(500, {"error": "internal error"})
+
+    wrapper.__name__ = fn.__name__
+    return wrapper
+
+
+@_guard
+def patch_session(event, context):
+    """PATCH /sessions/{id}. Body: {mode}. Changes the mode of the caller's own session only."""
+    user_id = user_id_from_event(event)
+    session_id = (event.get("pathParameters") or {}).get("id")
+    mode = parse_json_body(event).get("mode")
+    if not isinstance(mode, str) or mode not in state.MODES:
+        raise ProvisionError(400, "mode must be learning or grill")
+    if not isinstance(session_id, str) or not session_id.strip():
+        raise ProvisionError(404, "session not found")
+    state.use_tenant(user_id)
+    # The key holds user_id, so another user's session reads as empty here.
+    if not state.read_session(user_id, session_id):
+        raise ProvisionError(404, "session not found")
+    state.set_mode(user_id, session_id, mode)
+    return response(200, {"session_id": session_id, "mode": mode})
+
+
+def ws_connect(event, context=None):
+    """WebSocket $connect. The authorizer has already put user_id in the request context."""
+    request = event.get("requestContext") or {}
+    user_id = (request.get("authorizer") or {}).get("user_id")
+    connection_id = request.get("connectionId")
+    if not valid_user_id(user_id) or not connection_id:
+        return {"statusCode": 401}
+    aws.dynamodb().Table(env("CONNECTIONS_TABLE")).put_item(
+        Item={"connection_id": connection_id, "user_id": user_id, "ttl": int(time.time()) + CONNECTION_TTL_SECONDS}
+    )
+    return {"statusCode": 200}
+
+
+def ws_disconnect(event, context=None):
+    connection_id = (event.get("requestContext") or {}).get("connectionId")
+    if connection_id:
+        aws.dynamodb().Table(env("CONNECTIONS_TABLE")).delete_item(Key={"connection_id": connection_id})
+    return {"statusCode": 200}
+
+
+_jwks = None
+
+
+def _jwks_client():
+    global _jwks
+    if _jwks is None:
+        _jwks = jwt.PyJWKClient(_issuer() + "/.well-known/jwks.json")
+    return _jwks
+
+
+def _issuer() -> str:
+    return f"https://cognito-idp.{env('COGNITO_REGION')}.amazonaws.com/{env('COGNITO_USER_POOL_ID')}"
+
+
+def _signing_key(token: str):
+    """Public key for the token's `kid`, from the user pool's JWKS (the client caches it)."""
+    return _jwks_client().get_signing_key_from_jwt(token).key
+
+
+def _claims(token: str) -> dict:
+    claims = jwt.decode(
+        token,
+        _signing_key(token),
+        algorithms=["RS256"],
+        issuer=_issuer(),
+        options={"require": ["exp", "iss", "sub"], "verify_aud": False},
+    )
+    # Access tokens carry client_id, ID tokens carry aud. Either must be our app client.
+    client_id = env("COGNITO_APP_CLIENT_ID")
+    use = claims.get("token_use")
+    if use == "access":
+        ok = claims.get("client_id") == client_id
+    elif use == "id":
+        ok = claims.get("aud") == client_id
+    else:
+        ok = False
+    if not ok:
+        raise jwt.InvalidTokenError("token was not issued for this app client")
+    return claims
+
+
+def ws_authorize(event, context=None):
+    """REQUEST authorizer for $connect. Reads the Cognito token from the `token` query parameter."""
+    token = (event.get("queryStringParameters") or {}).get("token")
+    try:
+        if not token:
+            raise jwt.InvalidTokenError("no token")
+        sub = _claims(token)["sub"]
+        if not valid_user_id(sub):
+            raise jwt.InvalidTokenError("bad subject")
+    except jwt.PyJWTError:
+        # API Gateway turns this exact message into a 401.
+        raise Exception("Unauthorized") from None
+    return {
+        "principalId": sub,
+        "policyDocument": {
+            "Version": "2012-10-17",
+            "Statement": [{"Action": "execute-api:Invoke", "Effect": "Allow", "Resource": event["methodArn"]}],
+        },
+        "context": {"user_id": sub},
+    }

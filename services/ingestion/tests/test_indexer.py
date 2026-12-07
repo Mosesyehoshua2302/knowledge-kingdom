@@ -149,3 +149,59 @@ def test_write_chunks_refuses_foreign_metadata(cloud):
     chunks = split_resume("user-b", 1, read("resume_basic.txt"))
     with pytest.raises(ValueError):
         indexer.write_chunks("user-a", chunks)
+
+
+ARN = "arn:aws:states:us-east-1:111111111111:stateMachine:ProvisionSession"
+
+
+def _jd_session(cloud, monkeypatch, user="user-a", index_version=1):
+    monkeypatch.setenv("PROVISION_STATE_MACHINE_ARN", ARN)
+    sid = json.loads(handlers.create_session(api_event(user, {"jd_text": read("jd_backend.txt")}), None)["body"])["session_id"]
+    cloud["ddb"].Table("SessionState").update_item(
+        Key={"user_id": user, "session_id": sid},
+        UpdateExpression="SET index_version = :v",
+        ExpressionAttributeValues={":v": index_version},
+    )
+    return sid
+
+
+def test_jd_ready_starts_provisioning_named_after_the_session(cloud, monkeypatch):
+    sid = _jd_session(cloud, monkeypatch)
+    handlers.index_document(s3_event(f"user-a/jd/{sid}/jd.txt"), Ctx())
+    assert cloud["sfn"].started == [(ARN, sid, {"user_id": "user-a", "session_id": sid})]
+
+
+def test_duplicate_jd_event_does_not_start_a_second_run(cloud, monkeypatch):
+    sid = _jd_session(cloud, monkeypatch)
+    handlers.index_document(s3_event(f"user-a/jd/{sid}/jd.txt"), Ctx())
+    handlers.index_document(s3_event(f"user-a/jd/{sid}/jd.txt"), Ctx())
+    assert len(cloud["sfn"].started) == 1
+    assert store.get_session("user-a", sid)["index_status"] == "ready"
+
+
+def test_no_provisioning_without_a_resume_index(cloud, monkeypatch):
+    sid = _jd_session(cloud, monkeypatch, index_version=0)
+    handlers.index_document(s3_event(f"user-a/jd/{sid}/jd.txt"), Ctx())
+    assert cloud["sfn"].started == []
+    assert store.get_session("user-a", sid)["index_status"] == "ready"
+
+
+def test_no_provisioning_when_state_machine_is_not_configured(cloud, monkeypatch):
+    sid = _jd_session(cloud, monkeypatch)
+    monkeypatch.delenv("PROVISION_STATE_MACHINE_ARN")
+    handlers.index_document(s3_event(f"user-a/jd/{sid}/jd.txt"), Ctx())
+    assert cloud["sfn"].started == []
+
+
+def test_start_failure_never_fails_indexing(cloud, monkeypatch):
+    sid = _jd_session(cloud, monkeypatch)
+    cloud["sfn"].fail = RuntimeError("throttled")
+    assert handlers.index_document(s3_event(f"user-a/jd/{sid}/jd.txt"), Ctx()) == {"ok": True}
+    assert store.get_session("user-a", sid)["index_status"] == "ready"
+
+
+def test_failed_jd_index_does_not_start_provisioning(cloud, monkeypatch):
+    sid = _jd_session(cloud, monkeypatch)
+    cloud["bedrock"].outcomes = ["FAILED"]
+    handlers.index_document(s3_event(f"user-a/jd/{sid}/jd.txt"), Ctx())
+    assert cloud["sfn"].started == []

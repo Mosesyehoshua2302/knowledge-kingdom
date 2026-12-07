@@ -1,6 +1,7 @@
 """Write chunk files, run the Knowledge Base ingestion job, record the outcome."""
 import json
 import logging
+import os
 import time
 
 from . import aws, notify, retention, store
@@ -80,9 +81,38 @@ def finish(user_id: str, target: dict, ok: bool, reason: str = "") -> None:
         sid = target["session_id"]
         if ok:
             store.set_session_status(user_id, sid, "ready")
+            _start_provisioning(user_id, sid)
         else:
             store.set_session_status(user_id, sid, "failed", reason)
             notify.push(user_id, "index_failed", {"source_type": "jd", "session_id": sid})
+
+
+def _start_provisioning(user_id: str, session_id: str) -> None:
+    """Start the ProvisionSession state machine for a session whose JD is indexed.
+
+    Skipped when the machine is not configured or the session has no resume
+    index yet (index_version 0). The execution is named after the session, so
+    a duplicate start is rejected by Step Functions. Nothing here may fail indexing.
+    """
+    arn = os.environ.get("PROVISION_STATE_MACHINE_ARN")
+    if not arn:
+        return
+    try:
+        session = store.get_session(user_id, session_id)
+        if int(session.get("index_version", 0)) < 1:
+            log.info("session %s has no resume index yet, not provisioning", session_id)
+            return
+        sfn = aws.stepfunctions()
+        try:
+            sfn.start_execution(
+                stateMachineArn=arn,
+                name=session_id,
+                input=json.dumps({"user_id": user_id, "session_id": session_id}),
+            )
+        except sfn.exceptions.ExecutionAlreadyExists:
+            log.info("provisioning already started for session %s", session_id)
+    except Exception:
+        log.exception("could not start provisioning for session %s", session_id)
 
 
 def _start_cleanup(user_id: str) -> None:
