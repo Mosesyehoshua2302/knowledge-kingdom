@@ -11,6 +11,7 @@
     "domain_prefix": "",
     "google": {},
     "oidc_providers": [],
-    "saml_providers": []
+    "saml_providers": [],
+    "provision_on_index": false
   }
 }

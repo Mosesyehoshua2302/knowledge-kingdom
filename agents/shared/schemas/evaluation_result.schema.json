@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://interview-coach.local/schemas/evaluation_result.schema.json",
+  "title": "EvaluationResult",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "card_id",
+    "criteria_met",
+    "criteria_missed",
+    "outcome",
+    "score",
+    "feedback",
+    "feedback_deferred",
+    "follow_up_card",
+    "topics_covered"
+  ],
+  "properties": {
+    "card_id": { "type": "string", "minLength": 1 },
+    "criteria_met": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "criteria_missed": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "outcome": { "enum": ["cleared", "failed", "follow_up"] },
+    "score": { "type": "integer", "minimum": 0, "maximum": 100 },
+    "feedback": { "type": "string", "minLength": 1 },
+    "feedback_deferred": { "type": "boolean" },
+    "follow_up_card": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "$ref": "https://interview-coach.local/schemas/flashcard.schema.json"
+        }
+      ]
+    },
+    "topics_covered": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "outcome": { "const": "follow_up" } } },
+      "then": { "properties": { "follow_up_card": { "type": "object" } } },
+      "else": { "properties": { "follow_up_card": { "type": "null" } } }
+    }
+  ]
+}

@@ -4,17 +4,17 @@ CDK app (Python) for every shared AWS resource: KMS, Cognito, DynamoDB, S3, the 
 
 ## Stacks
 
-| Stack | What it holds |
-| --- | --- |
-| `interview-coach-<env>-security` | KMS key with rotation and alias, permissions boundary for app roles |
-| `interview-coach-<env>-identity` | Cognito user pool, web client, Google/OIDC/SAML providers from config, hosted domain |
-| `interview-coach-<env>-data` | `UserProfile`, `SessionState` (+ `user_id-last_active_at-index`), `GradingHistory` |
-| `interview-coach-<env>-storage` | Documents bucket for resumes, JDs, audio and Knowledge Base chunk files. EventBridge delivery is on |
-| `interview-coach-<env>-knowledge` | S3 Vectors bucket and index, Knowledge Base, S3 data source (`chunks/` only, no Bedrock chunking), model ID parameters |
-| `interview-coach-<env>-agents` | One AgentCore Runtime per agent (Profiler, Router), each with its own execution role and tenant role |
-| `interview-coach-<env>-api` | REST API with Cognito authorizer, WebSocket API for notifications, `Connections` table. `POST /profile/resume`, `POST /sessions` and `PATCH /sessions/{id}` call Lambdas; other routes are 501 stubs. The WebSocket `$connect` route checks the Cognito token (`?token=`) in a Lambda authorizer |
-| `interview-coach-<env>-provisioning` | `ProvisionSession` state machine and its three Lambdas (`invoke_agent`, `mark_tab`, `write_tab`) |
-| `interview-coach-<env>-ingestion` | Upload event rule, queue and DLQ, indexer and cleanup Lambdas. The indexer starts `ProvisionSession` once a JD is indexed |
+| Stack                                | What it holds                                                                                                                                                                                                                                                                                    |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `interview-coach-<env>-security`     | KMS key with rotation and alias, permissions boundary for app roles                                                                                                                                                                                                                              |
+| `interview-coach-<env>-identity`     | Cognito user pool, web client, Google/OIDC/SAML providers from config, hosted domain                                                                                                                                                                                                             |
+| `interview-coach-<env>-data`         | `UserProfile`, `SessionState` (+ `user_id-last_active_at-index`), `GradingHistory`                                                                                                                                                                                                               |
+| `interview-coach-<env>-storage`      | Documents bucket for resumes, JDs, audio and Knowledge Base chunk files. EventBridge delivery is on                                                                                                                                                                                              |
+| `interview-coach-<env>-knowledge`    | S3 Vectors bucket and index, Knowledge Base, S3 data source (`chunks/` only, no Bedrock chunking), model ID parameters                                                                                                                                                                           |
+| `interview-coach-<env>-agents`       | One AgentCore Runtime per agent (Profiler, Router), each with its own execution role and tenant role                                                                                                                                                                                             |
+| `interview-coach-<env>-api`          | REST API with Cognito authorizer, WebSocket API for notifications, `Connections` table. `POST /profile/resume`, `POST /sessions` and `PATCH /sessions/{id}` call Lambdas; other routes are 501 stubs. The WebSocket `$connect` route checks the Cognito token (`?token=`) in a Lambda authorizer |
+| `interview-coach-<env>-provisioning` | `ProvisionSession` state machine and its three Lambdas (`invoke_agent`, `mark_tab`, `write_tab`)                                                                                                                                                                                                 |
+| `interview-coach-<env>-ingestion`    | Upload event rule, queue and DLQ, indexer and cleanup Lambdas. The indexer starts `ProvisionSession` once a JD is indexed                                                                                                                                                                        |
 
 Stacks get resources through constructor arguments. CDK creates the cross-stack exports itself; none are named by hand.
 
@@ -22,16 +22,16 @@ Stacks get resources through constructor arguments. CDK creates the cross-stack 
 
 Everything that changes per environment is CDK context, set in `cdk.json` or with `-c key=value`:
 
-| Key | Meaning |
-| --- | --- |
-| `env_name` | Prefix for every resource name, e.g. `dev`, `prod` |
-| `model_id` | Bedrock model for the agents. Written to SSM at `/interview-coach-<env>/model-id` |
-| `embedding_model_id`, `embedding_dimensions` | Embedding model for the Knowledge Base (default Titan Text Embeddings v2, 1024) |
-| `callback_urls`, `logout_urls` | Hosted UI redirect URLs for the web client |
-| `domain_prefix` | Cognito domain prefix. Defaults to `interview-coach-<env>` |
-| `google` | `{"client_id", "secret_name"}` |
-| `oidc_providers` | List of `{"name", "issuer_url", "client_id", "secret_name"}`, e.g. Yahoo or an enterprise IdP |
-| `saml_providers` | List of `{"name", "metadata_url"}` |
+| Key                                          | Meaning                                                                                       |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `env_name`                                   | Prefix for every resource name, e.g. `dev`, `prod`                                            |
+| `model_id`                                   | Bedrock model for the agents. Written to SSM at `/interview-coach-<env>/model-id`             |
+| `embedding_model_id`, `embedding_dimensions` | Embedding model for the Knowledge Base (default Titan Text Embeddings v2, 1024)               |
+| `callback_urls`, `logout_urls`               | Hosted UI redirect URLs for the web client                                                    |
+| `domain_prefix`                              | Cognito domain prefix. Defaults to `interview-coach-<env>`                                    |
+| `google`                                     | `{"client_id", "secret_name"}`                                                                |
+| `oidc_providers`                             | List of `{"name", "issuer_url", "client_id", "secret_name"}`, e.g. Yahoo or an enterprise IdP |
+| `saml_providers`                             | List of `{"name", "metadata_url"}`                                                            |
 
 `secret_name` is a Secrets Manager secret holding the provider's client secret. Create the secret before deploying a stack that references it. Secrets never go in `cdk.json`.
 
@@ -71,21 +71,21 @@ The Knowledge Base cannot be limited by IAM per user. Isolation there comes from
 
 AwsSolutions checks run on every synth and fail it on any finding. Acknowledged rules, each with its reason in code:
 
-| Rule | Where | Why |
-| --- | --- | --- |
-| COG2 | User pool | Sign-in is federated; MFA belongs to the upstream IdP |
-| COG8 | User pool | Plus plan threat protection targets password sign-in; Essentials is enough for v1 |
-| S1 | Documents bucket | No server access logs in v1; CloudTrail data events if needed |
-| IAM5 | Permissions boundary | A ceiling, not a grant |
-| IAM5 | Knowledge Base role | Reads every user's chunk files under `chunks/`; per-user filtering is in code |
-| APIG3 | REST stage | No WAF in v1; add a web ACL before public launch |
-| IAM4 | API Gateway CloudWatch role | AWS managed policy is the documented setup |
-| IAM4 | Bucket notifications custom resource | CDK's own handler for turning on EventBridge delivery |
-| IAM5 | Upload handler, tenant, indexer and cleanup roles | Log stream and per-user key wildcards; reasons in `stacks/ingestion.py` |
-| SQS3 | Upload events DLQ | It is the dead-letter queue |
-| L1 | Ingestion and provisioning Lambdas | Python 3.12 is the project runtime |
-| IAM5 | Agent runtime, provisioning and state machine roles | Log, X-Ray and connection-id wildcards the services need; reasons in `stacks/agents.py` and `stacks/provisioning.py` |
-| APIG4 | WebSocket `$disconnect` route | API Gateway does not allow an authorizer there; the socket already passed `$connect` |
+| Rule  | Where                                               | Why                                                                                                                  |
+| ----- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| COG2  | User pool                                           | Sign-in is federated; MFA belongs to the upstream IdP                                                                |
+| COG8  | User pool                                           | Plus plan threat protection targets password sign-in; Essentials is enough for v1                                    |
+| S1    | Documents bucket                                    | No server access logs in v1; CloudTrail data events if needed                                                        |
+| IAM5  | Permissions boundary                                | A ceiling, not a grant                                                                                               |
+| IAM5  | Knowledge Base role                                 | Reads every user's chunk files under `chunks/`; per-user filtering is in code                                        |
+| APIG3 | REST stage                                          | No WAF in v1; add a web ACL before public launch                                                                     |
+| IAM4  | API Gateway CloudWatch role                         | AWS managed policy is the documented setup                                                                           |
+| IAM4  | Bucket notifications custom resource                | CDK's own handler for turning on EventBridge delivery                                                                |
+| IAM5  | Upload handler, tenant, indexer and cleanup roles   | Log stream and per-user key wildcards; reasons in `stacks/ingestion.py`                                              |
+| SQS3  | Upload events DLQ                                   | It is the dead-letter queue                                                                                          |
+| L1    | Ingestion and provisioning Lambdas                  | Python 3.12 is the project runtime                                                                                   |
+| IAM5  | Agent runtime, provisioning and state machine roles | Log, X-Ray and connection-id wildcards the services need; reasons in `stacks/agents.py` and `stacks/provisioning.py` |
+| APIG4 | WebSocket `$disconnect` route                       | API Gateway does not allow an authorizer there; the socket already passed `$connect`                                 |
 
 ## Agents and provisioning (spec 04)
 
@@ -96,17 +96,26 @@ AwsSolutions checks run on every synth and fail it on any finding. Acknowledged 
 **Roles.** Each runtime has an execution role (trust limited to AgentCore in this account, the statements from the AgentCore runtime permissions page, nothing else) and a tenant role for `SessionState`. Agent code assumes the tenant role with a `user_id` session tag before it touches a table, so the `user_id` scope is enforced by IAM. The provisioning Lambdas work for any user and use `ProvisionRole`, which is a listed exception in `tenancy.py`. Their `user_id` comes from the state-machine input, never from a model.
 
 **Adding a specialist.**
+
 1. Create `agents/<name>/` with `agent.py` (`handler` and `build_app`) and `requirements.txt`.
 2. Add one `AgentSpec` to `AGENTS` in `stacks/agents.py`. The runtime, roles and tests (which are parametrized over `AGENTS`) follow.
 3. Make sure the name matches the `SPECIALISTS` map in `stacks/provisioning.py` (`technical`, `behavioral`, `experience_auditor`, `company_researcher`). The runtime ARN map reaches `invoke_agent` through `AGENT_RUNTIME_ARNS`.
 
-**Stubs are not deployed.** `agents/stubs/` exists for local runs and tests (including the state-machine tests). The real specialists arrive with specs 05 and 08.
+**Stubs are not deployed.** `agents/stubs/` exists for local runs and tests (including the state-machine tests). The Experience Auditor is real since spec 05; Technical, Behavioral and Company Researcher arrive with spec 08.
 
-**What a deploy does today.** Only the Profiler and the Router are deployed. When `invoke_agent` finds no runtime for a specialist it raises `AgentNotDeployed`, the branch `Catch` fires and the tab becomes `failed`, with a `tab_failed` notification. So until specialists exist, a session profiles for real and all four tabs end `failed`. A `failed` tab is also the retry hook for a later `WriteTab`. There is no new REST route for it, because the API list in `tech.md` is fixed.
+**What a deploy does today.** The Profiler, the Router and the Experience Auditor are deployed. The Experience Auditor reads its model id from `EXPERIENCE_MODEL_ID` (same `model_id` context value as the Profiler), can call `bedrock:Retrieve` on the Knowledge Base, and has only `dynamodb:GetItem` on its own `SessionState` rows; `WriteTab` stores its cards. When `invoke_agent` finds no runtime for a specialist it raises `AgentNotDeployed`, the branch `Catch` fires and only that tab becomes `failed`, with a `tab_failed` notification. So a provisioned session today has a ready Experience tab and three failed tabs.
 
-**State machine.** `MarkProvisioning` then `Profile` then a `Parallel` with three branches: Company followed by Behavioral, Technical, and Experience. Each specialist step is `Assign` (the Router builds the brief from state), the specialist, then `WriteTab`. Every task has a `Catch` and a timeout. Retry is two attempts with backoff on throttling, Lambda service errors and `States.Timeout` only. A failing branch marks its own tab (and for Company, Behavioral) `failed` and ends, so the other branches finish. If the Profiler fails, all four tabs are marked `failed` and the run fails. Execution logs are at level ALL in a KMS-encrypted log group and tracing is on. The ASL is tested by running the synthesized definition in `tests/asl_runner.py` against stub specialists and moto.
+**Starting provisioning from the indexer (`provision_on_index`).** Off in the committed `cdk.json`, so an indexed JD does not start `ProvisionSession` and nobody sees three (or four) failed tabs before the specialists exist. Off means the indexer gets no `PROVISION_STATE_MACHINE_ARN` and no `states:StartExecution` grant. The provisioning stack exports the state machine ARN either way, so flipping the flag never removes an export the ingestion stack still uses. To turn it on:
+
+- for one deploy or diff: `npx aws-cdk@latest deploy --all -c provision_on_index=true` (or `synth`/`diff` with the same flag);
+- for good: set `"provision_on_index": true` in `cdk.json` and merge, and the deploy workflow picks it up.
+
+**Re-runs and retry.** The first state, `PlanTabs`, moves each missing, `provisioning` or `failed` tab to `provisioning` and skips tabs that are `ready` or further on, so running the machine again adds no cards. It runs the Profiler only when the session has no `gap_analysis`. A failed mark never overwrites a ready tab. The execution input may carry `tabs: [...]` to build only those tabs. `services/provisioning/retry.py` has `retry_tab(user_id, session_id, tab)`, which checks the tab is `failed` and starts such an execution (a Company retry also takes a failed Behavioral). It is an internal function: `tech.md` 2.4 has no retry route, so a public one such as `POST /sessions/{id}/tabs/{tab}/retry` needs approval before the frontend uses it, and its Lambda will need `states:StartExecution` on this machine.
+
+**State machine.** `PlanTabs`, then `Profile` when needed, then a `Parallel` with three branches: Company followed by Behavioral, Technical, and Experience. Each tab is a choice on the plan, then `Assign` (the Router builds the brief from state), the specialist, then `WriteTab`. Every task has a `Catch` and a timeout. Retry is two attempts with backoff on throttling, Lambda service errors and `States.Timeout` only. A failing branch marks its own tab (and for Company, Behavioral) `failed` and ends, so the other branches finish. If the Profiler fails, all four tabs are marked `failed` and the run fails. Execution logs are at level ALL in a KMS-encrypted log group and tracing is on. The ASL is tested by running the synthesized definition in `tests/asl_runner.py` against stub specialists and moto.
 
 **Not tested against AWS.**
+
 - Creating the runtimes. Whether AgentCore reads the code zip with the caller's credentials or needs an S3 read grant on the role is not stated in the docs I found.
 - The resource form of the `bedrock-agentcore:InvokeAgentRuntime` grant (`runtime/<id>` and `runtime/<id>/runtime-endpoint/*`).
 - The deploy role's permissions for `bedrock-agentcore:*` and `iam:PassRole` on the execution roles.

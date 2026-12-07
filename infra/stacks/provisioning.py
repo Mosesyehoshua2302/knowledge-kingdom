@@ -164,6 +164,7 @@ class ProvisioningStack(cdk.Stack):
         self.invoke_agent = provisioning_function(self, "InvokeAgentFn", "invoke_agent", role, env, LAMBDA_TIMEOUT)
         self.mark_tab = provisioning_function(self, "MarkTabFn", "mark_tab", role, env, cdk.Duration.seconds(30), 256)
         self.write_tab = provisioning_function(self, "WriteTabFn", "write_tab", role, env, cdk.Duration.seconds(30), 256)
+        self.plan_tabs = provisioning_function(self, "PlanTabsFn", "plan_tabs", role, env, cdk.Duration.seconds(30), 256)
 
     # State machine
 
@@ -231,8 +232,9 @@ class ProvisioningStack(cdk.Stack):
             return [assign, run, write]
 
         def branch(tab_names: tuple[str, ...]) -> sfn.IChainable:
-            """Tabs run one after another in the same branch. A failure marks this tab and
-            every later tab in the branch failed, then the branch ends without failing the Parallel."""
+            """Tabs run one after another in the same branch. A tab the plan skipped (already
+            ready) is passed over. A failure marks this tab and every later tab in the branch
+            failed (a ready tab keeps its status), then the branch ends without failing the Parallel."""
             chain = None
             for i, tab in enumerate(tab_names):
                 later = tab_names[i:]
@@ -244,7 +246,13 @@ class ProvisioningStack(cdk.Stack):
                 for task in states:
                     task.add_catch(failed, errors=["States.ALL"], result_path="$.error")
                 part = sfn.Chain.start(states[0]).next(states[1]).next(states[2])
-                chain = part if chain is None else chain.next(part)
+                section = (
+                    sfn.Choice(self, f"ShouldBuild{pascal}")
+                    .when(sfn.Condition.boolean_equals(f"$.plan.{tab}", True), part)
+                    .otherwise(sfn.Pass(self, f"Skip{pascal}"))
+                    .afterwards()
+                )
+                chain = section if chain is None else chain.next(section)
             return chain
 
         profile_failed = mark("MarkAllFailed", "failed", TABS)
@@ -255,7 +263,16 @@ class ProvisioningStack(cdk.Stack):
         )
         profile_failed.next(sfn.Fail(self, "ProfileFailed", error="ProfileFailed", cause="The Profiler did not produce a gap analysis"))
 
-        start = mark("MarkProvisioning", "provisioning", TABS)
+        # Decides which tabs to build and whether the Profiler must run. A tab that is already
+        # ready is skipped, so running the machine again adds no cards. `tabs` in the execution
+        # input limits the run to those tabs (single-tab retry).
+        start = self._invoke(
+            "PlanTabs",
+            self.plan_tabs,
+            {**ids, "input": sfn.JsonPath.object_at("$")},
+            "$.plan",
+            QUICK_TASK_TIMEOUT,
+        )
         profile = self._invoke(
             "Profile",
             self.invoke_agent,
@@ -268,7 +285,6 @@ class ProvisioningStack(cdk.Stack):
         )
         start.add_catch(profile_failed, errors=["States.ALL"], result_path="$.error")
         profile.add_catch(profile_failed, errors=["States.ALL"], result_path="$.error")
-
         parallel = sfn.Parallel(self, "BuildTabs", result_path=sfn.JsonPath.DISCARD)
         parallel.branch(branch(("company", "behavioral")))
         parallel.branch(branch(("technical",)))
@@ -278,7 +294,10 @@ class ProvisioningStack(cdk.Stack):
             errors=["States.ALL"],
         )
 
-        definition = sfn.Chain.start(start).next(profile).next(parallel).next(sfn.Succeed(self, "Done"))
+        build = sfn.Choice(self, "NeedsProfile").when(sfn.Condition.boolean_equals("$.plan.profile", True), profile).otherwise(parallel)
+        profile.next(parallel)
+        parallel.next(sfn.Succeed(self, "Done"))
+        definition = sfn.Chain.start(start).next(build)
 
         log_group = logs.LogGroup(
             self,
@@ -302,3 +321,6 @@ class ProvisioningStack(cdk.Stack):
             "AwsSolutions-IAM5",
             "Invoke grants cover each function's versions (':*'). Log delivery and X-Ray actions do not support resource-level ARNs.",
         )
+        # The ingestion stack imports this ARN only when provision_on_index is on. Exporting it
+        # either way means flipping the flag never removes an export that is still in use.
+        self.export_value(self.state_machine.state_machine_arn)

@@ -37,7 +37,9 @@ def _policies(templates):
 
 def test_one_runtime_per_spec(templates):
     templates["agents"].resource_count_is("AWS::BedrockAgentCore::Runtime", len(AGENTS))
-    assert {"profiler", "router"} <= set(NAMES)
+    assert {"profiler", "router", "experience_auditor"} <= set(NAMES)
+    # The other specialists arrive in spec 08.
+    assert not {"technical", "behavioral", "company_researcher"} & set(NAMES)
 
 
 @pytest.mark.parametrize("name", NAMES)
@@ -90,14 +92,19 @@ def test_metrics_limited_to_agentcore_namespace(templates):
     assert found == len(AGENTS)
 
 
-def test_only_profiler_can_call_the_model_and_kb(templates):
+def test_only_model_agents_can_call_the_model_and_kb(templates):
     actions = {}
     for _, owner, stmt in _policies(templates):
         actions.setdefault(owner, set()).update(_as_list(stmt["Action"]))
-    profiler = next(a for r, a in actions.items() if r.startswith("ProfilerRuntimeRole"))
+    for name in ("Profiler", "ExperienceAuditor"):
+        granted = next(a for r, a in actions.items() if r.startswith(f"{name}RuntimeRole"))
+        assert {"bedrock:InvokeModel", "bedrock:Retrieve"} <= granted
     router = next(a for r, a in actions.items() if r.startswith("RouterRuntimeRole"))
-    assert {"bedrock:InvokeModel", "bedrock:Retrieve"} <= profiler
     assert not any(a.startswith("bedrock:") for a in router)
+def test_experience_auditor_can_only_read_session_state(templates):
+    for _, owner, stmt in _policies(templates):
+        if owner.startswith("ExperienceAuditorTenantRole") and any(a.startswith("dynamodb:") for a in _as_list(stmt["Action"])):
+            assert _as_list(stmt["Action"]) == ["dynamodb:GetItem"]
 
 
 def test_model_grant_names_the_model(templates):
@@ -146,6 +153,9 @@ def test_env_vars(templates, name):
     if name == "profiler":
         assert env["PROFILER_MODEL_ID"] == MODEL
         assert "KNOWLEDGE_BASE_ID" in env
+    elif name == "experience_auditor":
+        assert env["EXPERIENCE_MODEL_ID"] == MODEL
+        assert "KNOWLEDGE_BASE_ID" in env and "PROFILER_MODEL_ID" not in env
     else:
         assert "PROFILER_MODEL_ID" not in env and "KNOWLEDGE_BASE_ID" not in env
 
@@ -158,5 +168,5 @@ def test_runtime_arns_exposed(built):
 def test_asset_leaves_out_the_other_agents():
     router = next(s for s in AGENTS if s.name == "router")
     excludes = _asset_excludes(router)
-    assert "profiler" in excludes
+    assert "profiler" in excludes and "experience_auditor" in excludes
     assert "router" not in excludes and "shared" not in excludes

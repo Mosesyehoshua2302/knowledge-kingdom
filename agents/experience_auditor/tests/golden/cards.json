@@ -1,0 +1,72 @@
+{
+  "resume": "resume_basic.txt",
+  "brief": {
+    "verification_points": [
+      {"claim": "Cut batch time from 6 hours to 40 minutes", "probe_focus": "What the candidate owned in the migration and how the gain was measured.", "source": "resume:v1:experience:0:bullet:0"},
+      {"claim": "Idempotent ledger API at 2,000 requests per second with p99 under 80 ms", "probe_focus": "Design choices for idempotency and how the latency target was met.", "source": "resume:v1:experience:0:bullet:1"}
+    ],
+    "covered_topics": [],
+    "difficulty": "intermediate",
+    "mode": "learning"
+  },
+  "model_output": {
+    "cards": [
+      {
+        "card_id": "c1", "card_type": "experience", "difficulty": "intermediate",
+        "prompt_content": "You cut settlement batch time from 6 hours to 40 minutes. What was your own role in that migration, and which design decisions were yours?",
+        "evaluation_criteria": ["States their own role in the migration", "Names a design decision they made", "Explains why event-driven fit the problem"],
+        "hint": "Separate what you decided from what the team decided.",
+        "hint_used": false, "context_pointer": "resume:v1:experience:0:bullet:0", "status": "not_started", "parent_card_id": null
+      },
+      {
+        "card_id": "c2", "card_type": "experience", "difficulty": "intermediate",
+        "prompt_content": "How did you measure the drop from 6 hours to 40 minutes, and how did you confirm the new pipeline produced the same settlement results?",
+        "evaluation_criteria": ["Describes how batch time was measured", "Explains how correctness was checked", "Mentions a baseline before the change"],
+        "hint": "Think about how you would prove the numbers to a skeptical finance team.",
+        "hint_used": false, "context_pointer": "resume:v1:experience:0:bullet:0", "status": "not_started", "parent_card_id": null
+      },
+      {
+        "card_id": "c3", "card_type": "experience", "difficulty": "intermediate",
+        "prompt_content": "Your ledger API is idempotent at 2,000 requests per second. How did you make retries safe, and what trade-off did that choice force?",
+        "evaluation_criteria": ["Explains the idempotency key approach", "Describes where keys are stored", "Names a trade-off of the design"],
+        "hint": "Consider what happens when the same request arrives twice.",
+        "hint_used": false, "context_pointer": "resume:v1:experience:0:bullet:1", "status": "not_started", "parent_card_id": null
+      },
+      {
+        "card_id": "c4", "card_type": "experience", "difficulty": "intermediate",
+        "prompt_content": "What did you change to keep ledger API p99 latency under 80 milliseconds, and how did you find the slowest part first?",
+        "evaluation_criteria": ["Names a concrete latency change", "Describes how the bottleneck was found", "Explains how p99 was tracked"],
+        "hint": "Think about the tools you used to see where time went.",
+        "hint_used": false, "context_pointer": "resume:v1:experience:0:bullet:1", "status": "not_started", "parent_card_id": null
+      },
+      {
+        "card_id": "c5", "card_type": "experience", "difficulty": "intermediate",
+        "prompt_content": "You mentored four engineers through promotion. Pick one. What gap did they have, and what did you do each week to close it?",
+        "evaluation_criteria": ["Names a specific skill gap", "Describes concrete mentoring actions", "States the outcome for that engineer"],
+        "hint": "Choose one person and one gap rather than a general approach.",
+        "hint_used": false, "context_pointer": "resume:v1:experience:0:bullet:2", "status": "not_started", "parent_card_id": null
+      },
+      {
+        "card_id": "c6", "card_type": "experience", "difficulty": "intermediate",
+        "prompt_content": "Your ETL pipelines processed 3 TB per day in Python and Spark. What broke most often, and how did you make the pipelines recover?",
+        "evaluation_criteria": ["Names a recurring failure", "Explains the recovery mechanism", "Mentions how data loss was avoided"],
+        "hint": "Think about late or bad input data.",
+        "hint_used": false, "context_pointer": "resume:v1:experience:1:bullet:0", "status": "not_started", "parent_card_id": null
+      },
+      {
+        "card_id": "c7", "card_type": "experience", "difficulty": "intermediate",
+        "prompt_content": "How did you find the 30 percent cloud saving at DataCo, and who did you have to convince before right-sizing the clusters?",
+        "evaluation_criteria": ["Explains how waste was found", "Describes the right-sizing change", "Names the people they had to convince"],
+        "hint": "Start from the data that showed the clusters were too big.",
+        "hint_used": false, "context_pointer": "resume:v1:experience:1:bullet:1", "status": "not_started", "parent_card_id": null
+      },
+      {
+        "card_id": "c8", "card_type": "experience", "difficulty": "intermediate",
+        "prompt_content": "During the settlement migration, what was the riskiest moment, and what did you do to roll back safely if it went wrong?",
+        "evaluation_criteria": ["Names a specific risk", "Describes the rollback plan", "Explains how they decided to proceed", "States what happened"],
+        "hint": "Think about the cutover from the old batch job.",
+        "hint_used": false, "context_pointer": "resume:v1:experience:0:bullet:0", "status": "not_started", "parent_card_id": null
+      }
+    ]
+  }
+}

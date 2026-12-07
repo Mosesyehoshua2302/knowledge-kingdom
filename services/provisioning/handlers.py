@@ -78,17 +78,45 @@ def invoke_agent(event, context=None):
 
 
 def mark_tab(event, context=None):
-    """Set tab status to provisioning or failed. Event: {user_id, session_id, status, tab} or `tabs` list."""
+    """Set tab status to provisioning or failed. Event: {user_id, session_id, status, tab} or `tabs` list.
+
+    A tab that is already ready (or in use) keeps its status: `provisioning` skips it
+    and `failed` leaves it alone. Only tabs that really changed are reported and notified.
+    """
     user_id, session_id = _scope(event)
     status = event.get("status")
     if status not in ("provisioning", "failed"):
         raise ValueError("status must be provisioning or failed")
     tabs = event.get("tabs") or [event.get("tab")]
+    changed = []
     for tab in tabs:
-        state.set_tab_status(user_id, session_id, tab, status)
-        if status == "failed":
-            notify.push_quietly(user_id, "tab_failed", {"session_id": session_id, "tab": tab})
-    return {"tabs": list(tabs), "status": status}
+        if status == "provisioning":
+            did = state.begin_tab(user_id, session_id, tab)
+        else:
+            did = state.fail_tab(user_id, session_id, tab)
+            if did:
+                notify.push_quietly(user_id, "tab_failed", {"session_id": session_id, "tab": tab})
+        if did:
+            changed.append(tab)
+    return {"tabs": list(tabs), "status": status, "changed": changed}
+
+
+def plan_tabs(event, context=None):
+    """First step of ProvisionSession. Decide which tabs to build, so a re-run adds no cards.
+
+    Event: {user_id, session_id, input: <execution input>}. The execution input may carry
+    `tabs` (a single-tab retry); without it every tab is considered. A tab that is ready is
+    skipped. The Profiler runs only when some tab needs building and no gap analysis exists.
+    Returns {"profile": bool, "technical": bool, "behavioral": bool, "experience": bool, "company": bool}.
+    """
+    user_id, session_id = _scope(event)
+    requested = (event.get("input") or {}).get("tabs") or list(state.TABS)
+    if not isinstance(requested, list) or not set(requested) <= set(state.TABS):
+        raise ValueError("tabs must be a list of known tabs")
+    plan = {tab: state.begin_tab(user_id, session_id, tab) if tab in requested else False for tab in state.TABS}
+    session = state.read_session(user_id, session_id)
+    plan["profile"] = any(plan.values()) and not session.get("gap_analysis")
+    return plan
 
 
 def write_tab(event, context=None):

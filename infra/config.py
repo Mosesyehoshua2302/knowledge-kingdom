@@ -22,12 +22,19 @@ class Config:
     oidc_providers: list = field(default_factory=list)
     # [{"name", "metadata_url"}]
     saml_providers: list = field(default_factory=list)
+    # When true, the indexer starts ProvisionSession once a JD is indexed. Off until the specialists are deployed.
+    provision_on_index: bool = False
 
     @property
     def prefix(self) -> str:
         return f"interview-coach-{self.env_name}"
 
 
+def _flag(value) -> bool:
+    """Context set with -c arrives as a string ("true"); cdk.json gives a real boolean."""
+    if isinstance(value, str):
+        return value.strip().lower() in ("true", "1", "yes", "on")
+    return bool(value)
 def load_config(scope: Construct) -> Config:
     def ctx(key, default=None):
         value = scope.node.try_get_context(key)
@@ -50,4 +57,5 @@ def load_config(scope: Construct) -> Config:
         google=dict(ctx("google", {})),
         oidc_providers=list(ctx("oidc_providers", [])),
         saml_providers=list(ctx("saml_providers", [])),
+        provision_on_index=_flag(ctx("provision_on_index", False)),
     )

@@ -44,6 +44,10 @@
                   {
                     "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttRouterRuntimeAgentRuntimeArnC14DF941"
                   },
+                  "\",\"experience_auditor\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttExperienceAuditorRuntimeAgentRuntimeArn6EE578C7"
+                  },
                   "\"}"
                 ]
               ]
@@ -125,6 +129,10 @@
                   {
                     "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttRouterRuntimeAgentRuntimeArnC14DF941"
                   },
+                  "\",\"experience_auditor\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttExperienceAuditorRuntimeAgentRuntimeArn6EE578C7"
+                  },
                   "\"}"
                 ]
               ]
@@ -179,6 +187,91 @@
       "Type": "AWS::Logs::LogGroup",
       "UpdateReplacePolicy": "Retain"
     },
+    "PlanTabsFn2A83001D": {
+      "DependsOn": [
+        "ProvisionRoleDefaultPolicy36D291EF",
+        "ProvisionRoleE057B021"
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64"
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-111111111111-us-east-1",
+          "S3Key": "ASSET.zip"
+        },
+        "Environment": {
+          "Variables": {
+            "AGENT_RUNTIME_ARNS": {
+              "Fn::Join": [
+                "",
+                [
+                  "{\"profiler\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttProfilerRuntimeAgentRuntimeArn8CFB5584"
+                  },
+                  "\",\"router\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttRouterRuntimeAgentRuntimeArnC14DF941"
+                  },
+                  "\",\"experience_auditor\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttExperienceAuditorRuntimeAgentRuntimeArn6EE578C7"
+                  },
+                  "\"}"
+                ]
+              ]
+            },
+            "CONNECTIONS_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-api:ExportsOutputRefConnections827CEF2F0F1035C6"
+            },
+            "SESSION_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefSessionState49CFAFDDAE48C4F7"
+            },
+            "WS_ENDPOINT": {
+              "Fn::Join": [
+                "",
+                [
+                  "https://",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-api:ExportsOutputRefWebSocketApi6DDF9954"
+                  },
+                  ".execute-api.us-east-1.",
+                  {
+                    "Ref": "AWS::URLSuffix"
+                  },
+                  "/notifications"
+                ]
+              ]
+            }
+          }
+        },
+        "Handler": "provisioning.handlers.plan_tabs",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "PlanTabsFnLogs7A2BC6B6"
+          }
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "ProvisionRoleE057B021",
+            "Arn"
+          ]
+        },
+        "Runtime": "python3.12",
+        "Timeout": 30
+      },
+      "Type": "AWS::Lambda::Function"
+    },
+    "PlanTabsFnLogs7A2BC6B6": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "RetentionInDays": 30
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Retain"
+    },
     "ProvisionMachineRole879D1D5C": {
       "Properties": {
         "AssumeRolePolicyDocument": {
@@ -209,7 +302,7 @@
               "Resource": [
                 {
                   "Fn::GetAtt": [
-                    "MarkTabFnE8791CED",
+                    "PlanTabsFn2A83001D",
                     "Arn"
                   ]
                 },
@@ -219,7 +312,7 @@
                     [
                       {
                         "Fn::GetAtt": [
-                          "MarkTabFnE8791CED",
+                          "PlanTabsFn2A83001D",
                           "Arn"
                         ]
                       },
@@ -246,6 +339,32 @@
                       {
                         "Fn::GetAtt": [
                           "InvokeAgentFn0CC7959C",
+                          "Arn"
+                        ]
+                      },
+                      ":*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "MarkTabFnE8791CED",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "MarkTabFnE8791CED",
                           "Arn"
                         ]
                       },
@@ -395,6 +514,9 @@
                   "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttRouterRuntimeAgentRuntimeArnC14DF941"
                 },
                 {
+                  "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttExperienceAuditorRuntimeAgentRuntimeArn6EE578C7"
+                },
+                {
                   "Fn::Join": [
                     "",
                     [
@@ -411,6 +533,17 @@
                     [
                       {
                         "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttRouterRuntimeAgentRuntimeArnC14DF941"
+                      },
+                      "/runtime-endpoint/*"
+                    ]
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttExperienceAuditorRuntimeAgentRuntimeArn6EE578C7"
                       },
                       "/runtime-endpoint/*"
                     ]
@@ -453,6 +586,19 @@
               "Resource": {
                 "Fn::GetAtt": [
                   "WriteTabFnLogs652888F2",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "PlanTabsFnLogs7A2BC6B6",
                   "Arn"
                 ]
               }
@@ -500,42 +646,42 @@
           "Fn::Join": [
             "",
             [
-              "{\"StartAt\":\"MarkProvisioning\",\"States\":{\"MarkProvisioning\":{\"Next\":\"Profile\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkAllFailed\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":null,\"Resource\":\"",
+              "{\"StartAt\":\"PlanTabs\",\"States\":{\"PlanTabs\":{\"Next\":\"NeedsProfile\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkAllFailed\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":\"$.plan\",\"Resource\":\"",
               {
                 "Fn::GetAtt": [
-                  "MarkTabFnE8791CED",
+                  "PlanTabsFn2A83001D",
                   "Arn"
                 ]
               },
-              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"status\":\"provisioning\",\"tabs\":[\"technical\",\"behavioral\",\"experience\",\"company\"]}},\"Profile\":{\"Next\":\"BuildTabs\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkAllFailed\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":null,\"Resource\":\"",
-              {
-                "Fn::GetAtt": [
-                  "InvokeAgentFn0CC7959C",
-                  "Arn"
-                ]
-              },
-              "\",\"Parameters\":{\"agent\":\"profiler\",\"payload\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"index_version.$\":\"$.index_version\"}}},\"BuildTabs\":{\"Type\":\"Parallel\",\"ResultPath\":null,\"Next\":\"Done\",\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"Next\":\"BuildTabsFailed\"}],\"Branches\":[{\"StartAt\":\"AssignCompany\",\"States\":{\"AssignCompany\":{\"Next\":\"RunCompany\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkFailedCompany\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":\"$.assign\",\"Resource\":\"",
-              {
-                "Fn::GetAtt": [
-                  "InvokeAgentFn0CC7959C",
-                  "Arn"
-                ]
-              },
-              "\",\"Parameters\":{\"agent\":\"router\",\"payload\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"action\":\"assign\",\"tab\":\"company\"}}},\"RunCompany\":{\"Next\":\"WriteCompany\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkFailedCompany\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":\"$.result\",\"Resource\":\"",
-              {
-                "Fn::GetAtt": [
-                  "InvokeAgentFn0CC7959C",
-                  "Arn"
-                ]
-              },
-              "\",\"Parameters\":{\"agent\":\"company_researcher\",\"payload\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"tab\":\"company\",\"brief.$\":\"$.assign.brief\"}}},\"WriteCompany\":{\"Next\":\"AssignBehavioral\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkFailedCompany\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":\"$.write\",\"Resource\":\"",
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"input.$\":\"$\"}},\"NeedsProfile\":{\"Type\":\"Choice\",\"Choices\":[{\"Variable\":\"$.plan.profile\",\"BooleanEquals\":true,\"Next\":\"Profile\"}],\"Default\":\"BuildTabs\"},\"BuildTabs\":{\"Type\":\"Parallel\",\"ResultPath\":null,\"Next\":\"Done\",\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"Next\":\"BuildTabsFailed\"}],\"Branches\":[{\"StartAt\":\"ShouldBuildCompany\",\"States\":{\"ShouldBuildCompany\":{\"Type\":\"Choice\",\"Choices\":[{\"Variable\":\"$.plan.company\",\"BooleanEquals\":true,\"Next\":\"AssignCompany\"}],\"Default\":\"SkipCompany\"},\"SkipCompany\":{\"Type\":\"Pass\",\"Next\":\"ShouldBuildBehavioral\"},\"ShouldBuildBehavioral\":{\"Type\":\"Choice\",\"Choices\":[{\"Variable\":\"$.plan.behavioral\",\"BooleanEquals\":true,\"Next\":\"AssignBehavioral\"}],\"Default\":\"SkipBehavioral\"},\"WriteCompany\":{\"Next\":\"ShouldBuildBehavioral\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkFailedCompany\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":\"$.write\",\"Resource\":\"",
               {
                 "Fn::GetAtt": [
                   "WriteTabFn85496278",
                   "Arn"
                 ]
               },
-              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"tab\":\"company\",\"result.$\":\"$.result\"}},\"AssignBehavioral\":{\"Next\":\"RunBehavioral\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkFailedBehavioral\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":\"$.assign\",\"Resource\":\"",
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"tab\":\"company\",\"result.$\":\"$.result\"}},\"RunCompany\":{\"Next\":\"WriteCompany\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkFailedCompany\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":\"$.result\",\"Resource\":\"",
+              {
+                "Fn::GetAtt": [
+                  "InvokeAgentFn0CC7959C",
+                  "Arn"
+                ]
+              },
+              "\",\"Parameters\":{\"agent\":\"company_researcher\",\"payload\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"tab\":\"company\",\"brief.$\":\"$.assign.brief\"}}},\"AssignCompany\":{\"Next\":\"RunCompany\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkFailedCompany\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":\"$.assign\",\"Resource\":\"",
+              {
+                "Fn::GetAtt": [
+                  "InvokeAgentFn0CC7959C",
+                  "Arn"
+                ]
+              },
+              "\",\"Parameters\":{\"agent\":\"router\",\"payload\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"action\":\"assign\",\"tab\":\"company\"}}},\"MarkFailedCompany\":{\"End\":true,\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"GiveUpCompany\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":null,\"Resource\":\"",
+              {
+                "Fn::GetAtt": [
+                  "MarkTabFnE8791CED",
+                  "Arn"
+                ]
+              },
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"status\":\"failed\",\"tabs\":[\"company\",\"behavioral\"]}},\"GiveUpCompany\":{\"Type\":\"Pass\",\"End\":true},\"SkipBehavioral\":{\"Type\":\"Pass\",\"End\":true},\"AssignBehavioral\":{\"Next\":\"RunBehavioral\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkFailedBehavioral\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":\"$.assign\",\"Resource\":\"",
               {
                 "Fn::GetAtt": [
                   "InvokeAgentFn0CC7959C",
@@ -563,14 +709,7 @@
                   "Arn"
                 ]
               },
-              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"status\":\"failed\",\"tabs\":[\"behavioral\"]}},\"GiveUpBehavioral\":{\"Type\":\"Pass\",\"End\":true},\"MarkFailedCompany\":{\"End\":true,\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"GiveUpCompany\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":null,\"Resource\":\"",
-              {
-                "Fn::GetAtt": [
-                  "MarkTabFnE8791CED",
-                  "Arn"
-                ]
-              },
-              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"status\":\"failed\",\"tabs\":[\"company\",\"behavioral\"]}},\"GiveUpCompany\":{\"Type\":\"Pass\",\"End\":true}}},{\"StartAt\":\"AssignTechnical\",\"States\":{\"AssignTechnical\":{\"Next\":\"RunTechnical\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkFailedTechnical\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":\"$.assign\",\"Resource\":\"",
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"status\":\"failed\",\"tabs\":[\"behavioral\"]}},\"GiveUpBehavioral\":{\"Type\":\"Pass\",\"End\":true}}},{\"StartAt\":\"ShouldBuildTechnical\",\"States\":{\"ShouldBuildTechnical\":{\"Type\":\"Choice\",\"Choices\":[{\"Variable\":\"$.plan.technical\",\"BooleanEquals\":true,\"Next\":\"AssignTechnical\"}],\"Default\":\"SkipTechnical\"},\"SkipTechnical\":{\"Type\":\"Pass\",\"End\":true},\"AssignTechnical\":{\"Next\":\"RunTechnical\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkFailedTechnical\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":\"$.assign\",\"Resource\":\"",
               {
                 "Fn::GetAtt": [
                   "InvokeAgentFn0CC7959C",
@@ -598,7 +737,7 @@
                   "Arn"
                 ]
               },
-              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"status\":\"failed\",\"tabs\":[\"technical\"]}},\"GiveUpTechnical\":{\"Type\":\"Pass\",\"End\":true}}},{\"StartAt\":\"AssignExperience\",\"States\":{\"AssignExperience\":{\"Next\":\"RunExperience\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkFailedExperience\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":\"$.assign\",\"Resource\":\"",
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"status\":\"failed\",\"tabs\":[\"technical\"]}},\"GiveUpTechnical\":{\"Type\":\"Pass\",\"End\":true}}},{\"StartAt\":\"ShouldBuildExperience\",\"States\":{\"ShouldBuildExperience\":{\"Type\":\"Choice\",\"Choices\":[{\"Variable\":\"$.plan.experience\",\"BooleanEquals\":true,\"Next\":\"AssignExperience\"}],\"Default\":\"SkipExperience\"},\"SkipExperience\":{\"Type\":\"Pass\",\"End\":true},\"AssignExperience\":{\"Next\":\"RunExperience\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkFailedExperience\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":\"$.assign\",\"Resource\":\"",
               {
                 "Fn::GetAtt": [
                   "InvokeAgentFn0CC7959C",
@@ -626,14 +765,21 @@
                   "Arn"
                 ]
               },
-              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"status\":\"failed\",\"tabs\":[\"experience\"]}},\"GiveUpExperience\":{\"Type\":\"Pass\",\"End\":true}}}]},\"Done\":{\"Type\":\"Succeed\"},\"BuildTabsFailed\":{\"Type\":\"Fail\",\"Error\":\"BuildTabsFailed\",\"Cause\":\"A branch could not record its own failure\"},\"MarkAllFailed\":{\"Next\":\"ProfileFailed\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"ProvisionFailed\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":null,\"Resource\":\"",
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"status\":\"failed\",\"tabs\":[\"experience\"]}},\"GiveUpExperience\":{\"Type\":\"Pass\",\"End\":true}}}]},\"Profile\":{\"Next\":\"BuildTabs\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkAllFailed\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":null,\"Resource\":\"",
+              {
+                "Fn::GetAtt": [
+                  "InvokeAgentFn0CC7959C",
+                  "Arn"
+                ]
+              },
+              "\",\"Parameters\":{\"agent\":\"profiler\",\"payload\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"index_version.$\":\"$.index_version\"}}},\"MarkAllFailed\":{\"Next\":\"ProfileFailed\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"ProvisionFailed\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":null,\"Resource\":\"",
               {
                 "Fn::GetAtt": [
                   "MarkTabFnE8791CED",
                   "Arn"
                 ]
               },
-              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"status\":\"failed\",\"tabs\":[\"technical\",\"behavioral\",\"experience\",\"company\"]}},\"ProfileFailed\":{\"Type\":\"Fail\",\"Error\":\"ProfileFailed\",\"Cause\":\"The Profiler did not produce a gap analysis\"},\"ProvisionFailed\":{\"Type\":\"Fail\",\"Error\":\"ProvisionFailed\",\"Cause\":\"Profile or setup step failed\"}},\"TimeoutSeconds\":1800}"
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"status\":\"failed\",\"tabs\":[\"technical\",\"behavioral\",\"experience\",\"company\"]}},\"ProfileFailed\":{\"Type\":\"Fail\",\"Error\":\"ProfileFailed\",\"Cause\":\"The Profiler did not produce a gap analysis\"},\"ProvisionFailed\":{\"Type\":\"Fail\",\"Error\":\"ProvisionFailed\",\"Cause\":\"Profile or setup step failed\"},\"Done\":{\"Type\":\"Succeed\"},\"BuildTabsFailed\":{\"Type\":\"Fail\",\"Error\":\"BuildTabsFailed\",\"Cause\":\"A branch could not record its own failure\"}},\"TimeoutSeconds\":1800}"
             ]
           ]
         },
@@ -704,6 +850,10 @@
                   "\",\"router\":\"",
                   {
                     "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttRouterRuntimeAgentRuntimeArnC14DF941"
+                  },
+                  "\",\"experience_auditor\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttExperienceAuditorRuntimeAgentRuntimeArn6EE578C7"
                   },
                   "\"}"
                 ]

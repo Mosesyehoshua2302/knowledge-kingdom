@@ -113,6 +113,52 @@ def set_tab_status(user_id: str, session_id: str, tab: str, status: str) -> None
     )
 
 
+def begin_tab(user_id: str, session_id: str, tab: str) -> bool:
+    """Mark a tab `provisioning` unless it already has cards or is in use.
+
+    A tab that is missing, `provisioning` or `failed` is (re)started. A tab that is
+    `ready`, `in_progress` or `complete` is left alone. Returns True when the tab
+    should be built, so re-running provisioning never rebuilds a finished tab.
+    """
+    _check(user_id, session_id)
+    _check_tab(tab)
+    try:
+        _table().update_item(
+            Key={"user_id": user_id, "session_id": session_id},
+            UpdateExpression="SET tab_status.#t = :p",
+            ConditionExpression=_ROW_EXISTS + " AND (attribute_not_exists(tab_status.#t) OR tab_status.#t IN (:p, :f))",
+            ExpressionAttributeNames={"#t": tab},
+            ExpressionAttributeValues={":p": "provisioning", ":f": "failed"},
+        )
+    except Exception as exc:
+        if _is_condition_failure(exc) and read_session(user_id, session_id):
+            return False
+        raise
+    return True
+
+
+def fail_tab(user_id: str, session_id: str, tab: str) -> bool:
+    """Mark a `provisioning` (or unset) tab `failed`. A tab that is ready or further on keeps its status.
+
+    Returns True when the status changed.
+    """
+    _check(user_id, session_id)
+    _check_tab(tab)
+    try:
+        _table().update_item(
+            Key={"user_id": user_id, "session_id": session_id},
+            UpdateExpression="SET tab_status.#t = :f",
+            ConditionExpression=_ROW_EXISTS + " AND (attribute_not_exists(tab_status.#t) OR tab_status.#t = :p)",
+            ExpressionAttributeNames={"#t": tab},
+            ExpressionAttributeValues={":p": "provisioning", ":f": "failed"},
+        )
+    except Exception as exc:
+        if _is_condition_failure(exc) and read_session(user_id, session_id):
+            return False
+        raise
+    return True
+
+
 def write_tab(user_id: str, session_id: str, tab: str, cards: list, extra: dict | None = None) -> bool:
     """Append a tab's cards and mark the tab ready, in one update.
 

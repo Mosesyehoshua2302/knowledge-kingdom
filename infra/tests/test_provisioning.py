@@ -35,10 +35,17 @@ def _tasks(definition):
     return [(n, s) for n, s in _walk(definition) if s["Type"] == "Task"]
 
 
-def test_profile_comes_first_then_one_parallel_with_three_branches(definition):
-    assert definition["StartAt"] == "MarkProvisioning"
-    assert definition["States"]["MarkProvisioning"]["Next"] == "Profile"
-    assert definition["States"]["Profile"]["Next"] == "BuildTabs"
+def test_plan_comes_first_then_profile_only_when_needed_then_one_parallel(definition):
+    states = definition["States"]
+    assert definition["StartAt"] == "PlanTabs"
+    assert states["PlanTabs"]["Parameters"]["input.$"] == "$"
+    assert states["PlanTabs"]["ResultPath"] == "$.plan"
+    assert states["PlanTabs"]["Next"] == "NeedsProfile"
+    choice = states["NeedsProfile"]
+    assert choice["Choices"] == [{"Variable": "$.plan.profile", "BooleanEquals": True, "Next": "Profile"}]
+    assert choice["Default"] == "BuildTabs"
+    assert states["Profile"]["Next"] == "BuildTabs"
+    assert states["PlanTabs"]["Catch"][0]["Next"] == "MarkAllFailed"
     parallel = definition["States"]["BuildTabs"]
     assert parallel["Type"] == "Parallel"
     assert len(parallel["Branches"]) == 3
@@ -49,11 +56,22 @@ def test_behavioral_follows_company_in_the_same_branch(definition):
     names = [set(b["States"]) for b in branches]
     company = next(n for n in names if "WriteCompany" in n)
     assert "AssignBehavioral" in company and "WriteBehavioral" in company
-    assert definition["States"]["BuildTabs"]["Branches"][0]["States"]["WriteCompany"]["Next"] == "AssignBehavioral"
+    company_branch = definition["States"]["BuildTabs"]["Branches"][0]["States"]
+    assert company_branch["WriteCompany"]["Next"] == "ShouldBuildBehavioral"
+    assert company_branch["SkipCompany"]["Next"] == "ShouldBuildBehavioral"
     for other in (n for n in names if n is not company):
         assert "AssignBehavioral" not in other
 
 
+def test_each_tab_is_built_only_when_the_plan_says_so(definition):
+    for tab in SPECIALISTS:
+        pascal = tab.capitalize()
+        choice = next(s for n, s in _walk(definition) if n == f"ShouldBuild{pascal}")
+        assert choice["Choices"] == [{"Variable": f"$.plan.{tab}", "BooleanEquals": True, "Next": f"Assign{pascal}"}]
+        assert choice["Default"] == f"Skip{pascal}"
+def test_experience_runs_the_experience_auditor(definition):
+    run = next(s for n, s in _walk(definition) if n == "RunExperience")
+    assert run["Parameters"]["agent"] == "experience_auditor"
 def test_each_specialist_runs_after_a_router_assign_and_before_a_write(definition):
     for n, state in _walk(definition):
         if not n.startswith("Run"):
@@ -127,21 +145,28 @@ def test_state_machine_logs_everything_to_an_encrypted_group_and_traces(template
     t.has_resource_properties("AWS::Logs::LogGroup", {"KmsKeyId": Match.any_value()})
 
 
-def test_three_functions_share_the_provision_role(templates):
+def test_four_functions_share_the_provision_role(templates):
     t = templates["provisioning"]
     functions = t.find_resources("AWS::Lambda::Function")
-    assert len(functions) == 3
+    assert len(functions) == 4
     roles = {json.dumps(f["Properties"]["Role"], sort_keys=True) for f in functions.values()}
     assert len(roles) == 1
     handlers = sorted(f["Properties"]["Handler"] for f in functions.values())
-    assert handlers == ["provisioning.handlers.invoke_agent", "provisioning.handlers.mark_tab", "provisioning.handlers.write_tab"]
+    assert handlers == [
+        "provisioning.handlers.invoke_agent",
+        "provisioning.handlers.mark_tab",
+        "provisioning.handlers.plan_tabs",
+        "provisioning.handlers.write_tab",
+    ]
 
 
 def test_invoke_env_lists_the_deployed_runtimes(templates):
     functions = templates["provisioning"].find_resources("AWS::Lambda::Function")
     fn = next(f for f in functions.values() if f["Properties"]["Handler"].endswith("invoke_agent"))
     text = json.dumps(fn["Properties"]["Environment"]["Variables"]["AGENT_RUNTIME_ARNS"])
-    assert "profiler" in text and "router" in text
+    assert "profiler" in text and "router" in text and "experience_auditor" in text
+    for missing in ("technical", "behavioral", "company_researcher"):
+        assert f'"{missing}"' not in text
 
 
 def test_provision_role_can_invoke_runtimes_and_manage_connections(templates):
@@ -166,19 +191,41 @@ def test_every_role_has_the_boundary(templates):
         assert "PermissionsBoundary" in res["Properties"], lid
 
 
-def test_indexer_can_only_start_this_state_machine(templates):
-    t = templates["ingestion"]
-    fn = next(
-        f for f in t.find_resources("AWS::Lambda::Function").values() if f["Properties"]["Handler"].endswith("index_document")
+def _indexer(template):
+    return next(
+        f for f in template.find_resources("AWS::Lambda::Function").values()
+        if f["Properties"]["Handler"].endswith("index_document")
     )
-    assert "PROVISION_STATE_MACHINE_ARN" in fn["Properties"]["Environment"]["Variables"]
-    for res in t.find_resources("AWS::IAM::Policy").values():
-        for stmt in _as_list(res["Properties"]["PolicyDocument"]["Statement"]):
-            if "states:StartExecution" in _as_list(stmt["Action"]):
-                assert stmt["Resource"] != "*"
-                assert stmt["Action"] == "states:StartExecution"
-
-
+def _start_statements(template):
+    return [
+        stmt
+        for res in template.find_resources("AWS::IAM::Policy").values()
+        for stmt in _as_list(res["Properties"]["PolicyDocument"]["Statement"])
+        if "states:StartExecution" in _as_list(stmt["Action"])
+    ]
+def test_committed_config_keeps_the_indexer_from_starting_provisioning(templates):
+    t = templates["ingestion"]
+    assert "PROVISION_STATE_MACHINE_ARN" not in _indexer(t)["Properties"]["Environment"]["Variables"]
+    assert _start_statements(t) == []
+def test_state_machine_arn_is_exported_either_way(templates):
+    outputs = templates["provisioning"].to_json().get("Outputs", {})
+    assert any("ProvisionSession" in json.dumps(o["Value"]) for o in outputs.values())
+def test_flag_on_lets_the_indexer_start_only_this_state_machine():
+    from aws_cdk.assertions import Template
+    from conftest import ENV, make_app
+    from stacks import build_app
+    for value in (True, "true"):
+        stacks = build_app(make_app(provision_on_index=value), env=ENV, nag=False)
+        t = Template.from_stack(stacks["ingestion"])
+        assert "PROVISION_STATE_MACHINE_ARN" in _indexer(t)["Properties"]["Environment"]["Variables"]
+        statements = _start_statements(t)
+        assert len(statements) == 1
+        assert statements[0]["Action"] == "states:StartExecution"
+        assert statements[0]["Resource"] != "*"
+def test_flag_parsing():
+    from config import _flag
+    assert [_flag(v) for v in (True, "true", "1", "on", "yes")] == [True] * 5
+    assert [_flag(v) for v in (False, "false", "0", "", None)] == [False] * 5
 def test_patch_route_and_websocket_handlers_are_wired(templates):
     api = templates["api"]
     methods = api.find_resources("AWS::ApiGateway::Method")

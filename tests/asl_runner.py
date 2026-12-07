@@ -1,8 +1,8 @@
 """A small Amazon States Language interpreter for tests.
 
 It runs a real state machine definition in process. It handles Task, Parallel,
-Pass, Succeed and Fail states, Retry, Catch, Parameters with `.$` paths, and
-ResultPath. Timers and Choice, Map and Wait states are not supported.
+Pass, Choice, Succeed and Fail states, Retry, Catch, Parameters with `.$` paths, and
+ResultPath. Choice states handle BooleanEquals only. Timers, Map and Wait states are not supported.
 
 `definition_from_template` pulls the definition out of a synthesized CloudFormation
 template, so tests run the same ASL that would be deployed.
@@ -132,6 +132,9 @@ class Runner:
                 return data
             if kind == "Fail":
                 raise Failed(state.get("Error", ""), state.get("Cause", ""))
+            if kind == "Choice":
+                name = self._choose(state, data)
+                continue
             try:
                 data = self._step(state, data)
             except Exception as exc:
@@ -146,6 +149,18 @@ class Runner:
                 return data
             name = state["Next"]
 
+    @staticmethod
+    def _choose(state: dict, data) -> str:
+        for rule in state["Choices"]:
+            if "BooleanEquals" not in rule:
+                raise NotImplementedError(f"choice rule {sorted(rule)}")
+            try:
+                value = _path(data, rule["Variable"])
+            except KeyError:
+                continue
+            if value is rule["BooleanEquals"]:
+                return rule["Next"]
+        return state["Default"]
     def _step(self, state: dict, data):
         kind = state["Type"]
         if kind == "Pass":

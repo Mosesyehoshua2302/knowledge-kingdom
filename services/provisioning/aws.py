@@ -17,3 +17,8 @@ def ws_client(endpoint_url: str):
 @functools.lru_cache(maxsize=None)
 def agentcore():
     return boto3.client("bedrock-agentcore")
+
+
+@functools.lru_cache(maxsize=None)
+def stepfunctions():
+    return boto3.client("stepfunctions")

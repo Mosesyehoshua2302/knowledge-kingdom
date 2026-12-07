@@ -76,6 +76,7 @@ def build_app(app: cdk.App, env: cdk.Environment | None = None, nag: bool = True
         knowledge_base_id=knowledge.knowledge_base.attr_knowledge_base_id,
         data_source_id=knowledge.data_source.attr_data_source_id,
         state_machine_arn=provisioning.state_machine.state_machine_arn,
+        provision_on_index=cfg.provision_on_index,
         boundary=security.boundary,
         env=env,
     )

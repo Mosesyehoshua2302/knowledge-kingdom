@@ -35,11 +35,21 @@ class AgentSpec:
     session_actions: tuple[str, ...]
     uses_model: bool = False
     uses_knowledge_base: bool = False
+    # Environment variable the agent reads its Bedrock model id from.
+    model_env: str = "PROFILER_MODEL_ID"
 
 
 AGENTS = [
     AgentSpec("profiler", ("dynamodb:GetItem", "dynamodb:UpdateItem"), uses_model=True, uses_knowledge_base=True),
     AgentSpec("router", ("dynamodb:GetItem", "dynamodb:UpdateItem")),
+    # Reads the session row (index version, mode) and the resume index. It writes no state: WriteTab stores its cards.
+    AgentSpec(
+        "experience_auditor",
+        ("dynamodb:GetItem",),
+        uses_model=True,
+        uses_knowledge_base=True,
+        model_env="EXPERIENCE_MODEL_ID",
+    ),
 ]
 
 
@@ -112,7 +122,7 @@ class AgentsStack(cdk.Stack):
         if spec.uses_knowledge_base:
             env["KNOWLEDGE_BASE_ID"] = knowledge_base_id
         if spec.uses_model:
-            env["PROFILER_MODEL_ID"] = cfg.model_id
+            env[spec.model_env] = cfg.model_id
 
         runtime = agentcore.CfnRuntime(
             self,

@@ -64,6 +64,7 @@ def machine(definition, specialists):
         {
             "InvokeAgentFn": specialists.invoke_agent,
             "MarkTabFn": handlers.mark_tab,
+            "PlanTabsFn": handlers.plan_tabs,
             "WriteTabFn": handlers.write_tab,
         },
     )
@@ -151,6 +152,8 @@ def test_profiler_failure_marks_all_tabs_failed_and_fails_the_run(definition, se
             return super().invoke_agent(event)
 
     specialists = BadProfiler()
+    # The Profiler only runs when the session has no gap analysis yet.
+    seeded["sessions"].update_item(Key={"user_id": "user-a", "session_id": "s1"}, UpdateExpression="REMOVE gap_analysis")
     with pytest.raises(asl_runner.Failed) as caught:
         machine(definition, specialists).run(START)
     assert caught.value.error == "ProfileFailed"

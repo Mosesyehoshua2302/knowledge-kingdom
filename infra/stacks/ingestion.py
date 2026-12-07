@@ -166,6 +166,7 @@ class IngestionStack(cdk.Stack):
         knowledge_base_id: str,
         data_source_id: str,
         state_machine_arn: str,
+        provision_on_index: bool = False,
         boundary: iam.IManagedPolicy,
         **kwargs,
     ) -> None:
@@ -223,9 +224,13 @@ class IngestionStack(cdk.Stack):
                 ],
             )
         )
-        indexer_role.add_to_principal_policy(
-            iam.PolicyStatement(actions=["states:StartExecution"], resources=[state_machine_arn])
-        )
+        # Off by default: with no specialists deployed, starting the machine would only produce failed tabs.
+        # Leaving the grant and the ARN out also keeps this stack from depending on the provisioning stack.
+        if provision_on_index:
+            indexer_role.add_to_principal_policy(
+                iam.PolicyStatement(actions=["states:StartExecution"], resources=[state_machine_arn])
+            )
+        provision_env = {"PROVISION_STATE_MACHINE_ARN": state_machine_arn} if provision_on_index else {}
         self.cleanup.grant_invoke(indexer_role)
 
         dlq = sqs.Queue(
@@ -262,7 +267,7 @@ class IngestionStack(cdk.Stack):
                 "CONNECTIONS_TABLE": connections.table_name,
                 "WS_ENDPOINT": f"https://{ws_api_id}.execute-api.{self.region}.{self.url_suffix}/{ws_stage}",
                 "CLEANUP_FUNCTION": self.cleanup.function_name,
-                "PROVISION_STATE_MACHINE_ARN": state_machine_arn,
+                **provision_env,
             },
             INDEXER_TIMEOUT,
             memory=1024,

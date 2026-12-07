@@ -7,7 +7,9 @@ Deterministic work goes in code and Step Functions. Judgment goes in the Router 
 ## State machine `ProvisionSession`
 
 ```
-Profile (invoke Profiler)
+(started by the indexer once the JD is indexed, when provision_on_index is on)
+PlanTabs (which tabs to build; ready tabs are skipped)
+  -> Profile (invoke Profiler, only when no gap_analysis exists)
   -> Parallel
        Branch Company:   CompanyResearcher -> WriteTab(company)
                            -> Behavioral -> WriteTab(behavioral)
@@ -20,6 +22,12 @@ Profile (invoke Profiler)
 - Each branch has a `Catch` that sets `failed` and returns, so one failure does not fail the Parallel state.
 - Retry: 2 attempts, exponential backoff, on throttling and timeout errors only.
 - Company then Behavioral is one branch so Behavioral starts as soon as the brief exists. Per `tech.md`, Company cards are still written when Company finishes.
+- The state machine calls the Profiler, not the Router. The Router agent only builds each tab's brief (`Assign`).
+
+## Re-runs and retry
+
+- `PlanTabs` moves each missing, `provisioning` or `failed` tab to `provisioning` and skips any tab that is `ready` or further on, so a re-run never appends cards twice. A failed mark never overwrites a ready tab.
+- The execution input may carry `tabs`. `provisioning.retry.retry_tab(user_id, session_id, tab)` checks the tab is `failed` in that user's session and starts a new execution with `tabs: [tab]` (Company also takes a failed Behavioral with it). It is an internal function; exposing it to the UI needs a new route, which needs approval first.
 
 ## Router agent (`agents/router/`)
 
