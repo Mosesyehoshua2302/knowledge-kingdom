@@ -1,5 +1,16 @@
 {
   "Outputs": {
+    "ExportsOutputFnGetAttInvokeAgentFn0CC7959CArn369E90EF": {
+      "Export": {
+        "Name": "interview-coach-dev-provisioning:ExportsOutputFnGetAttInvokeAgentFn0CC7959CArn369E90EF"
+      },
+      "Value": {
+        "Fn::GetAtt": [
+          "InvokeAgentFn0CC7959C",
+          "Arn"
+        ]
+      }
+    },
     "ExportsOutputRefProvisionSession53EED58FA182D6C6": {
       "Export": {
         "Name": "interview-coach-dev-provisioning:ExportsOutputRefProvisionSession53EED58FA182D6C6"

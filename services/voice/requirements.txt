@@ -1,0 +1,2 @@
+# The voice Lambdas bundle services/provisioning too (notify), so they need its packages.
+-r ../provisioning/requirements.txt

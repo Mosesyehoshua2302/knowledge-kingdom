@@ -16,6 +16,7 @@ from nag import acknowledge
 
 from .ingestion import IngestionApi
 from .provisioning import provisioning_function
+from .voice import VoiceApi
 
 S = dynamodb.AttributeType.STRING
 
@@ -75,6 +76,9 @@ class ApiStack(cdk.Stack):
             session_state=session_state,
             boundary=boundary,
         )
+        self.voice = VoiceApi(
+            self, "Voice", key=key, bucket=bucket, user_profile=user_profile, session_state=session_state, boundary=boundary
+        )
         # PATCH /sessions/{id}: change the mode. Assumes a tenant role per request, like the upload handlers.
         patch_role = iam_helpers.new_role(self, "SessionPatchRole", iam.ServicePrincipal("lambda.amazonaws.com"), boundary)
         patch_tenant = iam_helpers.new_tenant_role(self, "SessionPatchTenantRole", patch_role, boundary)
@@ -94,6 +98,9 @@ class ApiStack(cdk.Stack):
             ("POST", "profile/resume"): apigw.LambdaIntegration(self.ingestion.resume_upload),
             ("POST", "sessions"): apigw.LambdaIntegration(self.ingestion.create_session),
             ("PATCH", "sessions/{id}"): apigw.LambdaIntegration(self.patch_session),
+            ("GET", "sessions/{id}/tabs/{tab}/cards"): apigw.LambdaIntegration(self.voice.list_cards),
+            ("POST", "sessions/{id}/cards/{card_id}/answer"): apigw.LambdaIntegration(self.voice.submit_answer),
+            ("POST", "sessions/{id}/cards/{card_id}/hint"): apigw.LambdaIntegration(self.voice.request_hint),
         }
 
         # WebSocket connections, one row per open socket.

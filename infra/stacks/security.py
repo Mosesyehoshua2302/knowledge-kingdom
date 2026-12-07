@@ -10,8 +10,8 @@ from nag import acknowledge
 BOUNDARY_ACTIONS = [
     "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem",
     "dynamodb:Query", "dynamodb:BatchGetItem", "dynamodb:BatchWriteItem",
-    "s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:ListBucket",
-    "kms:Decrypt", "kms:GenerateDataKey", "kms:Encrypt",
+    "s3:GetObject", "s3:PutObject", "s3:PutObjectTagging", "s3:DeleteObject", "s3:ListBucket",
+    "kms:Decrypt", "kms:GenerateDataKey", "kms:Encrypt", "kms:DescribeKey",
     "bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream", "bedrock:Retrieve",
     "bedrock:ApplyGuardrail", "bedrock:StartIngestionJob", "bedrock:GetIngestionJob",
     "bedrock-agentcore:*",

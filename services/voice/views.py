@@ -1,0 +1,91 @@
+"""The response builder. It is the only place that decides what the client sees.
+
+Every API response and every WebSocket event about a card or an answer is built
+here from stored data. Fields are copied from an allow list, so a new field in
+the stored record never reaches the client by accident. In Grill mode nothing
+about the outcome, score, feedback, hint or criteria is returned.
+"""
+OPEN = ("not_started", "in_progress")
+CARD_FIELDS = ("card_id", "card_type", "tab", "difficulty", "prompt_content", "hint_used", "parent_card_id")
+
+REASONS = {
+    "empty_transcript": "We could not hear anything in that recording. Please record your answer again.",
+    "too_long": "That recording is longer than 3 minutes. Please record a shorter answer.",
+    "too_large": "That recording is too large. Please record a shorter answer.",
+    "transcription_failed": "We could not transcribe that recording. Please record your answer again.",
+    "specialist_unavailable": "This card cannot be evaluated yet. Your answer is saved, please try again later.",
+    "evaluation_failed": "We could not evaluate that answer. Please try again.",
+}
+
+
+def card_view(card: dict, mode: str) -> dict:
+    """A card as the client may see it. The answer key (criteria) and context pointer stay server side."""
+    out = {k: card[k] for k in CARD_FIELDS if k in card}
+    status = card.get("status", "not_started")
+    if mode != "learning" and status in ("cleared", "failed"):
+        status = "answered"  # Grill hides how the card went
+    out["status"] = status
+    out["hint_available"] = mode == "learning" and status in OPEN
+    return out
+
+
+def feedback_visible(mode: str, evaluation: dict | None) -> bool:
+    """Feedback is shown only in Learning mode and only when the stored record says it was not deferred."""
+    return mode == "learning" and bool(evaluation) and evaluation.get("feedback_deferred") is False
+
+
+def evaluation_event(mode: str, session_id: str, attempt: dict) -> dict:
+    """Payload of `evaluation_ready`. Grill gets a neutral acknowledgement and nothing else."""
+    base = {"session_id": session_id, "card_id": attempt.get("card_id"), "attempt_id": attempt.get("attempt_id")}
+    evaluation = attempt.get("evaluation")
+    if not feedback_visible(mode, evaluation):
+        return {**base, "status": "received"}
+    follow = evaluation.get("follow_up_card")
+    return {
+        **base,
+        "status": "evaluated",
+        "outcome": evaluation["outcome"],
+        "score": int(evaluation["score"]),  # DynamoDB hands back Decimal
+        "feedback": evaluation["feedback"],
+        "criteria_met": evaluation["criteria_met"],
+        "criteria_missed": evaluation["criteria_missed"],
+        "follow_up_card": card_view(follow, mode) if follow else None,
+    }
+
+
+def failure_event(session_id: str, attempt: dict, reason: str) -> dict:
+    """Payload of `evaluation_failed`. A reason code and a plain message, nothing from the evaluation."""
+    return {
+        "session_id": session_id,
+        "card_id": attempt.get("card_id"),
+        "attempt_id": attempt.get("attempt_id"),
+        "reason": reason,
+        "message": REASONS.get(reason, REASONS["evaluation_failed"]),
+    }
+
+
+def cards_view(session: dict, tab: str) -> list[dict]:
+    """Cards of one tab. In Learning mode a settled card carries its evaluation, so a missed event can be recovered."""
+    mode = session.get("mode", "learning")
+    applied = {}
+    for attempt_id, attempt in (session.get("attempts") or {}).items():
+        if attempt.get("status") == "applied":
+            applied[attempt.get("card_id")] = {**attempt, "attempt_id": attempt_id}
+    out = []
+    for card in session.get("flashcards") or []:
+        if card.get("tab") != tab:
+            continue
+        view = card_view(card, mode)
+        attempt = applied.get(card.get("card_id"))
+        if attempt and feedback_visible(mode, attempt.get("evaluation")):
+            view["evaluation"] = evaluation_event(mode, session.get("session_id"), attempt)
+        out.append(view)
+    return out
+
+
+def hint_view(card: dict) -> dict:
+    return {"card_id": card["card_id"], "hint": card["hint"], "hint_used": True}
+
+
+def answer_ticket(attempt_id: str, upload: dict, limits: dict) -> dict:
+    return {"attempt_id": attempt_id, "upload": upload, "limits": limits}

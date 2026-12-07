@@ -56,6 +56,11 @@ def _table():
     return _resource().Table(os.environ["SESSION_TABLE"])
 
 
+def table():
+    """The SessionState table, under the current tenant credentials. For services that need their own conditional writes."""
+    return _table()
+
+
 def read_session(user_id: str, session_id: str) -> dict:
     """Return the session row, or {} when it does not exist for this user."""
     _check(user_id, session_id)

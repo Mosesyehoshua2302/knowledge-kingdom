@@ -14,6 +14,7 @@ CDK app (Python) for every shared AWS resource: KMS, Cognito, DynamoDB, S3, the 
 | `interview-coach-<env>-agents`       | One AgentCore Runtime per agent (Profiler, Router), each with its own execution role and tenant role                                                                                                                                                                                             |
 | `interview-coach-<env>-api`          | REST API with Cognito authorizer, WebSocket API for notifications, `Connections` table. `POST /profile/resume`, `POST /sessions` and `PATCH /sessions/{id}` call Lambdas; other routes are 501 stubs. The WebSocket `$connect` route checks the Cognito token (`?token=`) in a Lambda authorizer |
 | `interview-coach-<env>-provisioning` | `ProvisionSession` state machine and its three Lambdas (`invoke_agent`, `mark_tab`, `write_tab`)                                                                                                                                                                                                 |
+| `interview-coach-<env>-voice`        | `EvaluateAnswer` state machine, its step Lambdas and the audio upload rule (spec 06)                                                                                                                                                                                                             |
 | `interview-coach-<env>-ingestion`    | Upload event rule, queue and DLQ, indexer and cleanup Lambdas. The indexer starts `ProvisionSession` once a JD is indexed                                                                                                                                                                        |
 
 Stacks get resources through constructor arguments. CDK creates the cross-stack exports itself; none are named by hand.
@@ -121,6 +122,18 @@ AwsSolutions checks run on every synth and fail it on any finding. Acknowledged 
 - The deploy role's permissions for `bedrock-agentcore:*` and `iam:PassRole` on the execution roles.
 - The WebSocket authorizer against a real Cognito pool (tests use a local RSA key), and the Lambda's internet access to fetch the JWKS.
 - The `ProvisionSession` run on the real service (retry timing, log delivery, the KMS grant for the log group).
+
+## Voice answer loop (spec 06)
+
+The `interview-coach-<env>-voice` stack holds `EvaluateAnswer` and its step Lambdas. The API-facing functions (`submit_answer`, `request_hint`, `list_cards`, `delete_audio`) live in the API stack as `VoiceApi`, each with its own handler role and tenant role.
+
+**Upload.** `POST /sessions/{id}/cards/{card_id}/answer` takes `{content_type, size_bytes, duration_seconds, attempt_id?}` and returns a presigned S3 POST form for `{user_id}/audio/{session_id}/{card_id}/{attempt_id}.{webm|wav}`. The form's policy fixes the key, the content type, a 1 byte to 10 MB `content-length-range` and the `retention=audio-30d` tag, so the bucket policy accepts it and the lifecycle rule removes it after 30 days. The client posts the file to that form, and the upload is the submit.
+
+**Flow.** An EventBridge rule on `Object Created` for `*/audio/*/*/*` starts one execution per upload. `ParseUpload` accepts only a key that matches an attempt waiting for upload, and claims it with a conditional write, so a repeated event does nothing. Then `StartTranscription` (en-US, output to `{user_id}/transcripts/...` encrypted with the data key), a 5 second `Wait` and `CheckTranscription` loop (gives up after 120 polls), `FetchTranscript` (stores the text on the attempt and deletes the output file), `LoadCard`, `Evaluate` (the provisioning stack's `invoke_agent` with `action: evaluate`), `ApplyResult` and `NotifyResult`. Transcription problems go to `FailTranscription`, evaluation problems (including `AgentNotDeployed` for the specialists that are not deployed yet) to `FailEvaluation`. Both record the attempt, leave the card `in_progress` and send `evaluation_failed`. Execution data is kept out of the logs because it holds transcripts.
+
+**Polling, not Transcribe events.** Transcribe does publish `Transcribe Job State Change` events, but the Transcribe guide says EventBridge events are emitted on a best-effort basis, and waiting on one would need a task token store or a second state machine. A short polling loop is simpler, has a hard upper bound and is easy to test with the ASL runner.
+
+**Not tested against AWS.** Presigned POST with the `tagging` field against the `DenyUntaggedAudio` policy; Transcribe reading SSE-KMS audio and writing KMS-encrypted output with the caller's role (including any write-check file it puts in the output location); Polly neural voices in the deploy region; the cross-stack `invoke_agent` reference.
 
 ## Commands
 

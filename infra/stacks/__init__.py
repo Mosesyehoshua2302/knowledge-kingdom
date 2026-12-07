@@ -12,6 +12,7 @@ from .knowledge import KnowledgeStack
 from .provisioning import ProvisioningStack
 from .security import SecurityStack
 from .storage import StorageStack
+from .voice import VoiceStack
 
 
 def build_app(app: cdk.App, env: cdk.Environment | None = None, nag: bool = True) -> dict:
@@ -62,6 +63,21 @@ def build_app(app: cdk.App, env: cdk.Environment | None = None, nag: bool = True
         boundary=security.boundary,
         env=env,
     )
+    voice = VoiceStack(
+        app,
+        f"{name}-voice",
+        cfg=cfg,
+        key=security.key,
+        bucket=storage.bucket,
+        user_profile=data.user_profile,
+        session_state=data.session_state,
+        connections=api.connections,
+        ws_api_id=api.ws_api.ref,
+        ws_stage=api.ws_stage.stage_name,
+        invoke_agent=provisioning.invoke_agent,
+        boundary=security.boundary,
+        env=env,
+    )
     ingestion = IngestionStack(
         app,
         f"{name}-ingestion",
@@ -90,6 +106,7 @@ def build_app(app: cdk.App, env: cdk.Environment | None = None, nag: bool = True
         "api": api,
         "provisioning": provisioning,
         "ingestion": ingestion,
+        "voice": voice,
     }
     if nag:
         cdk.Validations.of(app).add_plugins(AwsSolutionsChecks(app, verbose=True))
