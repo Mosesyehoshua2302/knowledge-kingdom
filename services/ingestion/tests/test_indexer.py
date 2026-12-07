@@ -168,7 +168,7 @@ def _jd_session(cloud, monkeypatch, user="user-a", index_version=1):
 def test_jd_ready_starts_provisioning_named_after_the_session(cloud, monkeypatch):
     sid = _jd_session(cloud, monkeypatch)
     handlers.index_document(s3_event(f"user-a/jd/{sid}/jd.txt"), Ctx())
-    assert cloud["sfn"].started == [(ARN, sid, {"user_id": "user-a", "session_id": sid})]
+    assert cloud["sfn"].started == [(ARN, sid, {"user_id": "user-a", "session_id": sid, "index_version": 1})]
 
 
 def test_duplicate_jd_event_does_not_start_a_second_run(cloud, monkeypatch):

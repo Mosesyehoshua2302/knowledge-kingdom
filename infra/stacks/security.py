@@ -28,6 +28,11 @@ BOUNDARY_ACTIONS = [
     "sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:ChangeMessageVisibility",
     "sqs:GetQueueAttributes", "sqs:GetQueueUrl",
     "lambda:InvokeFunction",
+    # The indexer starts ProvisionSession.
+    "states:StartExecution",
+    # The state machine role writes execution logs (log delivery is how Step Functions logs).
+    "logs:CreateLogDelivery", "logs:GetLogDelivery", "logs:UpdateLogDelivery", "logs:DeleteLogDelivery",
+    "logs:ListLogDeliveries", "logs:DescribeResourcePolicies",
 ]
 
 
@@ -61,6 +66,20 @@ class SecurityStack(cdk.Stack):
             )
         )
 
+        # Step Functions execution logs are encrypted with this key.
+        self.key.add_to_resource_policy(
+            iam.PolicyStatement(
+                sid="AllowLogsEncryption",
+                principals=[iam.ServicePrincipal(f"logs.{self.region}.amazonaws.com")],
+                actions=["kms:Encrypt*", "kms:Decrypt*", "kms:ReEncrypt*", "kms:GenerateDataKey*", "kms:Describe*"],
+                resources=["*"],
+                conditions={
+                    "ArnLike": {
+                        "kms:EncryptionContext:aws:logs:arn": f"arn:{self.partition}:logs:{self.region}:{self.account}:log-group:*"
+                    }
+                },
+            )
+        )
         # Ceiling for every application role. Nothing here grants access by
         # itself; it only caps what the per-role policies can allow.
         self.boundary = iam.ManagedPolicy(

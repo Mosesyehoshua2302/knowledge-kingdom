@@ -40,7 +40,7 @@ class LocalBundler:
         requirements: Path,
         trees: dict[str, Path],
         files: dict[str, str] | None = None,
-        platform: str = "manylinux2014_aarch64",
+        platform: str | tuple[str, ...] = ("manylinux2014_aarch64", "manylinux_2_28_aarch64"),
         python_version: str = "3.12",
     ) -> None:
         self.requirements = requirements
@@ -51,10 +51,11 @@ class LocalBundler:
 
     def try_bundle(self, output_dir: str, *args, **kwargs) -> bool:
         out = Path(output_dir)
+        platforms = [self.platform] if isinstance(self.platform, str) else list(self.platform)
         subprocess.run(
             [
                 sys.executable, "-m", "pip", "install", "--quiet",
-                "--platform", self.platform,
+                *[arg for p in platforms for arg in ("--platform", p)],
                 "--python-version", self.python_version,
                 "--implementation", "cp",
                 "--only-binary=:all:",

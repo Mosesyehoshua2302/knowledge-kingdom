@@ -40,6 +40,8 @@ jobs:
             infra/requirements.txt
             services/requirements-dev.txt
             services/ingestion/requirements.txt
+            services/provisioning/requirements.txt
+            agents/*/requirements.txt
 
       - name: Service and agent tests
         run: |

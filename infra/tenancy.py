@@ -17,6 +17,8 @@ TABLE_EXCEPTIONS = {
 ROLE_EXCEPTIONS = {
     "KnowledgeBaseRole": "Bedrock ingests every user's documents into one index. Queries filter on user_id and version in agents/shared.",
     "IndexerRole": "Indexes uploads from every user, driven by S3 events. Keys and rows are built from the user id in the object key.",
+    "ProvisionRole": "Runs ProvisionSession steps for whichever user started the session. user_id and session_id come from the execution input the indexer built from the S3 key, never from a model. It also queries the Connections table by user_id.",
+    "WsHandlerRole": "Stores and removes WebSocket connection rows. Connections is keyed by connection_id, and the user_id comes from the verified Cognito token in the authorizer context.",
     "CleanupRole": "Deletes old resume versions for the user named by the indexer. Prefixes are built from that user id.",
 }
 

@@ -79,7 +79,10 @@
         "ApiId": {
           "Ref": "WebSocketApi"
         },
-        "AuthorizationType": "AWS_IAM",
+        "AuthorizationType": "CUSTOM",
+        "AuthorizerId": {
+          "Ref": "WsAuthorizer"
+        },
         "RouteKey": "$connect",
         "Target": {
           "Fn::Join": [
@@ -87,26 +90,13 @@
             [
               "integrations/",
               {
-                "Ref": "ConnectStub"
+                "Ref": "WsConnectIntegration"
               }
             ]
           ]
         }
       },
       "Type": "AWS::ApiGatewayV2::Route"
-    },
-    "ConnectStub": {
-      "Properties": {
-        "ApiId": {
-          "Ref": "WebSocketApi"
-        },
-        "IntegrationType": "MOCK",
-        "RequestTemplates": {
-          "200": "{\"statusCode\": 200}"
-        },
-        "TemplateSelectionExpression": "200"
-      },
-      "Type": "AWS::ApiGatewayV2::Integration"
     },
     "Connections827CEF2F": {
       "DeletionPolicy": "Retain",
@@ -220,6 +210,79 @@
       "Type": "AWS::Logs::LogGroup",
       "UpdateReplacePolicy": "Retain"
     },
+    "DisconnectRoute": {
+      "Properties": {
+        "ApiId": {
+          "Ref": "WebSocketApi"
+        },
+        "AuthorizationType": "NONE",
+        "RouteKey": "$disconnect",
+        "Target": {
+          "Fn::Join": [
+            "",
+            [
+              "integrations/",
+              {
+                "Ref": "WsDisconnectIntegration"
+              }
+            ]
+          ]
+        }
+      },
+      "Type": "AWS::ApiGatewayV2::Route"
+    },
+    "PatchSessionFn0956E197": {
+      "DependsOn": [
+        "SessionPatchRoleDefaultPolicyFB768599",
+        "SessionPatchRoleE100785C"
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64"
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-111111111111-us-east-1",
+          "S3Key": "ASSET.zip"
+        },
+        "Environment": {
+          "Variables": {
+            "SESSION_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefSessionState49CFAFDDAE48C4F7"
+            },
+            "TENANT_ROLE_ARN": {
+              "Fn::GetAtt": [
+                "SessionPatchTenantRole2903C1A1",
+                "Arn"
+              ]
+            }
+          }
+        },
+        "Handler": "provisioning.handlers.patch_session",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "PatchSessionFnLogs9377BE16"
+          }
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "SessionPatchRoleE100785C",
+            "Arn"
+          ]
+        },
+        "Runtime": "python3.12",
+        "Timeout": 30
+      },
+      "Type": "AWS::Lambda::Function"
+    },
+    "PatchSessionFnLogs9377BE16": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "RetentionInDays": 30
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Retain"
+    },
     "RestAccessLogs7259DD6F": {
       "DeletionPolicy": "Retain",
       "Properties": {
@@ -288,7 +351,7 @@
       "Type": "AWS::IAM::Role",
       "UpdateReplacePolicy": "Retain"
     },
-    "RestApiDeployment180EC503872a451b293778517fc04cac16c84866": {
+    "RestApiDeployment180EC5033255caa5133d0c0c9237ab09ee1a63ed": {
       "DependsOn": [
         "RestApiprofileDELETED7017E23",
         "RestApiprofile3FCEAD9F",
@@ -341,7 +404,7 @@
           "Format": "{\"requestId\":\"$context.requestId\",\"ip\":\"$context.identity.sourceIp\",\"requestTime\":\"$context.requestTime\",\"httpMethod\":\"$context.httpMethod\",\"resourcePath\":\"$context.resourcePath\",\"status\":\"$context.status\",\"protocol\":\"$context.protocol\",\"responseLength\":\"$context.responseLength\"}"
         },
         "DeploymentId": {
-          "Ref": "RestApiDeployment180EC503872a451b293778517fc04cac16c84866"
+          "Ref": "RestApiDeployment180EC5033255caa5133d0c0c9237ab09ee1a63ed"
         },
         "MethodSettings": [
           {
@@ -708,6 +771,68 @@
       },
       "Type": "AWS::ApiGateway::Resource"
     },
+    "RestApisessionsidPATCHApiPermissionTestinterviewcoachdevapiRestApiCB3C5CD5PATCHsessionsid6DC2737F": {
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "PatchSessionFn0956E197",
+            "Arn"
+          ]
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition"
+              },
+              ":execute-api:us-east-1:111111111111:",
+              {
+                "Ref": "RestApi0C43BF4B"
+              },
+              "/test-invoke-stage/PATCH/sessions/*"
+            ]
+          ]
+        }
+      },
+      "Type": "AWS::Lambda::Permission"
+    },
+    "RestApisessionsidPATCHApiPermissioninterviewcoachdevapiRestApiCB3C5CD5PATCHsessionsidB6F073B3": {
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "PatchSessionFn0956E197",
+            "Arn"
+          ]
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition"
+              },
+              ":execute-api:us-east-1:111111111111:",
+              {
+                "Ref": "RestApi0C43BF4B"
+              },
+              "/",
+              {
+                "Ref": "RestApiDeploymentStagev1FE0EB7F7"
+              },
+              "/PATCH/sessions/*"
+            ]
+          ]
+        }
+      },
+      "Type": "AWS::Lambda::Permission"
+    },
     "RestApisessionsidPATCHE97DC080": {
       "Properties": {
         "AuthorizationType": "COGNITO_USER_POOLS",
@@ -716,24 +841,28 @@
         },
         "HttpMethod": "PATCH",
         "Integration": {
-          "IntegrationResponses": [
-            {
-              "ResponseTemplates": {
-                "application/json": "{\"message\": \"not implemented\"}"
-              },
-              "StatusCode": "501"
-            }
-          ],
-          "RequestTemplates": {
-            "application/json": "{\"statusCode\": 501}"
-          },
-          "Type": "MOCK"
-        },
-        "MethodResponses": [
-          {
-            "StatusCode": "501"
+          "IntegrationHttpMethod": "POST",
+          "Type": "AWS_PROXY",
+          "Uri": {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition"
+                },
+                ":apigateway:us-east-1:lambda:path/2015-03-31/functions/",
+                {
+                  "Fn::GetAtt": [
+                    "PatchSessionFn0956E197",
+                    "Arn"
+                  ]
+                },
+                "/invocations"
+              ]
+            ]
           }
-        ],
+        },
         "RequestValidatorId": {
           "Ref": "RestApiValidator91FA1047"
         },
@@ -1102,6 +1231,149 @@
       "Type": "AWS::Logs::LogGroup",
       "UpdateReplacePolicy": "Retain"
     },
+    "SessionPatchRoleDefaultPolicyFB768599": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "sts:AssumeRole",
+                "sts:TagSession"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "SessionPatchTenantRole2903C1A1",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "PatchSessionFnLogs9377BE16",
+                  "Arn"
+                ]
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "SessionPatchRoleDefaultPolicyFB768599",
+        "Roles": [
+          {
+            "Ref": "SessionPatchRoleE100785C"
+          }
+        ]
+      },
+      "Type": "AWS::IAM::Policy"
+    },
+    "SessionPatchRoleE100785C": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PermissionsBoundary": {
+          "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputRefRoleBoundary507E8DE008147A7C"
+        }
+      },
+      "Type": "AWS::IAM::Role"
+    },
+    "SessionPatchTenantRole2903C1A1": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "sts:AssumeRole",
+                "sts:TagSession"
+              ],
+              "Condition": {
+                "ForAllValues:StringEquals": {
+                  "aws:TagKeys": [
+                    "user_id"
+                  ]
+                },
+                "StringLike": {
+                  "aws:RequestTag/user_id": "?*"
+                }
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::GetAtt": [
+                    "SessionPatchRoleE100785C",
+                    "Arn"
+                  ]
+                }
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PermissionsBoundary": {
+          "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputRefRoleBoundary507E8DE008147A7C"
+        }
+      },
+      "Type": "AWS::IAM::Role"
+    },
+    "SessionPatchTenantRoleDefaultPolicy74D7B7B5": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "dynamodb:GetItem",
+                "dynamodb:UpdateItem"
+              ],
+              "Condition": {
+                "ForAllValues:StringEquals": {
+                  "dynamodb:LeadingKeys": [
+                    "${aws:PrincipalTag/user_id}"
+                  ]
+                }
+              },
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputFnGetAttSessionState49CFAFDDArnC71739A2"
+              }
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttDataKey17AFBB84ArnCE2A1BC6"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "SessionPatchTenantRoleDefaultPolicy74D7B7B5",
+        "Roles": [
+          {
+            "Ref": "SessionPatchTenantRole2903C1A1"
+          }
+        ]
+      },
+      "Type": "AWS::IAM::Policy"
+    },
     "UploadHandlerRole52E7C436": {
       "Properties": {
         "AssumeRolePolicyDocument": {
@@ -1330,6 +1602,7 @@
     "WebSocketStage": {
       "DependsOn": [
         "ConnectRoute",
+        "DisconnectRoute",
         "RestApiAccount7C83CF5A"
       ],
       "Properties": {
@@ -1361,6 +1634,415 @@
       },
       "Type": "AWS::Logs::LogGroup",
       "UpdateReplacePolicy": "Retain"
+    },
+    "WsAuthorizeFnB8924253": {
+      "DependsOn": [
+        "WsHandlerRoleDefaultPolicyBA2517E9",
+        "WsHandlerRole0B486347"
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64"
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-111111111111-us-east-1",
+          "S3Key": "ASSET.zip"
+        },
+        "Environment": {
+          "Variables": {
+            "COGNITO_APP_CLIENT_ID": {
+              "Fn::ImportValue": "interview-coach-dev-identity:ExportsOutputRefUserPoolWebClient4C9370B02E2C9FF9"
+            },
+            "COGNITO_REGION": "us-east-1",
+            "COGNITO_USER_POOL_ID": {
+              "Fn::ImportValue": "interview-coach-dev-identity:ExportsOutputRefUserPool6BA7E5F296FD7236"
+            }
+          }
+        },
+        "Handler": "provisioning.handlers.ws_authorize",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "WsAuthorizeFnLogsB8A32B95"
+          }
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "WsHandlerRole0B486347",
+            "Arn"
+          ]
+        },
+        "Runtime": "python3.12",
+        "Timeout": 10
+      },
+      "Type": "AWS::Lambda::Function"
+    },
+    "WsAuthorizeFnLogsB8A32B95": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "RetentionInDays": 30
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "WsAuthorizePermission": {
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Ref": "WsAuthorizeFnB8924253"
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition"
+              },
+              ":execute-api:us-east-1:111111111111:",
+              {
+                "Ref": "WebSocketApi"
+              },
+              "/authorizers/",
+              {
+                "Ref": "WsAuthorizer"
+              }
+            ]
+          ]
+        }
+      },
+      "Type": "AWS::Lambda::Permission"
+    },
+    "WsAuthorizer": {
+      "Properties": {
+        "ApiId": {
+          "Ref": "WebSocketApi"
+        },
+        "AuthorizerType": "REQUEST",
+        "AuthorizerUri": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition"
+              },
+              ":apigateway:us-east-1:lambda:path/2015-03-31/functions/",
+              {
+                "Fn::GetAtt": [
+                  "WsAuthorizeFnB8924253",
+                  "Arn"
+                ]
+              },
+              "/invocations"
+            ]
+          ]
+        },
+        "IdentitySource": [
+          "route.request.querystring.token"
+        ],
+        "Name": "cognito-token"
+      },
+      "Type": "AWS::ApiGatewayV2::Authorizer"
+    },
+    "WsConnectFnB17D99F3": {
+      "DependsOn": [
+        "WsHandlerRoleDefaultPolicyBA2517E9",
+        "WsHandlerRole0B486347"
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64"
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-111111111111-us-east-1",
+          "S3Key": "ASSET.zip"
+        },
+        "Environment": {
+          "Variables": {
+            "CONNECTIONS_TABLE": {
+              "Ref": "Connections827CEF2F"
+            }
+          }
+        },
+        "Handler": "provisioning.handlers.ws_connect",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "WsConnectFnLogs006A22CB"
+          }
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "WsHandlerRole0B486347",
+            "Arn"
+          ]
+        },
+        "Runtime": "python3.12",
+        "Timeout": 10
+      },
+      "Type": "AWS::Lambda::Function"
+    },
+    "WsConnectFnLogs006A22CB": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "RetentionInDays": 30
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "WsConnectIntegration": {
+      "Properties": {
+        "ApiId": {
+          "Ref": "WebSocketApi"
+        },
+        "IntegrationType": "AWS_PROXY",
+        "IntegrationUri": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition"
+              },
+              ":apigateway:us-east-1:lambda:path/2015-03-31/functions/",
+              {
+                "Fn::GetAtt": [
+                  "WsConnectFnB17D99F3",
+                  "Arn"
+                ]
+              },
+              "/invocations"
+            ]
+          ]
+        }
+      },
+      "Type": "AWS::ApiGatewayV2::Integration"
+    },
+    "WsConnectPermission": {
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Ref": "WsConnectFnB17D99F3"
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition"
+              },
+              ":execute-api:us-east-1:111111111111:",
+              {
+                "Ref": "WebSocketApi"
+              },
+              "/*/$connect"
+            ]
+          ]
+        }
+      },
+      "Type": "AWS::Lambda::Permission"
+    },
+    "WsDisconnectFn9523C1B1": {
+      "DependsOn": [
+        "WsHandlerRoleDefaultPolicyBA2517E9",
+        "WsHandlerRole0B486347"
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64"
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-111111111111-us-east-1",
+          "S3Key": "ASSET.zip"
+        },
+        "Environment": {
+          "Variables": {
+            "CONNECTIONS_TABLE": {
+              "Ref": "Connections827CEF2F"
+            }
+          }
+        },
+        "Handler": "provisioning.handlers.ws_disconnect",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "WsDisconnectFnLogsF1C2D440"
+          }
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "WsHandlerRole0B486347",
+            "Arn"
+          ]
+        },
+        "Runtime": "python3.12",
+        "Timeout": 10
+      },
+      "Type": "AWS::Lambda::Function"
+    },
+    "WsDisconnectFnLogsF1C2D440": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "RetentionInDays": 30
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "WsDisconnectIntegration": {
+      "Properties": {
+        "ApiId": {
+          "Ref": "WebSocketApi"
+        },
+        "IntegrationType": "AWS_PROXY",
+        "IntegrationUri": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition"
+              },
+              ":apigateway:us-east-1:lambda:path/2015-03-31/functions/",
+              {
+                "Fn::GetAtt": [
+                  "WsDisconnectFn9523C1B1",
+                  "Arn"
+                ]
+              },
+              "/invocations"
+            ]
+          ]
+        }
+      },
+      "Type": "AWS::ApiGatewayV2::Integration"
+    },
+    "WsDisconnectPermission": {
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Ref": "WsDisconnectFn9523C1B1"
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition"
+              },
+              ":execute-api:us-east-1:111111111111:",
+              {
+                "Ref": "WebSocketApi"
+              },
+              "/*/$disconnect"
+            ]
+          ]
+        }
+      },
+      "Type": "AWS::Lambda::Permission"
+    },
+    "WsHandlerRole0B486347": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PermissionsBoundary": {
+          "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputRefRoleBoundary507E8DE008147A7C"
+        }
+      },
+      "Type": "AWS::IAM::Role"
+    },
+    "WsHandlerRoleDefaultPolicyBA2517E9": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "dynamodb:PutItem",
+                "dynamodb:DeleteItem"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "Connections827CEF2F",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttDataKey17AFBB84ArnCE2A1BC6"
+              }
+            },
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "WsAuthorizeFnLogsB8A32B95",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "WsConnectFnLogs006A22CB",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "WsDisconnectFnLogsF1C2D440",
+                  "Arn"
+                ]
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "WsHandlerRoleDefaultPolicyBA2517E9",
+        "Roles": [
+          {
+            "Ref": "WsHandlerRole0B486347"
+          }
+        ]
+      },
+      "Type": "AWS::IAM::Policy"
     }
   },
   "Rules": {

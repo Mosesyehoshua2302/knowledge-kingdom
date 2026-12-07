@@ -5,14 +5,17 @@ from aws_cdk import aws_cognito as cognito
 from aws_cdk import aws_dynamodb as dynamodb
 from aws_cdk import aws_iam as iam
 from aws_cdk import aws_kms as kms
+from aws_cdk import aws_lambda as lambda_
 from aws_cdk import aws_logs as logs
 from aws_cdk import aws_s3 as s3
 from constructs import Construct
 
+import iam_helpers
 from config import Config
 from nag import acknowledge
 
 from .ingestion import IngestionApi
+from .provisioning import provisioning_function
 
 S = dynamodb.AttributeType.STRING
 
@@ -53,6 +56,7 @@ class ApiStack(cdk.Stack):
         cfg: Config,
         key: kms.IKey,
         user_pool: cognito.IUserPool,
+        user_pool_client: cognito.IUserPoolClient,
         bucket: s3.IBucket,
         user_profile: dynamodb.ITable,
         session_state: dynamodb.ITable,
@@ -71,9 +75,25 @@ class ApiStack(cdk.Stack):
             session_state=session_state,
             boundary=boundary,
         )
+        # PATCH /sessions/{id}: change the mode. Assumes a tenant role per request, like the upload handlers.
+        patch_role = iam_helpers.new_role(self, "SessionPatchRole", iam.ServicePrincipal("lambda.amazonaws.com"), boundary)
+        patch_tenant = iam_helpers.new_tenant_role(self, "SessionPatchTenantRole", patch_role, boundary)
+        iam_helpers.grant_tenant_table(patch_tenant, session_state, ["dynamodb:GetItem", "dynamodb:UpdateItem"])
+        iam_helpers.grant_key(patch_tenant, key, ["kms:Decrypt", "kms:GenerateDataKey"])
+        self.patch_session = provisioning_function(
+            self,
+            "PatchSessionFn",
+            "patch_session",
+            patch_role,
+            {"SESSION_TABLE": session_state.table_name, "TENANT_ROLE_ARN": patch_tenant.role_arn},
+            cdk.Duration.seconds(30),
+            256,
+        )
+        acknowledge(patch_role, "AwsSolutions-IAM5", "Only log writes, which end in ':*' because Lambda names the log streams.")
         integrations = {
             ("POST", "profile/resume"): apigw.LambdaIntegration(self.ingestion.resume_upload),
             ("POST", "sessions"): apigw.LambdaIntegration(self.ingestion.create_session),
+            ("PATCH", "sessions/{id}"): apigw.LambdaIntegration(self.patch_session),
         }
 
         # WebSocket connections, one row per open socket.
@@ -149,9 +169,8 @@ class ApiStack(cdk.Stack):
                 method_responses=None if integration else [apigw.MethodResponse(status_code="501")],
             )
 
-        # WebSocket API for /notifications. $connect uses IAM auth until the
-        # connect handler and a JWT authorizer arrive in a later spec, so nobody
-        # can open a socket in the meantime.
+        # WebSocket API for /notifications. $connect runs a Lambda authorizer that checks the
+        # Cognito token in the `token` query parameter and passes user_id on to the connect handler.
         self.ws_api = apigwv2.CfnApi(
             self,
             "WebSocketApi",
@@ -159,22 +178,80 @@ class ApiStack(cdk.Stack):
             protocol_type="WEBSOCKET",
             route_selection_expression="$request.body.action",
         )
-        connect_integration = apigwv2.CfnIntegration(
-            self,
-            "ConnectStub",
-            api_id=self.ws_api.ref,
-            integration_type="MOCK",
-            request_templates={"200": '{"statusCode": 200}'},
-            template_selection_expression="200",
+        ws_role = iam_helpers.new_role(self, "WsHandlerRole", iam.ServicePrincipal("lambda.amazonaws.com"), boundary)
+        iam_helpers.grant_service_table(
+            ws_role,
+            self.connections,
+            ["dynamodb:PutItem", "dynamodb:DeleteItem"],
+            "Connection rows are keyed by connection id. user_id comes from the verified token in the authorizer context.",
         )
-        connect_route = apigwv2.CfnRoute(
+        iam_helpers.grant_key(ws_role, key, ["kms:Decrypt", "kms:GenerateDataKey"])
+        ws_env = {"CONNECTIONS_TABLE": self.connections.table_name}
+        auth_env = {
+            "COGNITO_REGION": self.region,
+            "COGNITO_USER_POOL_ID": user_pool.user_pool_id,
+            "COGNITO_APP_CLIENT_ID": user_pool_client.user_pool_client_id,
+        }
+        ws_timeout = cdk.Duration.seconds(10)
+        self.ws_authorize = provisioning_function(self, "WsAuthorizeFn", "ws_authorize", ws_role, auth_env, ws_timeout, 256)
+        self.ws_connect = provisioning_function(self, "WsConnectFn", "ws_connect", ws_role, ws_env, ws_timeout, 256)
+        self.ws_disconnect = provisioning_function(self, "WsDisconnectFn", "ws_disconnect", ws_role, ws_env, ws_timeout, 256)
+        acknowledge(ws_role, "AwsSolutions-IAM5", "Only log writes, which end in ':*' because Lambda names the log streams.")
+
+        def lambda_uri(fn: lambda_.IFunction) -> str:
+            return f"arn:{self.partition}:apigateway:{self.region}:lambda:path/2015-03-31/functions/{fn.function_arn}/invocations"
+
+        def allow_gateway(fn_id: str, fn: lambda_.IFunction, source: str) -> lambda_.CfnPermission:
+            return lambda_.CfnPermission(
+                self,
+                fn_id,
+                action="lambda:InvokeFunction",
+                function_name=fn.function_name,
+                principal="apigateway.amazonaws.com",
+                source_arn=f"arn:{self.partition}:execute-api:{self.region}:{self.account}:{self.ws_api.ref}/{source}",
+            )
+
+        ws_authorizer = apigwv2.CfnAuthorizer(
             self,
-            "ConnectRoute",
+            "WsAuthorizer",
             api_id=self.ws_api.ref,
-            route_key="$connect",
-            authorization_type="AWS_IAM",
-            target=f"integrations/{connect_integration.ref}",
+            authorizer_type="REQUEST",
+            name="cognito-token",
+            authorizer_uri=lambda_uri(self.ws_authorize),
+            identity_source=["route.request.querystring.token"],
         )
+        allow_gateway("WsAuthorizePermission", self.ws_authorize, f"authorizers/{ws_authorizer.ref}")
+        routes = []
+        for route_key, fn, perm_id, source in (
+            ("$connect", self.ws_connect, "WsConnectPermission", "*/$connect"),
+            ("$disconnect", self.ws_disconnect, "WsDisconnectPermission", "*/$disconnect"),
+        ):
+            name = "Connect" if route_key == "$connect" else "Disconnect"
+            integration = apigwv2.CfnIntegration(
+                self,
+                f"Ws{name}Integration",
+                api_id=self.ws_api.ref,
+                integration_type="AWS_PROXY",
+                integration_uri=lambda_uri(fn),
+            )
+            route = apigwv2.CfnRoute(
+                self,
+                f"{name}Route",
+                api_id=self.ws_api.ref,
+                route_key=route_key,
+                authorization_type="CUSTOM" if route_key == "$connect" else "NONE",
+                authorizer_id=ws_authorizer.ref if route_key == "$connect" else None,
+                target=f"integrations/{integration.ref}",
+            )
+            allow_gateway(perm_id, fn, source)
+            if route_key == "$disconnect":
+                acknowledge(
+                    route,
+                    "AwsSolutions-APIG4",
+                    "API Gateway invokes $disconnect for a socket that already passed the $connect authorizer, and does not allow "
+                    "an authorizer on this route. The handler only deletes the row for that connection id.",
+                )
+            routes.append(route)
         ws_logs = logs.LogGroup(self, "WsAccessLogs", retention=logs.RetentionDays.ONE_MONTH)
         self.ws_stage = apigwv2.CfnStage(
             self,
@@ -190,7 +267,8 @@ class ApiStack(cdk.Stack):
                 throttling_rate_limit=50, throttling_burst_limit=100
             ),
         )
-        self.ws_stage.node.add_dependency(connect_route)
+        for route in routes:
+            self.ws_stage.node.add_dependency(route)
         # Access logging needs the account-level CloudWatch role set by the REST API.
         account = self.rest_api.node.try_find_child("Account")
         if account is not None:

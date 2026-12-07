@@ -1,0 +1,188 @@
+"""ProvisionSession definition and the provisioning stack's wiring."""
+import json
+import sys
+from pathlib import Path
+
+import pytest
+from aws_cdk.assertions import Match
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tests"))
+import asl_runner  # noqa: E402
+
+import tenancy  # noqa: E402
+from stacks.provisioning import RETRY_ERRORS, SPECIALISTS  # noqa: E402
+from stacks.security import BOUNDARY_ACTIONS  # noqa: E402
+
+
+def _as_list(v):
+    return v if isinstance(v, list) else [v]
+
+
+@pytest.fixture(scope="module")
+def definition(templates):
+    return asl_runner.definition_from_template(templates["provisioning"].to_json())
+
+
+def _walk(machine):
+    """Every (name, state) in the machine, branches included."""
+    for name, state in machine["States"].items():
+        yield name, state
+        for branch in state.get("Branches", []):
+            yield from _walk(branch)
+
+
+def _tasks(definition):
+    return [(n, s) for n, s in _walk(definition) if s["Type"] == "Task"]
+
+
+def test_profile_comes_first_then_one_parallel_with_three_branches(definition):
+    assert definition["StartAt"] == "MarkProvisioning"
+    assert definition["States"]["MarkProvisioning"]["Next"] == "Profile"
+    assert definition["States"]["Profile"]["Next"] == "BuildTabs"
+    parallel = definition["States"]["BuildTabs"]
+    assert parallel["Type"] == "Parallel"
+    assert len(parallel["Branches"]) == 3
+
+
+def test_behavioral_follows_company_in_the_same_branch(definition):
+    branches = definition["States"]["BuildTabs"]["Branches"]
+    names = [set(b["States"]) for b in branches]
+    company = next(n for n in names if "WriteCompany" in n)
+    assert "AssignBehavioral" in company and "WriteBehavioral" in company
+    assert definition["States"]["BuildTabs"]["Branches"][0]["States"]["WriteCompany"]["Next"] == "AssignBehavioral"
+    for other in (n for n in names if n is not company):
+        assert "AssignBehavioral" not in other
+
+
+def test_each_specialist_runs_after_a_router_assign_and_before_a_write(definition):
+    for n, state in _walk(definition):
+        if not n.startswith("Run"):
+            continue
+        tab = state["Parameters"]["payload"]["tab"]
+        assert state["Parameters"]["agent"] == SPECIALISTS[tab]
+        assert state["Parameters"]["payload"]["brief.$"] == "$.assign.brief"
+    for tab in SPECIALISTS:
+        pascal = tab.capitalize() if "_" not in tab else tab
+        assign = next(s for n, s in _walk(definition) if n == f"Assign{pascal}")
+        assert assign["Parameters"]["agent"] == "router"
+        assert assign["Parameters"]["payload"]["action"] == "assign"
+        assert assign["Next"] == f"Run{pascal}"
+
+
+def test_every_task_has_a_catch(definition):
+    tasks = _tasks(definition)
+    assert len(tasks) >= 12
+    for name, state in tasks:
+        assert state.get("Catch"), name
+        assert all(c["ErrorEquals"] == ["States.ALL"] for c in state["Catch"]), name
+
+
+def test_retry_only_covers_throttling_and_timeouts(definition):
+    for name, state in _tasks(definition):
+        retries = state.get("Retry", [])
+        assert len(retries) == 1, name
+        rule = retries[0]
+        assert rule["ErrorEquals"] == RETRY_ERRORS
+        assert "States.ALL" not in rule["ErrorEquals"]
+        assert rule["MaxAttempts"] == 2
+        assert rule["BackoffRate"] == 2
+
+
+def test_every_task_has_a_timeout(definition):
+    for name, state in _tasks(definition):
+        assert state["TimeoutSeconds"] > 0, name
+
+
+def test_a_failed_branch_ends_without_failing_the_parallel(definition):
+    for branch in definition["States"]["BuildTabs"]["Branches"]:
+        fails = [n for n, s in branch["States"].items() if s["Type"] == "Fail"]
+        assert fails == []
+    for name, state in _walk(definition):
+        if name.startswith("MarkFailed"):
+            assert state["Parameters"]["status"] == "failed"
+            assert state["Catch"][0]["Next"].startswith("GiveUp")
+
+
+def test_profile_failure_marks_all_four_tabs_then_fails(definition):
+    mark = definition["States"]["MarkAllFailed"]
+    assert sorted(mark["Parameters"]["tabs"]) == ["behavioral", "company", "experience", "technical"]
+    assert definition["States"][mark["Next"]]["Type"] == "Fail"
+    assert definition["States"]["Profile"]["Catch"][0]["Next"] == "MarkAllFailed"
+
+
+def test_scope_ids_come_from_the_execution_input_only(definition):
+    for name, state in _tasks(definition):
+        params = state["Parameters"]
+        payload = params.get("payload", params)
+        assert payload["user_id.$"] == "$.user_id", name
+        assert payload["session_id.$"] == "$.session_id", name
+
+
+def test_state_machine_logs_everything_to_an_encrypted_group_and_traces(templates):
+    t = templates["provisioning"]
+    machine = next(iter(t.find_resources("AWS::StepFunctions::StateMachine").values()))["Properties"]
+    assert machine["TracingConfiguration"] == {"Enabled": True}
+    config = machine["LoggingConfiguration"]
+    assert config["Level"] == "ALL" and config["IncludeExecutionData"] is True
+    t.has_resource_properties("AWS::Logs::LogGroup", {"KmsKeyId": Match.any_value()})
+
+
+def test_three_functions_share_the_provision_role(templates):
+    t = templates["provisioning"]
+    functions = t.find_resources("AWS::Lambda::Function")
+    assert len(functions) == 3
+    roles = {json.dumps(f["Properties"]["Role"], sort_keys=True) for f in functions.values()}
+    assert len(roles) == 1
+    handlers = sorted(f["Properties"]["Handler"] for f in functions.values())
+    assert handlers == ["provisioning.handlers.invoke_agent", "provisioning.handlers.mark_tab", "provisioning.handlers.write_tab"]
+
+
+def test_invoke_env_lists_the_deployed_runtimes(templates):
+    functions = templates["provisioning"].find_resources("AWS::Lambda::Function")
+    fn = next(f for f in functions.values() if f["Properties"]["Handler"].endswith("invoke_agent"))
+    text = json.dumps(fn["Properties"]["Environment"]["Variables"]["AGENT_RUNTIME_ARNS"])
+    assert "profiler" in text and "router" in text
+
+
+def test_provision_role_can_invoke_runtimes_and_manage_connections(templates):
+    statements = [
+        stmt
+        for res in templates["provisioning"].find_resources("AWS::IAM::Policy").values()
+        for stmt in _as_list(res["Properties"]["PolicyDocument"]["Statement"])
+    ]
+    actions = {a for s in statements for a in _as_list(s["Action"])}
+    assert {"bedrock-agentcore:InvokeAgentRuntime", "execute-api:ManageConnections"} <= actions
+    for action in actions:
+        assert action in BOUNDARY_ACTIONS or f"{action.split(':')[0]}:*" in BOUNDARY_ACTIONS, action
+
+
+def test_provision_role_is_a_listed_tenancy_exception():
+    assert "ProvisionRole" in tenancy.ROLE_EXCEPTIONS
+    assert tenancy.ROLE_EXCEPTIONS["ProvisionRole"].strip()
+
+
+def test_every_role_has_the_boundary(templates):
+    for lid, res in templates["provisioning"].find_resources("AWS::IAM::Role").items():
+        assert "PermissionsBoundary" in res["Properties"], lid
+
+
+def test_indexer_can_only_start_this_state_machine(templates):
+    t = templates["ingestion"]
+    fn = next(
+        f for f in t.find_resources("AWS::Lambda::Function").values() if f["Properties"]["Handler"].endswith("index_document")
+    )
+    assert "PROVISION_STATE_MACHINE_ARN" in fn["Properties"]["Environment"]["Variables"]
+    for res in t.find_resources("AWS::IAM::Policy").values():
+        for stmt in _as_list(res["Properties"]["PolicyDocument"]["Statement"]):
+            if "states:StartExecution" in _as_list(stmt["Action"]):
+                assert stmt["Resource"] != "*"
+                assert stmt["Action"] == "states:StartExecution"
+
+
+def test_patch_route_and_websocket_handlers_are_wired(templates):
+    api = templates["api"]
+    methods = api.find_resources("AWS::ApiGateway::Method")
+    patch = [m for m in methods.values() if m["Properties"]["HttpMethod"] == "PATCH"]
+    assert len(patch) == 1 and patch[0]["Properties"]["Integration"]["Type"] == "AWS_PROXY"
+    api.resource_count_is("AWS::ApiGatewayV2::Integration", 2)
+    assert not any(i["Properties"]["IntegrationType"] == "MOCK" for i in api.find_resources("AWS::ApiGatewayV2::Integration").values())

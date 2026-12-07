@@ -11,8 +11,10 @@ CDK app (Python) for every shared AWS resource: KMS, Cognito, DynamoDB, S3, the 
 | `interview-coach-<env>-data` | `UserProfile`, `SessionState` (+ `user_id-last_active_at-index`), `GradingHistory` |
 | `interview-coach-<env>-storage` | Documents bucket for resumes, JDs, audio and Knowledge Base chunk files. EventBridge delivery is on |
 | `interview-coach-<env>-knowledge` | S3 Vectors bucket and index, Knowledge Base, S3 data source (`chunks/` only, no Bedrock chunking), model ID parameters |
-| `interview-coach-<env>-api` | REST API with Cognito authorizer, WebSocket API for notifications, `Connections` table. `POST /profile/resume` and `POST /sessions` call the upload Lambdas; other routes are 501 stubs |
-| `interview-coach-<env>-ingestion` | Upload event rule, queue and DLQ, indexer and cleanup Lambdas |
+| `interview-coach-<env>-agents` | One AgentCore Runtime per agent (Profiler, Router), each with its own execution role and tenant role |
+| `interview-coach-<env>-api` | REST API with Cognito authorizer, WebSocket API for notifications, `Connections` table. `POST /profile/resume`, `POST /sessions` and `PATCH /sessions/{id}` call Lambdas; other routes are 501 stubs. The WebSocket `$connect` route checks the Cognito token (`?token=`) in a Lambda authorizer |
+| `interview-coach-<env>-provisioning` | `ProvisionSession` state machine and its three Lambdas (`invoke_agent`, `mark_tab`, `write_tab`) |
+| `interview-coach-<env>-ingestion` | Upload event rule, queue and DLQ, indexer and cleanup Lambdas. The indexer starts `ProvisionSession` once a JD is indexed |
 
 Stacks get resources through constructor arguments. CDK creates the cross-stack exports itself; none are named by hand.
 
@@ -81,7 +83,35 @@ AwsSolutions checks run on every synth and fail it on any finding. Acknowledged 
 | IAM4 | Bucket notifications custom resource | CDK's own handler for turning on EventBridge delivery |
 | IAM5 | Upload handler, tenant, indexer and cleanup roles | Log stream and per-user key wildcards; reasons in `stacks/ingestion.py` |
 | SQS3 | Upload events DLQ | It is the dead-letter queue |
-| L1 | Ingestion Lambdas | Python 3.12 is the project runtime |
+| L1 | Ingestion and provisioning Lambdas | Python 3.12 is the project runtime |
+| IAM5 | Agent runtime, provisioning and state machine roles | Log, X-Ray and connection-id wildcards the services need; reasons in `stacks/agents.py` and `stacks/provisioning.py` |
+| APIG4 | WebSocket `$disconnect` route | API Gateway does not allow an authorizer there; the socket already passed `$connect` |
+
+## Agents and provisioning (spec 04)
+
+**Artifact: code zip, not container.** `AWS::BedrockAgentCore::Runtime` takes either a container image or a zip in S3 (`codeConfiguration`). A container needs a Docker build, an ECR repository and a push before the runtime can be created, which does not fit a single `cdk deploy`. A zip is a normal CDK asset in the bootstrap bucket. Trade-off: with a zip, AgentCore picks the OS and patches the runtime, and we have no control over either. That is fine for v1. Source: the AgentCore direct code deployment docs and the `CodeConfiguration` page of the CloudFormation reference.
+
+**Bundling.** `bundling.py` builds each zip without Docker. It runs `pip install --only-binary=:all:` for `manylinux2014_aarch64` / `manylinux_2_28_aarch64` and Python 3.12, copies `agents/shared` and `agents/<name>`, and writes a `main.py` at the zip root that calls `build_app().run()`. It needs PyPI access at synth time. The provisioning Lambdas use the same bundler. A dependency without an arm64 wheel fails the synth, which is intended.
+
+**Roles.** Each runtime has an execution role (trust limited to AgentCore in this account, the statements from the AgentCore runtime permissions page, nothing else) and a tenant role for `SessionState`. Agent code assumes the tenant role with a `user_id` session tag before it touches a table, so the `user_id` scope is enforced by IAM. The provisioning Lambdas work for any user and use `ProvisionRole`, which is a listed exception in `tenancy.py`. Their `user_id` comes from the state-machine input, never from a model.
+
+**Adding a specialist.**
+1. Create `agents/<name>/` with `agent.py` (`handler` and `build_app`) and `requirements.txt`.
+2. Add one `AgentSpec` to `AGENTS` in `stacks/agents.py`. The runtime, roles and tests (which are parametrized over `AGENTS`) follow.
+3. Make sure the name matches the `SPECIALISTS` map in `stacks/provisioning.py` (`technical`, `behavioral`, `experience_auditor`, `company_researcher`). The runtime ARN map reaches `invoke_agent` through `AGENT_RUNTIME_ARNS`.
+
+**Stubs are not deployed.** `agents/stubs/` exists for local runs and tests (including the state-machine tests). The real specialists arrive with specs 05 and 08.
+
+**What a deploy does today.** Only the Profiler and the Router are deployed. When `invoke_agent` finds no runtime for a specialist it raises `AgentNotDeployed`, the branch `Catch` fires and the tab becomes `failed`, with a `tab_failed` notification. So until specialists exist, a session profiles for real and all four tabs end `failed`. A `failed` tab is also the retry hook for a later `WriteTab`. There is no new REST route for it, because the API list in `tech.md` is fixed.
+
+**State machine.** `MarkProvisioning` then `Profile` then a `Parallel` with three branches: Company followed by Behavioral, Technical, and Experience. Each specialist step is `Assign` (the Router builds the brief from state), the specialist, then `WriteTab`. Every task has a `Catch` and a timeout. Retry is two attempts with backoff on throttling, Lambda service errors and `States.Timeout` only. A failing branch marks its own tab (and for Company, Behavioral) `failed` and ends, so the other branches finish. If the Profiler fails, all four tabs are marked `failed` and the run fails. Execution logs are at level ALL in a KMS-encrypted log group and tracing is on. The ASL is tested by running the synthesized definition in `tests/asl_runner.py` against stub specialists and moto.
+
+**Not tested against AWS.**
+- Creating the runtimes. Whether AgentCore reads the code zip with the caller's credentials or needs an S3 read grant on the role is not stated in the docs I found.
+- The resource form of the `bedrock-agentcore:InvokeAgentRuntime` grant (`runtime/<id>` and `runtime/<id>/runtime-endpoint/*`).
+- The deploy role's permissions for `bedrock-agentcore:*` and `iam:PassRole` on the execution roles.
+- The WebSocket authorizer against a real Cognito pool (tests use a local RSA key), and the Lambda's internet access to fetch the JWKS.
+- The `ProvisionSession` run on the real service (retry timing, log delivery, the KMS grant for the log group).
 
 ## Commands
 

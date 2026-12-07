@@ -1,4 +1,28 @@
 {
+  "Outputs": {
+    "ExportsOutputFnGetAttProfilerRuntimeAgentRuntimeArn8CFB5584": {
+      "Export": {
+        "Name": "interview-coach-dev-agents:ExportsOutputFnGetAttProfilerRuntimeAgentRuntimeArn8CFB5584"
+      },
+      "Value": {
+        "Fn::GetAtt": [
+          "ProfilerRuntime",
+          "AgentRuntimeArn"
+        ]
+      }
+    },
+    "ExportsOutputFnGetAttRouterRuntimeAgentRuntimeArnC14DF941": {
+      "Export": {
+        "Name": "interview-coach-dev-agents:ExportsOutputFnGetAttRouterRuntimeAgentRuntimeArnC14DF941"
+      },
+      "Value": {
+        "Fn::GetAtt": [
+          "RouterRuntime",
+          "AgentRuntimeArn"
+        ]
+      }
+    }
+  },
   "Parameters": {
     "BootstrapVersion": {
       "Default": "/cdk-bootstrap/hnb659fds/version",

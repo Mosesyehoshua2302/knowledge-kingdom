@@ -165,6 +165,7 @@ class IngestionStack(cdk.Stack):
         ws_stage: str,
         knowledge_base_id: str,
         data_source_id: str,
+        state_machine_arn: str,
         boundary: iam.IManagedPolicy,
         **kwargs,
     ) -> None:
@@ -222,6 +223,9 @@ class IngestionStack(cdk.Stack):
                 ],
             )
         )
+        indexer_role.add_to_principal_policy(
+            iam.PolicyStatement(actions=["states:StartExecution"], resources=[state_machine_arn])
+        )
         self.cleanup.grant_invoke(indexer_role)
 
         dlq = sqs.Queue(
@@ -258,6 +262,7 @@ class IngestionStack(cdk.Stack):
                 "CONNECTIONS_TABLE": connections.table_name,
                 "WS_ENDPOINT": f"https://{ws_api_id}.execute-api.{self.region}.{self.url_suffix}/{ws_stage}",
                 "CLEANUP_FUNCTION": self.cleanup.function_name,
+                "PROVISION_STATE_MACHINE_ARN": state_machine_arn,
             },
             INDEXER_TIMEOUT,
             memory=1024,

@@ -9,6 +9,7 @@ from .data import DataStack
 from .identity import IdentityStack
 from .ingestion import IngestionStack
 from .knowledge import KnowledgeStack
+from .provisioning import ProvisioningStack
 from .security import SecurityStack
 from .storage import StorageStack
 
@@ -41,9 +42,23 @@ def build_app(app: cdk.App, env: cdk.Environment | None = None, nag: bool = True
         cfg=cfg,
         key=security.key,
         user_pool=identity.user_pool,
+        user_pool_client=identity.client,
         bucket=storage.bucket,
         user_profile=data.user_profile,
         session_state=data.session_state,
+        boundary=security.boundary,
+        env=env,
+    )
+    provisioning = ProvisioningStack(
+        app,
+        f"{name}-provisioning",
+        cfg=cfg,
+        key=security.key,
+        session_state=data.session_state,
+        connections=api.connections,
+        ws_api_id=api.ws_api.ref,
+        ws_stage=api.ws_stage.stage_name,
+        runtime_arns=agents.runtime_arns,
         boundary=security.boundary,
         env=env,
     )
@@ -60,6 +75,7 @@ def build_app(app: cdk.App, env: cdk.Environment | None = None, nag: bool = True
         ws_stage=api.ws_stage.stage_name,
         knowledge_base_id=knowledge.knowledge_base.attr_knowledge_base_id,
         data_source_id=knowledge.data_source.attr_data_source_id,
+        state_machine_arn=provisioning.state_machine.state_machine_arn,
         boundary=security.boundary,
         env=env,
     )
@@ -71,6 +87,7 @@ def build_app(app: cdk.App, env: cdk.Environment | None = None, nag: bool = True
         "knowledge": knowledge,
         "agents": agents,
         "api": api,
+        "provisioning": provisioning,
         "ingestion": ingestion,
     }
     if nag:

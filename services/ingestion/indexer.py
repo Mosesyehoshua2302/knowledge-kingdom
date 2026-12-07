@@ -99,7 +99,8 @@ def _start_provisioning(user_id: str, session_id: str) -> None:
         return
     try:
         session = store.get_session(user_id, session_id)
-        if int(session.get("index_version", 0)) < 1:
+        index_version = int(session.get("index_version", 0))
+        if index_version < 1:
             log.info("session %s has no resume index yet, not provisioning", session_id)
             return
         sfn = aws.stepfunctions()
@@ -107,7 +108,7 @@ def _start_provisioning(user_id: str, session_id: str) -> None:
             sfn.start_execution(
                 stateMachineArn=arn,
                 name=session_id,
-                input=json.dumps({"user_id": user_id, "session_id": session_id}),
+                input=json.dumps({"user_id": user_id, "session_id": session_id, "index_version": index_version}),
             )
         except sfn.exceptions.ExecutionAlreadyExists:
             log.info("provisioning already started for session %s", session_id)
