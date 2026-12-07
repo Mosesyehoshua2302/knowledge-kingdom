@@ -24,7 +24,7 @@ def keys(props):
 # 1. App produces every stack
 def test_all_stacks_exist(built):
     _, stacks, _ = built
-    assert set(stacks) == {"security", "identity", "data", "storage", "knowledge", "api", "ingestion"}
+    assert set(stacks) == {"security", "identity", "data", "storage", "knowledge", "agents", "api", "ingestion"}
 
 
 # 10. Env name and model id come from context
@@ -198,7 +198,7 @@ def _mask_assets(template: dict) -> dict:
     return json.loads(text)
 
 
-@pytest.mark.parametrize("name", ["security", "identity", "data", "storage", "knowledge", "api", "ingestion"])
+@pytest.mark.parametrize("name", ["security", "identity", "data", "storage", "knowledge", "agents", "api", "ingestion"])
 def test_snapshot(templates, name):
     current = _mask_assets(templates[name].to_json())
     path = SNAPSHOTS / f"{name}.json"

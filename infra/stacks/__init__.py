@@ -3,6 +3,7 @@ from cdk_nag import AwsSolutionsChecks
 
 from config import load_config
 
+from .agents import AgentsStack
 from .api import ApiStack
 from .data import DataStack
 from .identity import IdentityStack
@@ -23,6 +24,16 @@ def build_app(app: cdk.App, env: cdk.Environment | None = None, nag: bool = True
     storage = StorageStack(app, f"{name}-storage", cfg=cfg, key=security.key, env=env)
     knowledge = KnowledgeStack(
         app, f"{name}-knowledge", cfg=cfg, key=security.key, bucket=storage.bucket, env=env
+    )
+    agents = AgentsStack(
+        app,
+        f"{name}-agents",
+        cfg=cfg,
+        key=security.key,
+        session_state=data.session_state,
+        knowledge_base_id=knowledge.knowledge_base.attr_knowledge_base_id,
+        boundary=security.boundary,
+        env=env,
     )
     api = ApiStack(
         app,
@@ -58,6 +69,7 @@ def build_app(app: cdk.App, env: cdk.Environment | None = None, nag: bool = True
         "data": data,
         "storage": storage,
         "knowledge": knowledge,
+        "agents": agents,
         "api": api,
         "ingestion": ingestion,
     }

@@ -20,7 +20,9 @@ BOUNDARY_ACTIONS = [
     "execute-api:ManageConnections",
     "secretsmanager:GetSecretValue", "ssm:GetParameter",
     "logs:CreateLogStream", "logs:PutLogEvents", "logs:CreateLogGroup",
-    "xray:PutTraceSegments", "xray:PutTelemetryRecords",
+    "xray:PutTraceSegments", "xray:PutTelemetryRecords", "xray:GetSamplingRules", "xray:GetSamplingTargets",
+    # AgentCore runtime execution roles (runtime permissions page).
+    "logs:DescribeLogStreams", "logs:DescribeLogGroups", "logs:PutResourcePolicy", "cloudwatch:PutMetricData",
     # API handlers assume the tenant role; the indexer reads its queue and starts cleanup.
     "sts:AssumeRole", "sts:TagSession",
     "sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:ChangeMessageVisibility",
