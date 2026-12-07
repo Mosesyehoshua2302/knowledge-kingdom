@@ -1,0 +1,57 @@
+{
+  "card": {
+    "card_id": "exp-0003", "card_type": "experience", "difficulty": "intermediate",
+    "prompt_content": "Your ledger API is idempotent at 2,000 requests per second. How did you make retries safe, and what trade-off did that choice force?",
+    "evaluation_criteria": ["Explains the idempotency key approach", "Describes where keys are stored", "Names a trade-off of the design"],
+    "hint": "Consider what happens when the same request arrives twice.",
+    "hint_used": false, "context_pointer": "resume:v1:experience:0:bullet:1", "status": "not_started", "parent_card_id": null
+  },
+  "cases": {
+    "strong": {
+      "transcript": "Um, so every client call carried an idempotency key, a UUID the caller generated. I designed it so the API wrote the key and the response to a DynamoDB table with a conditional put, so a retry with the same key just got the stored response back. The trade-off was an extra write on every request, which cost us a few milliseconds and some table capacity, but it meant no double postings.",
+      "expected": "cleared",
+      "model_output": {
+        "card_id": "exp-0003",
+        "criteria_met": ["Explains the idempotency key approach", "Describes where keys are stored", "Names a trade-off of the design"],
+        "criteria_missed": [],
+        "outcome": "cleared", "score": 92,
+        "feedback": "Strong answer: you named the key, the conditional write and the cost of the extra write. To make it even better, say how long keys were kept and why.",
+        "feedback_deferred": false, "follow_up_card": null,
+        "topics_covered": ["idempotent ledger API"]
+      }
+    },
+    "partial": {
+      "transcript": "We used idempotency keys so retries were safe. I think the team stored them somewhere, maybe in the database, I wasn't that close to the storage part. It worked well and we never had duplicates.",
+      "expected": "follow_up",
+      "model_output": {
+        "card_id": "exp-0003",
+        "criteria_met": ["Explains the idempotency key approach"],
+        "criteria_missed": ["Describes where keys are stored", "Names a trade-off of the design"],
+        "outcome": "follow_up", "score": 45,
+        "feedback": "You named idempotency keys, which is the right idea. The answer got vague on storage and you did not name a trade-off. Describe the write path you owned and what it cost.",
+        "feedback_deferred": false,
+        "follow_up_card": {
+          "card_id": "ignored", "card_type": "experience", "difficulty": "intermediate",
+          "prompt_content": "You said the team stored the keys somewhere. Which part of the idempotency design did you personally build, and what happened when two identical requests arrived at once?",
+          "evaluation_criteria": ["States the part they built", "Explains the concurrent duplicate case", "Names where the key check happens"],
+          "hint": "Think about the moment two retries race each other.",
+          "hint_used": false, "context_pointer": "resume:v1:experience:0:bullet:1", "status": "not_started", "parent_card_id": "exp-0003"
+        },
+        "topics_covered": []
+      }
+    },
+    "weak": {
+      "transcript": "Honestly it was mostly about making the API fast. We had good engineers and a solid process, so retries were not really an issue for us.",
+      "expected": "failed",
+      "model_output": {
+        "card_id": "exp-0003",
+        "criteria_met": [],
+        "criteria_missed": ["Explains the idempotency key approach", "Describes where keys are stored", "Names a trade-off of the design"],
+        "outcome": "failed", "score": 10,
+        "feedback": "This answer did not explain how retries were made safe. Practise describing an idempotency key, where it is stored and what the extra write costs.",
+        "feedback_deferred": false, "follow_up_card": null,
+        "topics_covered": []
+      }
+    }
+  }
+}

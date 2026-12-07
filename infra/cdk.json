@@ -1,0 +1,17 @@
+{
+  "app": ".venv/bin/python app.py",
+  "context": {
+    "@aws-cdk/core:defaultCrossStackReferences": "strong",
+    "env_name": "dev",
+    "model_id": "us.anthropic.claude-sonnet-4-5-20250929-v1:0",
+    "embedding_model_id": "amazon.titan-embed-text-v2:0",
+    "embedding_dimensions": 1024,
+    "callback_urls": ["http://localhost:5173/"],
+    "logout_urls": ["http://localhost:5173/"],
+    "domain_prefix": "",
+    "google": {},
+    "oidc_providers": [],
+    "saml_providers": [],
+    "provision_on_index": false
+  }
+}

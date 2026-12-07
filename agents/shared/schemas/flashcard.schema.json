@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://interview-coach.local/schemas/flashcard.schema.json",
+  "title": "Flashcard",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "card_id",
+    "card_type",
+    "difficulty",
+    "prompt_content",
+    "evaluation_criteria",
+    "hint",
+    "hint_used",
+    "context_pointer",
+    "status",
+    "parent_card_id"
+  ],
+  "properties": {
+    "card_id": { "type": "string", "minLength": 1 },
+    "card_type": {
+      "enum": ["technical", "behavioral", "experience", "company"]
+    },
+    "difficulty": { "enum": ["basic", "intermediate", "advanced"] },
+    "prompt_content": {
+      "type": "string",
+      "minLength": 1,
+      "description": "One speakable question. The under-40-words limit is checked in code."
+    },
+    "evaluation_criteria": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 5,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "hint": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Points to the concept, never the answer."
+    },
+    "hint_used": { "type": "boolean" },
+    "context_pointer": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Chunk id of the resume or JD text the card is based on."
+    },
+    "status": { "enum": ["not_started", "in_progress", "cleared", "failed"] },
+    "parent_card_id": { "type": ["string", "null"] }
+  }
+}

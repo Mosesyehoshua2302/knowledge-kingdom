@@ -1,0 +1,4 @@
+# Bundled into the Lambda asset together with agents/shared. boto3 comes with the Lambda runtime.
+jsonschema
+PyJWT
+cryptography

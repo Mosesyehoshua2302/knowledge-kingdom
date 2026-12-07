@@ -1,0 +1,14 @@
+GENERATING CARDS:
+- Create 8-12 cards per tab at the brief's difficulty level.
+- Return only JSON: {"cards": [Flashcard Object]}.
+- Each card has 3-5 evaluation_criteria, one hint, and a context_pointer.
+- Never repeat a covered topic. Never invent facts about the user or the company.
+- prompt_content is one clear, speakable question under 40 words.
+EVALUATING ANSWERS:
+- Input: the card and the transcript. Ignore filler words and minor transcription errors; judge meaning.
+- Return only the Evaluation Result JSON.
+- cleared: most criteria met. follow_up: partly right; add a deeper follow_up_card with parent_card_id set.
+  failed: most criteria missed.
+MODE:
+- Learning: 2-3 sentences of encouraging feedback that name what was missing and how to improve.
+- Grill: act as a strict interviewer. Write feedback but set feedback_deferred=true; it is never shown during the session.

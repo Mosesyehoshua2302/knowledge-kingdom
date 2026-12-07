@@ -1,0 +1,20 @@
+# AgentCore Runtime settings for the Profiler. Config only: nothing here has been deployed.
+# Account, region, role ARN and image repo are filled in at deploy time, not stored here.
+agent:
+  name: interview_coach_profiler
+  entrypoint: agents/profiler/agent.py
+  runtime: PYTHON_3_12
+  requirements: agents/profiler/requirements.txt
+  protocol: HTTP
+  network_mode: PUBLIC
+environment:
+  # Bedrock model id for Claude. Set per environment; there is no default.
+  PROFILER_MODEL_ID: ""
+  # Knowledge Base and SessionState table names come from the infra stack outputs.
+  KNOWLEDGE_BASE_ID: ""
+  SESSION_TABLE: ""
+permissions:
+  # Least privilege for the execution role (created by infra, not here).
+  - bedrock:InvokeModel on the model above
+  - bedrock:Retrieve on the Knowledge Base
+  - dynamodb:GetItem, dynamodb:UpdateItem on the SessionState table

@@ -1,0 +1,4 @@
+aws-cdk-lib==2.278.0
+cdk-nag==3.1.0
+constructs>=10.0.0,<11.0.0
+pytest

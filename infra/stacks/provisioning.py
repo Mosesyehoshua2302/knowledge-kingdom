@@ -1,0 +1,326 @@
+"""ProvisionSession: the Step Functions flow that builds a session's four tabs (spec 04).
+
+Also holds the shared Lambda asset for services/provisioning, which the API
+stack reuses for the mode change and the WebSocket handlers.
+"""
+import hashlib
+from pathlib import Path
+
+import aws_cdk as cdk
+from aws_cdk import aws_dynamodb as dynamodb
+from aws_cdk import aws_iam as iam
+from aws_cdk import aws_kms as kms
+from aws_cdk import aws_lambda as lambda_
+from aws_cdk import aws_logs as logs
+from aws_cdk import aws_stepfunctions as sfn
+from aws_cdk import aws_stepfunctions_tasks as tasks
+from constructs import Construct
+
+import iam_helpers
+from bundling import LocalBundler
+from config import Config
+from nag import acknowledge
+
+REPO = Path(__file__).resolve().parents[2]
+SERVICE_DIR = REPO / "services" / "provisioning"
+SHARED_DIR = REPO / "agents" / "shared"
+RUNTIME = lambda_.Runtime.PYTHON_3_12
+
+TABS = ("technical", "behavioral", "experience", "company")
+# Tab -> agent that writes its cards. Company runs first because Behavioral needs its brief.
+SPECIALISTS = {
+    "technical": "technical",
+    "behavioral": "behavioral",
+    "experience": "experience_auditor",
+    "company": "company_researcher",
+}
+# Only these errors are retried, twice. Anything else goes straight to the Catch.
+RETRY_ERRORS = [
+    "Lambda.TooManyRequestsException",
+    "Lambda.ServiceException",
+    "Lambda.AWSLambdaException",
+    "States.Timeout",
+]
+LAMBDA_TIMEOUT = cdk.Duration.seconds(300)
+AGENT_TASK_TIMEOUT = cdk.Duration.seconds(330)
+QUICK_TASK_TIMEOUT = cdk.Duration.seconds(60)
+
+
+def _source_hash() -> str:
+    """Hash of the package and agents/shared, so a change to either makes a new asset."""
+    digest = hashlib.sha256()
+    for root in (SERVICE_DIR, SHARED_DIR):
+        for path in sorted(root.rglob("*")):
+            if path.is_file() and "__pycache__" not in path.parts and "tests" not in path.relative_to(root).parts:
+                digest.update(str(path.relative_to(root.parent)).encode())
+                digest.update(path.read_bytes())
+    return digest.hexdigest()
+
+
+def provisioning_code() -> lambda_.Code:
+    """One asset for every provisioning function. Handlers are `provisioning.handlers.<name>`.
+    Tests skip bundling (`aws:cdk:bundling-stacks: []`), so they hash the source only.
+    """
+    bundler = LocalBundler(
+        SERVICE_DIR / "requirements.txt",
+        trees={"provisioning": SERVICE_DIR, "agents/shared": SHARED_DIR},
+        files={"agents/__init__.py": ""},
+    )
+    return lambda_.Code.from_asset(
+        str(SERVICE_DIR),
+        asset_hash_type=cdk.AssetHashType.CUSTOM,
+        asset_hash=_source_hash(),
+        bundling=cdk.BundlingOptions(image=RUNTIME.bundling_image, local=bundler, command=["false"]),
+    )
+
+
+def provisioning_function(
+    scope, fn_id: str, handler: str, role: iam.Role, env: dict, timeout: cdk.Duration, memory: int = 512
+) -> lambda_.Function:
+    log_group = logs.LogGroup(scope, f"{fn_id}Logs", retention=logs.RetentionDays.ONE_MONTH)
+    log_group.grant_write(role)
+    fn = lambda_.Function(
+        scope,
+        fn_id,
+        runtime=RUNTIME,
+        architecture=lambda_.Architecture.ARM_64,
+        code=provisioning_code(),
+        handler=f"provisioning.handlers.{handler}",
+        role=role,
+        environment=env,
+        timeout=timeout,
+        memory_size=memory,
+        log_group=log_group,
+    )
+    acknowledge(
+        fn,
+        "AwsSolutions-L1",
+        "Python 3.12 is the project runtime (specs/README.md assumptions). Move all functions together when that changes.",
+    )
+    return fn
+
+
+class ProvisioningStack(cdk.Stack):
+    def __init__(
+        self,
+        scope: Construct,
+        construct_id: str,
+        *,
+        cfg: Config,
+        key: kms.IKey,
+        session_state: dynamodb.ITable,
+        connections: dynamodb.ITable,
+        ws_api_id: str,
+        ws_stage: str,
+        runtime_arns: dict[str, str],
+        boundary: iam.IManagedPolicy,
+        **kwargs,
+    ) -> None:
+        super().__init__(scope, construct_id, **kwargs)
+        self._build_functions(session_state, connections, ws_api_id, ws_stage, runtime_arns, key, boundary)
+        self._build_state_machine(cfg, key, boundary)
+
+    # Lambdas and their role
+
+    def _build_functions(self, session_state, connections, ws_api_id, ws_stage, runtime_arns, key, boundary) -> None:
+        role = iam_helpers.new_role(self, "ProvisionRole", iam.ServicePrincipal("lambda.amazonaws.com"), boundary)
+        reason = "Runs for whichever user started the session. user_id and session_id come from the execution input, never from a model."
+        iam_helpers.grant_service_table(role, session_state, ["dynamodb:GetItem", "dynamodb:UpdateItem"], reason)
+        iam_helpers.grant_service_table(
+            role,
+            connections,
+            ["dynamodb:Query", "dynamodb:DeleteItem"],
+            "Finds one user's open sockets through the user_id-index GSI and removes dead ones.",
+            index_names=["user_id-index"],
+        )
+        iam_helpers.grant_key(role, key, ["kms:Decrypt", "kms:GenerateDataKey"])
+        role.add_to_principal_policy(
+            iam.PolicyStatement(
+                actions=["execute-api:ManageConnections"],
+                resources=[f"arn:{self.partition}:execute-api:{self.region}:{self.account}:{ws_api_id}/{ws_stage}/POST/@connections/*"],
+            )
+        )
+        arns = list(runtime_arns.values())
+        role.add_to_principal_policy(
+            iam.PolicyStatement(
+                actions=["bedrock-agentcore:InvokeAgentRuntime"],
+                # The runtime itself and its endpoints (DEFAULT is the one used). Not verified against AWS.
+                resources=arns + [f"{arn}/runtime-endpoint/*" for arn in arns],
+            )
+        )
+        acknowledge(
+            role,
+            "AwsSolutions-IAM5",
+            "Log grants end in ':*' because Lambda names the streams. '@connections/*' is the WebSocket callback path for any "
+            "connection id. The runtime-endpoint/* grant covers the endpoints of the listed runtimes only.",
+        )
+        env = {
+            "SESSION_TABLE": session_state.table_name,
+            "CONNECTIONS_TABLE": connections.table_name,
+            "WS_ENDPOINT": f"https://{ws_api_id}.execute-api.{self.region}.{self.url_suffix}/{ws_stage}",
+            "AGENT_RUNTIME_ARNS": self.to_json_string(runtime_arns),
+        }
+        self.role = role
+        self.invoke_agent = provisioning_function(self, "InvokeAgentFn", "invoke_agent", role, env, LAMBDA_TIMEOUT)
+        self.mark_tab = provisioning_function(self, "MarkTabFn", "mark_tab", role, env, cdk.Duration.seconds(30), 256)
+        self.write_tab = provisioning_function(self, "WriteTabFn", "write_tab", role, env, cdk.Duration.seconds(30), 256)
+        self.plan_tabs = provisioning_function(self, "PlanTabsFn", "plan_tabs", role, env, cdk.Duration.seconds(30), 256)
+
+    # State machine
+
+    def _invoke(self, state_id: str, fn: lambda_.IFunction, payload: dict, result_path: str, timeout) -> tasks.LambdaInvoke:
+        """Task that returns the Lambda result as is, so the ASL stays plain."""
+        task = tasks.LambdaInvoke(
+            self,
+            state_id,
+            lambda_function=fn,
+            payload=sfn.TaskInput.from_object(payload),
+            payload_response_only=True,
+            retry_on_service_exceptions=False,
+            result_path=result_path,
+            task_timeout=sfn.Timeout.duration(timeout),
+        )
+        task.add_retry(
+            errors=RETRY_ERRORS, max_attempts=2, backoff_rate=2, interval=cdk.Duration.seconds(2)
+        )
+        return task
+
+    def _build_state_machine(self, cfg: Config, key: kms.IKey, boundary) -> None:
+        ids = {"user_id": sfn.JsonPath.string_at("$.user_id"), "session_id": sfn.JsonPath.string_at("$.session_id")}
+
+        def mark(state_id: str, status: str, tabs: tuple[str, ...]) -> tasks.LambdaInvoke:
+            task = tasks.LambdaInvoke(
+                self,
+                state_id,
+                lambda_function=self.mark_tab,
+                payload=sfn.TaskInput.from_object({**ids, "status": status, "tabs": list(tabs)}),
+                payload_response_only=True,
+                retry_on_service_exceptions=False,
+                result_path=sfn.JsonPath.DISCARD,
+                task_timeout=sfn.Timeout.duration(QUICK_TASK_TIMEOUT),
+            )
+            task.add_retry(errors=RETRY_ERRORS, max_attempts=2, backoff_rate=2, interval=cdk.Duration.seconds(2))
+            return task
+
+        def step(tab: str) -> list[tasks.LambdaInvoke]:
+            """Assign (Router brief), run the specialist, write the cards."""
+            pascal = "".join(p.capitalize() for p in tab.split("_"))
+            assign = self._invoke(
+                f"Assign{pascal}",
+                self.invoke_agent,
+                {"agent": "router", "payload": {**ids, "action": "assign", "tab": tab}},
+                "$.assign",
+                AGENT_TASK_TIMEOUT,
+            )
+            run = self._invoke(
+                f"Run{pascal}",
+                self.invoke_agent,
+                {
+                    "agent": SPECIALISTS[tab],
+                    "payload": {**ids, "tab": tab, "brief": sfn.JsonPath.object_at("$.assign.brief")},
+                },
+                "$.result",
+                AGENT_TASK_TIMEOUT,
+            )
+            write = self._invoke(
+                f"Write{pascal}",
+                self.write_tab,
+                {**ids, "tab": tab, "result": sfn.JsonPath.object_at("$.result")},
+                "$.write",
+                QUICK_TASK_TIMEOUT,
+            )
+            return [assign, run, write]
+
+        def branch(tab_names: tuple[str, ...]) -> sfn.IChainable:
+            """Tabs run one after another in the same branch. A tab the plan skipped (already
+            ready) is passed over. A failure marks this tab and every later tab in the branch
+            failed (a ready tab keeps its status), then the branch ends without failing the Parallel."""
+            chain = None
+            for i, tab in enumerate(tab_names):
+                later = tab_names[i:]
+                pascal = "".join(p.capitalize() for p in tab.split("_"))
+                failed = mark(f"MarkFailed{pascal}", "failed", later)
+                # If even the failed mark cannot be written the branch still ends quietly.
+                failed.add_catch(sfn.Pass(self, f"GiveUp{pascal}"), errors=["States.ALL"], result_path=sfn.JsonPath.DISCARD)
+                states = step(tab)
+                for task in states:
+                    task.add_catch(failed, errors=["States.ALL"], result_path="$.error")
+                part = sfn.Chain.start(states[0]).next(states[1]).next(states[2])
+                section = (
+                    sfn.Choice(self, f"ShouldBuild{pascal}")
+                    .when(sfn.Condition.boolean_equals(f"$.plan.{tab}", True), part)
+                    .otherwise(sfn.Pass(self, f"Skip{pascal}"))
+                    .afterwards()
+                )
+                chain = section if chain is None else chain.next(section)
+            return chain
+
+        profile_failed = mark("MarkAllFailed", "failed", TABS)
+        profile_failed.add_catch(
+            sfn.Fail(self, "ProvisionFailed", error="ProvisionFailed", cause="Profile or setup step failed"),
+            errors=["States.ALL"],
+            result_path=sfn.JsonPath.DISCARD,
+        )
+        profile_failed.next(sfn.Fail(self, "ProfileFailed", error="ProfileFailed", cause="The Profiler did not produce a gap analysis"))
+
+        # Decides which tabs to build and whether the Profiler must run. A tab that is already
+        # ready is skipped, so running the machine again adds no cards. `tabs` in the execution
+        # input limits the run to those tabs (single-tab retry).
+        start = self._invoke(
+            "PlanTabs",
+            self.plan_tabs,
+            {**ids, "input": sfn.JsonPath.object_at("$")},
+            "$.plan",
+            QUICK_TASK_TIMEOUT,
+        )
+        profile = self._invoke(
+            "Profile",
+            self.invoke_agent,
+            {
+                "agent": "profiler",
+                "payload": {**ids, "index_version": sfn.JsonPath.number_at("$.index_version")},
+            },
+            sfn.JsonPath.DISCARD,
+            AGENT_TASK_TIMEOUT,
+        )
+        start.add_catch(profile_failed, errors=["States.ALL"], result_path="$.error")
+        profile.add_catch(profile_failed, errors=["States.ALL"], result_path="$.error")
+        parallel = sfn.Parallel(self, "BuildTabs", result_path=sfn.JsonPath.DISCARD)
+        parallel.branch(branch(("company", "behavioral")))
+        parallel.branch(branch(("technical",)))
+        parallel.branch(branch(("experience",)))
+        parallel.add_catch(
+            sfn.Fail(self, "BuildTabsFailed", error="BuildTabsFailed", cause="A branch could not record its own failure"),
+            errors=["States.ALL"],
+        )
+
+        build = sfn.Choice(self, "NeedsProfile").when(sfn.Condition.boolean_equals("$.plan.profile", True), profile).otherwise(parallel)
+        profile.next(parallel)
+        parallel.next(sfn.Succeed(self, "Done"))
+        definition = sfn.Chain.start(start).next(build)
+
+        log_group = logs.LogGroup(
+            self,
+            "StateMachineLogs",
+            retention=logs.RetentionDays.ONE_MONTH,
+            encryption_key=key,
+        )
+        sm_role = iam_helpers.new_role(self, "ProvisionMachineRole", iam.ServicePrincipal("states.amazonaws.com"), boundary)
+        self.state_machine = sfn.StateMachine(
+            self,
+            "ProvisionSession",
+            state_machine_name=f"{cfg.prefix}-ProvisionSession",
+            definition_body=sfn.DefinitionBody.from_chainable(definition),
+            role=sm_role,
+            timeout=cdk.Duration.minutes(30),
+            tracing_enabled=True,
+            logs=sfn.LogOptions(destination=log_group, level=sfn.LogLevel.ALL, include_execution_data=True),
+        )
+        acknowledge(
+            sm_role,
+            "AwsSolutions-IAM5",
+            "Invoke grants cover each function's versions (':*'). Log delivery and X-Ray actions do not support resource-level ARNs.",
+        )
+        # The ingestion stack imports this ARN only when provision_on_index is on. Exporting it
+        # either way means flipping the flag never removes an export that is still in use.
+        self.export_value(self.state_machine.state_machine_arn)

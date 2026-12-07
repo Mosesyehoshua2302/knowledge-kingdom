@@ -1,0 +1,123 @@
+---
+inclusion: always
+---
+
+# Tech: Architecture, Workflow, Data and Contracts
+
+Source of truth for how the system is built. Agent system prompts live in `agent-prompts.md`.
+
+## 1. System Architecture & Workflow Logic
+
+### 1.1 Pattern: Hub-and-Spoke (Router-Specialist)
+
+| Agent | Role | Inputs | Outputs |
+| --- | --- | --- | --- |
+| Router | Orchestrator and state manager. Never interviews. | User events, Shared State | Briefs, notifications, state updates |
+| Profiler | Senior Technical Recruiter. Gap analysis. | Resume + JD chunks | Gap analysis JSON |
+| Technical Specialist | Tests the hard skills the JD requires | Critical gaps, JD reqs | Technical cards, evaluations |
+| Behavioral Specialist | STAR-based soft skills | Competencies, company brief | Behavioral cards, evaluations |
+| Experience Auditor | Probes the user's own resume claims | Verification points, resume chunks | Experience cards, evaluations |
+| Company Researcher | Company brief and company cards | Company name | Brief, company cards |
+| Grading Agent | Readiness score and improvement plan | Full session history | Grade JSON |
+
+### 1.2 AWS Services
+
+| Component | Service |
+| --- | --- |
+| Agent runtime / memory | Bedrock AgentCore Runtime, AgentCore Memory |
+| Identity | Amazon Cognito (OIDC/SAML federation) + AgentCore Identity |
+| Shared State and stores | Amazon DynamoDB |
+| Vector index (RAG) | Amazon Bedrock Knowledge Bases |
+| File storage | Amazon S3 (resumes, JDs, audio) |
+| Speech-to-text / text-to-speech | Amazon Transcribe (batch) / Amazon Polly |
+| Async provisioning | Step Functions (parallel state) |
+| Notifications | API Gateway WebSockets |
+| Encryption | AWS KMS |
+
+### 1.3 Workflow
+
+1. **Ingestion:** The user uploads a resume (once per profile) and a JD (once per session). The Router calls the Profiler, which writes `gap_analysis` to session state.
+2. **Provisioning:** The Router starts the Technical, Behavioral, Experience Auditor, and Company Researcher agents in parallel. Behavioral waits for the company brief. Each specialist writes cards to its tab, sets `tab_status = ready`, and the user gets a notification such as "Your Technical tab is ready."
+3. **Interactive loop:** The user opens a tab, hears or reads a card, records an answer, and submits it. Audio goes to S3, then Transcribe. The transcript goes to the card's specialist, which returns an evaluation JSON. State is updated: card status, `topic_coverage`, difficulty, and an optional follow-up card.
+4. **Synthesis:** When the user finishes or requests a review, the Router calls the Grading Agent, which writes the result to Grading History.
+
+### 1.4 Rules
+
+| Rule | Behavior |
+| --- | --- |
+| Learning Mode | Feedback after each card. A hint is available on request and sets `hint_used`. |
+| Grill Mode | No feedback or hints shown. Feedback is stored as deferred and appears at Synthesis. |
+| Adaptive difficulty | Each tab starts at intermediate. Two cleared cards in a row move up a level; two failed cards in a row move down. |
+| Topic coverage | Updated in real time. Specialists skip covered topics or move to a new angle (for example, leadership instead of technical depth). |
+| Grading | Harder cards are weighted more. Using a hint lowers that card's score slightly. |
+| Resume update | Build a new index version in the background. Active sessions keep their version until the user accepts a refresh. Keep only the two most recent versions. |
+
+## 2. Data Schema & Interface Contract
+
+### 2.1 DynamoDB Tables
+
+**UserProfile** (PK `user_id`)
+`identity_provider`, `resume_s3_key`, `resume_version`, `verified_skills[]`, `preferences{default_mode, voice}`, `created_at`, `updated_at`
+
+**SessionState** (PK `user_id`, SK `session_id`)
+`job_title`, `company`, `jd_s3_key`, `index_version`, `gap_analysis{}`, `company_brief{}`, `topic_coverage{topic: {status, agent}}`, `flashcards[]`, `difficulty{tab: level}`, `streak{tab: int}`, `mode (learning|grill)`, `tab_status{tab: provisioning|ready|in_progress|complete}`, `last_active_at`
+- GSI `user_id` + `last_active_at` serves as the session history list. Selecting an old session reloads its state.
+
+**GradingHistory** (PK `user_id`, SK `graded_at`)
+`session_id`, `readiness_score (0-100)`, `domain_scores{technical, behavioral, experience, company}`, `mode`, `improvement_plan`, `deferred_feedback[]`
+
+**Vector index (Knowledge Bases)**
+Chunks are split by resume or JD section. Metadata: `user_id`, `session_id` (JD only), `source_type (resume|jd)`, `version`. Every query filters on `user_id` and `version`. Retention keeps the two most recent versions.
+
+### 2.2 Flashcard Object
+
+```json
+{
+  "card_id": "tech-0007",
+  "card_type": "technical | behavioral | experience | company",
+  "difficulty": "basic | intermediate | advanced",
+  "prompt_content": "One speakable question, under 40 words",
+  "evaluation_criteria": ["3-5 must-have concepts"],
+  "hint": "Points to the concept, never the answer",
+  "hint_used": false,
+  "context_pointer": "jd:session-42:requirements:3",
+  "status": "not_started | in_progress | cleared | failed",
+  "parent_card_id": null
+}
+```
+
+### 2.3 Evaluation Result
+
+```json
+{
+  "card_id": "tech-0007",
+  "criteria_met": [],
+  "criteria_missed": [],
+  "outcome": "cleared | failed | follow_up",
+  "score": 0,
+  "feedback": "",
+  "feedback_deferred": false,
+  "follow_up_card": null,
+  "topics_covered": []
+}
+```
+
+### 2.4 Core API (REST + WebSocket)
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| POST | /profile/resume | Upload a resume and start indexing |
+| POST | /sessions | Create a session from a JD |
+| GET | /sessions | Session history |
+| GET | /sessions/{id}/tabs/{tab}/cards | Cards for a tab |
+| POST | /sessions/{id}/cards/{card_id}/answer | Submit recorded audio |
+| POST | /sessions/{id}/cards/{card_id}/hint | Request a hint (Learning Mode only) |
+| PATCH | /sessions/{id} | Change the mode |
+| POST | /sessions/{id}/index-refresh | Switch the session to the newest index version |
+| POST | /sessions/{id}/grade | Start Synthesis |
+| DELETE | /profile | Delete the user's profile, sessions, grades, files and embeddings |
+| WS | /notifications | Tab ready, evaluation ready, and re-index ready events |
+
+### 2.5 UI
+
+The UI is tab-based, not chat. Tabs: Technical, Behavioral, Experience, Company, plus a Results view. Each tab shows a card, a play-audio button, a record/submit button, a hint button (Learning Mode only), a feedback panel, and a progress indicator. A global mode toggle and a session picker sit at the top.

@@ -1,0 +1,324 @@
+{
+  "Outputs": {
+    "ExportsOutputFnGetAttDocumentsSourceDataSourceId9382CA6A": {
+      "Export": {
+        "Name": "interview-coach-dev-knowledge:ExportsOutputFnGetAttDocumentsSourceDataSourceId9382CA6A"
+      },
+      "Value": {
+        "Fn::GetAtt": [
+          "DocumentsSource",
+          "DataSourceId"
+        ]
+      }
+    },
+    "ExportsOutputFnGetAttKnowledgeBaseKnowledgeBaseIdFC83E473": {
+      "Export": {
+        "Name": "interview-coach-dev-knowledge:ExportsOutputFnGetAttKnowledgeBaseKnowledgeBaseIdFC83E473"
+      },
+      "Value": {
+        "Fn::GetAtt": [
+          "KnowledgeBase",
+          "KnowledgeBaseId"
+        ]
+      }
+    }
+  },
+  "Parameters": {
+    "BootstrapVersion": {
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+      "Type": "AWS::SSM::Parameter::Value<String>"
+    }
+  },
+  "Resources": {
+    "DocumentsSource": {
+      "Properties": {
+        "DataSourceConfiguration": {
+          "S3Configuration": {
+            "BucketArn": {
+              "Fn::ImportValue": "interview-coach-dev-storage:ExportsOutputFnGetAttDocuments7E5B2978Arn159F38C5"
+            },
+            "InclusionPrefixes": [
+              "chunks/"
+            ]
+          },
+          "Type": "S3"
+        },
+        "KnowledgeBaseId": {
+          "Fn::GetAtt": [
+            "KnowledgeBase",
+            "KnowledgeBaseId"
+          ]
+        },
+        "Name": "interview-coach-dev-documents",
+        "ServerSideEncryptionConfiguration": {
+          "KmsKeyArn": {
+            "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttDataKey17AFBB84ArnCE2A1BC6"
+          }
+        },
+        "VectorIngestionConfiguration": {
+          "ChunkingConfiguration": {
+            "ChunkingStrategy": "NONE"
+          }
+        }
+      },
+      "Type": "AWS::Bedrock::DataSource"
+    },
+    "EmbeddingModelId882544FE": {
+      "Properties": {
+        "Name": "/interview-coach-dev/embedding-model-id",
+        "Type": "String",
+        "Value": "amazon.titan-embed-text-v2:0"
+      },
+      "Type": "AWS::SSM::Parameter"
+    },
+    "KnowledgeBase": {
+      "DependsOn": [
+        "KnowledgeBaseRoleDefaultPolicyB3F66209",
+        "KnowledgeBaseRoleA2B317B9"
+      ],
+      "Properties": {
+        "Description": "Resume and job description chunks, filtered by user_id and version.",
+        "KnowledgeBaseConfiguration": {
+          "Type": "VECTOR",
+          "VectorKnowledgeBaseConfiguration": {
+            "EmbeddingModelArn": {
+              "Fn::Join": [
+                "",
+                [
+                  "arn:",
+                  {
+                    "Ref": "AWS::Partition"
+                  },
+                  ":bedrock:us-east-1::foundation-model/amazon.titan-embed-text-v2:0"
+                ]
+              ]
+            },
+            "EmbeddingModelConfiguration": {
+              "BedrockEmbeddingModelConfiguration": {
+                "Dimensions": 1024,
+                "EmbeddingDataType": "FLOAT32"
+              }
+            }
+          }
+        },
+        "Name": "interview-coach-dev-kb",
+        "RoleArn": {
+          "Fn::GetAtt": [
+            "KnowledgeBaseRoleA2B317B9",
+            "Arn"
+          ]
+        },
+        "StorageConfiguration": {
+          "S3VectorsConfiguration": {
+            "IndexArn": {
+              "Fn::GetAtt": [
+                "VectorIndex",
+                "IndexArn"
+              ]
+            }
+          },
+          "Type": "S3_VECTORS"
+        }
+      },
+      "Type": "AWS::Bedrock::KnowledgeBase"
+    },
+    "KnowledgeBaseRoleA2B317B9": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Condition": {
+                "ArnLike": {
+                  "aws:SourceArn": {
+                    "Fn::Join": [
+                      "",
+                      [
+                        "arn:",
+                        {
+                          "Ref": "AWS::Partition"
+                        },
+                        ":bedrock:us-east-1:111111111111:knowledge-base/*"
+                      ]
+                    ]
+                  }
+                },
+                "StringEquals": {
+                  "aws:SourceAccount": "111111111111"
+                }
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "bedrock.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "RoleName": "interview-coach-dev-kb"
+      },
+      "Type": "AWS::IAM::Role"
+    },
+    "KnowledgeBaseRoleDefaultPolicyB3F66209": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "bedrock:InvokeModel",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":bedrock:us-east-1::foundation-model/amazon.titan-embed-text-v2:0"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": "s3:ListBucket",
+              "Condition": {
+                "StringLike": {
+                  "s3:prefix": [
+                    "chunks/*"
+                  ]
+                }
+              },
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "interview-coach-dev-storage:ExportsOutputFnGetAttDocuments7E5B2978Arn159F38C5"
+              }
+            },
+            {
+              "Action": "s3:GetObject",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    {
+                      "Fn::ImportValue": "interview-coach-dev-storage:ExportsOutputFnGetAttDocuments7E5B2978Arn159F38C5"
+                    },
+                    "/chunks/*"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttDataKey17AFBB84ArnCE2A1BC6"
+              }
+            },
+            {
+              "Action": [
+                "s3vectors:GetIndex",
+                "s3vectors:PutVectors",
+                "s3vectors:GetVectors",
+                "s3vectors:QueryVectors",
+                "s3vectors:DeleteVectors",
+                "s3vectors:ListVectors"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "VectorIndex",
+                  "IndexArn"
+                ]
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "KnowledgeBaseRoleDefaultPolicyB3F66209",
+        "Roles": [
+          {
+            "Ref": "KnowledgeBaseRoleA2B317B9"
+          }
+        ]
+      },
+      "Type": "AWS::IAM::Policy"
+    },
+    "ModelId683E49C8": {
+      "Properties": {
+        "Name": "/interview-coach-dev/model-id",
+        "Type": "String",
+        "Value": "us.anthropic.claude-sonnet-4-5-20250929-v1:0"
+      },
+      "Type": "AWS::SSM::Parameter"
+    },
+    "VectorBucket": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "EncryptionConfiguration": {
+          "KmsKeyArn": {
+            "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttDataKey17AFBB84ArnCE2A1BC6"
+          },
+          "SseType": "aws:kms"
+        },
+        "VectorBucketName": "interview-coach-dev-vectors-111111111111"
+      },
+      "Type": "AWS::S3Vectors::VectorBucket",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "VectorIndex": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "DataType": "float32",
+        "Dimension": 1024,
+        "DistanceMetric": "cosine",
+        "IndexName": "chunks",
+        "MetadataConfiguration": {
+          "NonFilterableMetadataKeys": [
+            "AMAZON_BEDROCK_TEXT",
+            "chunk_id"
+          ]
+        },
+        "VectorBucketArn": {
+          "Fn::GetAtt": [
+            "VectorBucket",
+            "VectorBucketArn"
+          ]
+        }
+      },
+      "Type": "AWS::S3Vectors::Index",
+      "UpdateReplacePolicy": "Retain"
+    }
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                  ],
+                  {
+                    "Ref": "BootstrapVersion"
+                  }
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI."
+        }
+      ]
+    }
+  }
+}

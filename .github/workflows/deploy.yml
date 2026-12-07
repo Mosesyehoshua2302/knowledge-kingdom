@@ -1,0 +1,110 @@
+name: Deploy
+
+# Deploys every stack after a merge to main, or on a manual run.
+# The job runs in the "production" environment. Add required reviewers to that
+# environment in the repo settings so each deploy waits for approval.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      bootstrap:
+        description: Run cdk bootstrap first (needed once per account and region)
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  PYTHON_VERSION: "3.12"
+  NODE_VERSION: "22"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: |
+            infra/requirements.txt
+            services/requirements-dev.txt
+            services/ingestion/requirements.txt
+            services/provisioning/requirements.txt
+            agents/*/requirements.txt
+
+      - name: Service and agent tests
+        run: |
+          python -m venv services/.venv
+          services/.venv/bin/pip install -q -r services/requirements-dev.txt
+          services/.venv/bin/python -m pytest -q
+
+      - name: Infra tests
+        working-directory: infra
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -q -r requirements.txt
+          .venv/bin/python -m pytest -q
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: infra/requirements.txt
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install CDK app
+        working-directory: infra
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -q -r requirements.txt
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
+          role-session-name: interview-coach-deploy-${{ github.run_id }}
+
+      - name: CDK bootstrap
+        if: inputs.bootstrap
+        working-directory: infra
+        run: npx -y aws-cdk@latest bootstrap
+
+      - name: CDK deploy
+        working-directory: infra
+        run: |
+          npx -y aws-cdk@latest deploy --all \
+            --require-approval never \
+            -c env_name=${{ vars.ENV_NAME || 'prod' }} \
+            --outputs-file cdk-outputs.json
+
+      - name: Keep stack outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: cdk-outputs
+          path: infra/cdk-outputs.json
+          if-no-files-found: ignore
