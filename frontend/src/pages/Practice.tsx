@@ -1,0 +1,122 @@
+import { TAB_LABELS, type Tab } from "../api/types";
+import { CardList } from "../components/CardList";
+import { CardView } from "../components/CardView";
+import type { RecorderDeps } from "../audio/useRecorder";
+import { pickCard } from "../state/cards";
+import { useApp } from "../state/StoreContext";
+
+export function Practice({
+  tab,
+  recorderDeps,
+}: {
+  tab: Tab;
+  recorderDeps?: RecorderDeps;
+}) {
+  const label = TAB_LABELS[tab];
+  const data = useApp((s) => s.tabs[tab]);
+  const mode = useApp((s) => s.mode);
+  const viewing = useApp((s) => s.viewing[tab]);
+  const pending = useApp((s) => s.pending);
+  const recorded = useApp((s) => s.recorded[tab]);
+  const refresh = useApp((s) => s.refreshTab);
+  const next = useApp((s) => s.nextCard);
+
+  if (!data.loaded) {
+    return (
+      <div className="state skeleton" role="status">
+        <span className="sr-only">Loading the {label} tab…</span>
+        <div className="skeleton-bar" />
+        <div className="skeleton-bar short" />
+      </div>
+    );
+  }
+
+  if (data.error && data.cards.length === 0) {
+    return (
+      <div className="state">
+        <p className="error-text" role="alert">
+          {data.error}
+        </p>
+        <button type="button" className="btn" onClick={() => void refresh(tab)}>
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  if (data.status === "failed") {
+    return (
+      <div className="state state-failed">
+        <h3 className="state-title">The {label} tab could not be built</h3>
+        <p>
+          Something went wrong while preparing these cards. Your other tabs are
+          not affected.
+        </p>
+        <button
+          type="button"
+          className="btn"
+          disabled
+          aria-describedby={`retry-note-${tab}`}
+        >
+          Retry this tab
+        </button>
+        <p id={`retry-note-${tab}`} className="muted">
+          Retrying is not available yet. It will be turned on in an upcoming
+          release.
+        </p>
+      </div>
+    );
+  }
+
+  if (data.status === null || data.status === "provisioning") {
+    return (
+      <div className="state state-working" role="status">
+        <h3 className="state-title">Building your {label} tab</h3>
+        <p>
+          This can take a minute. We will tell you when it is ready, and you can
+          keep working in the other tabs.
+        </p>
+        <div className="skeleton-bar" aria-hidden="true" />
+      </div>
+    );
+  }
+
+  const pendingIds = new Set(Object.keys(pending));
+  const card = pickCard(data.cards, viewing, pendingIds, mode);
+  return (
+    <div>
+      {recorded ? (
+        <p className="notice" role="status">
+          Answer recorded.
+          {card
+            ? " Here is your next card."
+            : " That was the last card in this tab."}
+        </p>
+      ) : null}
+      {card ? (
+        <CardView
+          key={card.card_id}
+          tab={tab}
+          card={card}
+          recorderDeps={recorderDeps}
+        />
+      ) : (
+        <div className="state">
+          <p>
+            {data.cards.length === 0
+              ? "There are no cards in this tab yet."
+              : "You have answered every card in this tab."}
+          </p>
+        </div>
+      )}
+      <CardList
+        tab={tab}
+        cards={data.cards}
+        currentId={card?.card_id ?? null}
+        pendingIds={pendingIds}
+        mode={mode}
+        onPick={(id) => next(tab, id)}
+      />
+    </div>
+  );
+}

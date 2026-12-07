@@ -1,0 +1,56 @@
+/* Design tokens. Colour values must match src/theme/tokens.ts; a unit test compares them.
+   Roles and contrast figures are in frontend/DESIGN.md. */
+:root {
+  color-scheme: dark;
+
+  /* Brand */
+  --ink: #210f37;
+  --plum: #4f1c51;
+  --clay: #a55b4b;
+  --sand: #dca06d;
+
+  /* Derived */
+  --cream: #f7ede2;
+  --white: #ffffff;
+  --ink-raised: #2c1542;
+  --plum-deep: #3d1641;
+  --plum-high: #62285f;
+  --cream-muted: #d9c8bc;
+  --danger: #ffb4a6;
+
+  /* Lines and veils (decorative, alpha over the surface) */
+  --line: rgba(247, 237, 226, 0.14);
+  --line-strong: var(--cream-muted);
+  --glass: rgba(79, 28, 81, 0.78);
+
+  /* Type */
+  --font-display: "Fraunces Variable", Georgia, "Times New Roman", serif;
+  --font-body: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --step--1: clamp(0.875rem, 0.85rem + 0.12vw, 0.9375rem);
+  --step-0: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+  --step-1: clamp(1.2rem, 1.1rem + 0.5vw, 1.45rem);
+  --step-2: clamp(1.5rem, 1.25rem + 1.1vw, 2.05rem);
+  --step-3: clamp(2rem, 1.5rem + 2.2vw, 3.1rem);
+
+  /* Space */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2.25rem;
+  --space-7: 3.5rem;
+
+  /* Shape and depth */
+  --radius-s: 10px;
+  --radius-m: 16px;
+  --radius-l: 24px;
+  --shadow: 0 1px 0 rgba(247, 237, 226, 0.06) inset, 0 18px 40px -20px rgba(0, 0, 0, 0.7);
+
+  /* Motion */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --fast: 140ms;
+  --base: 260ms;
+  --slow: 460ms;
+  --stagger: 55ms;
+}

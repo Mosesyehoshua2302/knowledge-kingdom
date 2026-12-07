@@ -16,6 +16,7 @@ CDK app (Python) for every shared AWS resource: KMS, Cognito, DynamoDB, S3, the 
 | `interview-coach-<env>-provisioning` | `ProvisionSession` state machine and its three Lambdas (`invoke_agent`, `mark_tab`, `write_tab`)                                                                                                                                                                                                 |
 | `interview-coach-<env>-voice`        | `EvaluateAnswer` state machine, its step Lambdas and the audio upload rule (spec 06)                                                                                                                                                                                                             |
 | `interview-coach-<env>-ingestion`    | Upload event rule, queue and DLQ, indexer and cleanup Lambdas. The indexer starts `ProvisionSession` once a JD is indexed                                                                                                                                                                        |
+| `interview-coach-<env>-hosting`      | Web app (spec 07): private S3 bucket, CloudFront with Origin Access Control, `/v1/*` passed through to the REST API, security headers, and the outputs the deploy workflow writes into `config.json`                                                                                              |
 
 Stacks get resources through constructor arguments. CDK creates the cross-stack exports itself; none are named by hand.
 
@@ -33,6 +34,7 @@ Everything that changes per environment is CDK context, set in `cdk.json` or wit
 | `google`                                     | `{"client_id", "secret_name"}`                                                                |
 | `oidc_providers`                             | List of `{"name", "issuer_url", "client_id", "secret_name"}`, e.g. Yahoo or an enterprise IdP |
 | `saml_providers`                             | List of `{"name", "metadata_url"}`                                                            |
+| `web_origin`                                 | Where the web app is served, e.g. `https://d111111abcdef8.cloudfront.net`. Empty by default   |
 
 `secret_name` is a Secrets Manager secret holding the provider's client secret. Create the secret before deploying a stack that references it. Secrets never go in `cdk.json`.
 
@@ -87,6 +89,11 @@ AwsSolutions checks run on every synth and fail it on any finding. Acknowledged 
 | L1    | Ingestion and provisioning Lambdas                  | Python 3.12 is the project runtime                                                                                   |
 | IAM5  | Agent runtime, provisioning and state machine roles | Log, X-Ray and connection-id wildcards the services need; reasons in `stacks/agents.py` and `stacks/provisioning.py` |
 | APIG4 | WebSocket `$disconnect` route                       | API Gateway does not allow an authorizer there; the socket already passed `$connect`                                 |
+| S1    | Web app bucket                                      | Holds the built app only; CloudFront is the one reader                                                               |
+| CFR1  | Web distribution                                    | No geo restriction; the app is for users anywhere                                                                    |
+| CFR2  | Web distribution                                    | No WAF in v1, same as the REST stage                                                                                 |
+| CFR3  | Web distribution                                    | No standard access logs in v1; `/v1` calls are in the REST stage's access logs                                       |
+| CFR4  | Web distribution                                    | The default `*.cloudfront.net` certificate cannot be pinned to TLS 1.2; add a custom domain and certificate          |
 
 ## Agents and provisioning (spec 04)
 
@@ -134,6 +141,33 @@ The `interview-coach-<env>-voice` stack holds `EvaluateAnswer` and its step Lamb
 **Polling, not Transcribe events.** Transcribe does publish `Transcribe Job State Change` events, but the Transcribe guide says EventBridge events are emitted on a best-effort basis, and waiting on one would need a task token store or a second state machine. A short polling loop is simpler, has a hard upper bound and is easy to test with the ASL runner.
 
 **Not tested against AWS.** Presigned POST with the `tagging` field against the `DenyUntaggedAudio` policy; Transcribe reading SSE-KMS audio and writing KMS-encrypted output with the caller's role (including any write-check file it puts in the output location); Polly neural voices in the deploy region; the cross-stack `invoke_agent` reference.
+
+## Web app hosting (spec 07)
+
+The `interview-coach-<env>-hosting` stack serves `frontend/dist` from a private bucket through CloudFront. The bucket blocks all public access and its policy only lets this distribution read (Origin Access Control, not the legacy OAI).
+
+**Same origin for the API.** `/v1/*` on the distribution goes to the REST API's `v1` stage with caching off (`Managed-CachingDisabled`) and `Managed-AllViewerExceptHostHeader`, which forwards `Authorization` and drops `Host` as API Gateway needs (CloudFront Developer Guide, "Use managed origin request policies" and "Configure CloudFront to forward the Authorization header"). The app calls `https://<distribution>/v1/...`, so API Gateway needs no CORS setup and the Lambda responses stay as they are. The WebSocket goes straight to API Gateway (`wss://<id>.execute-api.<region>.amazonaws.com/notifications?token=<id token>`); WebSockets are not subject to CORS.
+
+**Answer uploads need CORS on the documents bucket.** The browser posts recordings to the presigned S3 form from the app's origin, so the documents bucket has one CORS rule: `POST` only, from the origins of `callback_urls` plus `web_origin`. The signed form policy still fixes the key, type, size and tag. Polly audio plays through `<audio src>`, which needs no CORS.
+
+**Hosted UI URLs.** The app client's callback and logout URLs are `callback_urls` / `logout_urls` from context (localhost by default) plus `https://<web_origin>/` when `web_origin` is set. The distribution domain is only known after the first deploy, and reading it from the hosting stack would make identity depend on hosting while hosting already depends on identity. So it is a context value:
+
+1. Deploy once. The workflow prints the `WebUrl` output and a notice.
+2. Set the repository variable `WEB_ORIGIN` to that URL (or put `web_origin` in `cdk.json`).
+3. Deploy again. Cognito now accepts redirects from the app and the bucket accepts its uploads.
+
+**Runtime config.** The build has no environment baked in. After `cdk deploy`, the deploy workflow reads the hosting stack's outputs (`Region`, `ApiBaseUrl`, `WebSocketUrl`, `UserPoolId`, `UserPoolClientId`, `CognitoDomain`) from `cdk-outputs.json`, writes them to `config.json` next to `index.html`, syncs the build to `SiteBucketName` and invalidates `/index.html` and `/config.json` on `DistributionId`. Hashed assets are cached for a year; `index.html` and `config.json` are `no-cache`.
+
+**Headers.** A response headers policy adds HSTS, `X-Content-Type-Options`, `X-Frame-Options: DENY`, a strict referrer policy, `Permissions-Policy: microphone=(self)` and a Content Security Policy limited to this origin, the Cognito hosted UI domain, the WebSocket API and S3 in the deploy region.
+
+**Deploy role permissions.** Publishing runs as `DEPLOY_ROLE_ARN` itself, not through the CDK bootstrap roles. Besides what `cdk deploy` needs, the role needs:
+
+- `s3:ListBucket` on the site bucket, and `s3:PutObject`, `s3:DeleteObject` on its objects (`aws s3 sync --delete`, `aws s3 cp`);
+- `cloudfront:CreateInvalidation` on the distribution.
+
+The bucket and distribution names are generated, so scope these by the `interview-coach-<env>-hosting` stack's resources (for example `arn:aws:s3:::interview-coach-<env>-hosting-site*`) or tighten them after the first deploy. None of this has been run against AWS.
+
+**Not tested against AWS.** The OAC read path, the `/v1/*` pass-through with a real Cognito token, the CSP against the real hosted UI, Polly and S3 hosts, and S3 CORS on the presigned POST.
 
 ## Commands
 

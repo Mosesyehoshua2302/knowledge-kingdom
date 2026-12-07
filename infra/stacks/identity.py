@@ -97,8 +97,8 @@ class IdentityStack(cdk.Stack):
             o_auth=cognito.OAuthSettings(
                 flows=cognito.OAuthFlows(authorization_code_grant=True),
                 scopes=[cognito.OAuthScope.OPENID, cognito.OAuthScope.EMAIL, cognito.OAuthScope.PROFILE],
-                callback_urls=cfg.callback_urls,
-                logout_urls=cfg.logout_urls,
+                callback_urls=cfg.app_callback_urls,
+                logout_urls=cfg.app_logout_urls,
             ),
             access_token_validity=cdk.Duration.hours(1),
             id_token_validity=cdk.Duration.hours(1),
@@ -107,7 +107,7 @@ class IdentityStack(cdk.Stack):
         for provider in providers:
             self.client.node.add_dependency(provider)
 
-        self.user_pool.add_domain(
+        self.domain = self.user_pool.add_domain(
             "Domain",
             cognito_domain=cognito.CognitoDomainOptions(domain_prefix=cfg.domain_prefix or cfg.prefix),
         )

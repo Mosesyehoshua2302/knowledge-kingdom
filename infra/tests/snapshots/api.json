@@ -19,6 +19,14 @@
         "Ref": "Connections827CEF2F"
       }
     },
+    "ExportsOutputRefRestApi0C43BF4B00053745": {
+      "Export": {
+        "Name": "interview-coach-dev-api:ExportsOutputRefRestApi0C43BF4B00053745"
+      },
+      "Value": {
+        "Ref": "RestApi0C43BF4B"
+      }
+    },
     "ExportsOutputRefWebSocketApi6DDF9954": {
       "Export": {
         "Name": "interview-coach-dev-api:ExportsOutputRefWebSocketApi6DDF9954"

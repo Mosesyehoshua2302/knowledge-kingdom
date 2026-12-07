@@ -42,6 +42,18 @@ class StorageStack(cdk.Stack):
             # Uploads start indexing through an EventBridge rule (IngestionStack).
             event_bridge_enabled=True,
             removal_policy=cdk.RemovalPolicy.RETAIN,
+            # The browser posts recorded answers straight to a presigned S3 form, so the web
+            # app's origins may POST here. The form's signed policy still decides what is accepted.
+            cors=[
+                s3.CorsRule(
+                    allowed_methods=[s3.HttpMethods.POST],
+                    allowed_origins=cfg.browser_origins,
+                    allowed_headers=["*"],
+                    max_age=3000,
+                )
+            ]
+            if cfg.browser_origins
+            else None,
             lifecycle_rules=[
                 s3.LifecycleRule(
                     id="expire-audio",

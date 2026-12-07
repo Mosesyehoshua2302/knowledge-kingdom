@@ -59,6 +59,44 @@ jobs:
           CDK_DEFAULT_REGION: us-east-1
         run: npx -y aws-cdk@latest synth -q
 
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install
+        run: npm ci
+      # Types are generated from agents/shared/schemas. Fails if the checked-in file is stale.
+      - name: Generated types are current
+        run: npm run check:types
+      - name: Lint
+        run: npm run lint
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Build
+        run: npm run build
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+      # Headless flows and axe checks against the MSW mocks. No AWS.
+      - name: End-to-end tests
+        run: npm run e2e
+      - name: Keep the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: frontend/playwright-report
+          if-no-files-found: ignore
   diff:
     # Shows what a merge would change in the real account. Read only: no deploy.
     # Skipped for fork PRs, which have no access to secrets.
@@ -100,7 +138,8 @@ jobs:
         working-directory: infra
         run: |
           set -o pipefail
-          npx -y aws-cdk@latest diff --all -c env_name=${{ vars.ENV_NAME || 'prod' }} 2>&1 | tee diff.txt
+          npx -y aws-cdk@latest diff --all -c env_name=${{ vars.ENV_NAME || 'prod' }} \
+            ${{ vars.WEB_ORIGIN && format('-c web_origin={0}', vars.WEB_ORIGIN) || '' }} 2>&1 | tee diff.txt
 
       - name: Post diff to the PR
         if: always()

@@ -19,6 +19,14 @@
         "Ref": "UserPool6BA7E5F2"
       }
     },
+    "ExportsOutputRefUserPoolDomainD0EA232A989617C7": {
+      "Export": {
+        "Name": "interview-coach-dev-identity:ExportsOutputRefUserPoolDomainD0EA232A989617C7"
+      },
+      "Value": {
+        "Ref": "UserPoolDomainD0EA232A"
+      }
+    },
     "ExportsOutputRefUserPoolWebClient4C9370B02E2C9FF9": {
       "Export": {
         "Name": "interview-coach-dev-identity:ExportsOutputRefUserPoolWebClient4C9370B02E2C9FF9"

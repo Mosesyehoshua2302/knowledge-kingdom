@@ -56,8 +56,45 @@ jobs:
           .venv/bin/pip install -q -r requirements.txt
           .venv/bin/python -m pytest -q
 
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install
+        run: npm ci
+      # Types are generated from agents/shared/schemas. Fails if the checked-in file is stale.
+      - name: Generated types are current
+        run: npm run check:types
+      - name: Lint
+        run: npm run lint
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Build
+        run: npm run build
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+      # Headless flows and axe checks against the MSW mocks. No AWS.
+      - name: End-to-end tests
+        run: npm run e2e
+      - name: Keep the built app
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-dist
+          path: frontend/dist
+          if-no-files-found: error
   deploy:
-    needs: test
+    needs: [test, frontend]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     environment: production
@@ -100,6 +137,7 @@ jobs:
           npx -y aws-cdk@latest deploy --all \
             --require-approval never \
             -c env_name=${{ vars.ENV_NAME || 'prod' }} \
+            ${{ vars.WEB_ORIGIN && format('-c web_origin={0}', vars.WEB_ORIGIN) || '' }} \
             --outputs-file cdk-outputs.json
 
       - name: Keep stack outputs
@@ -108,3 +146,34 @@ jobs:
           name: cdk-outputs
           path: infra/cdk-outputs.json
           if-no-files-found: ignore
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-dist
+          path: web-dist
+      # The same build goes to every environment. Its settings come from the hosting stack's
+      # outputs as config.json, which is never cached.
+      - name: Publish the web app
+        env:
+          STACK: interview-coach-${{ vars.ENV_NAME || 'prod' }}-hosting
+        run: |
+          set -euo pipefail
+          out() { jq -er --arg s "$STACK" --arg k "$1" '.[$s][$k]' infra/cdk-outputs.json; }
+          jq -n \
+            --arg region "$(out Region)" \
+            --arg apiBaseUrl "$(out ApiBaseUrl)" \
+            --arg websocketUrl "$(out WebSocketUrl)" \
+            --arg userPoolId "$(out UserPoolId)" \
+            --arg userPoolClientId "$(out UserPoolClientId)" \
+            --arg cognitoDomain "$(out CognitoDomain)" \
+            '$ARGS.named' > web-dist/config.json
+          bucket="s3://$(out SiteBucketName)"
+          # Hashed assets can be cached for a year. index.html and config.json must always be fresh.
+          aws s3 sync web-dist "$bucket" --delete --exclude index.html --exclude config.json \
+            --cache-control "public, max-age=31536000, immutable"
+          aws s3 cp web-dist/index.html "$bucket/index.html" --cache-control "no-cache"
+          aws s3 cp web-dist/config.json "$bucket/config.json" --cache-control "no-cache" --content-type application/json
+          aws cloudfront create-invalidation --distribution-id "$(out DistributionId)" --paths "/index.html" "/config.json" > /dev/null
+          echo "Web app published to $(out WebUrl)"
+          if [ -z "${{ vars.WEB_ORIGIN }}" ]; then
+            echo "::notice::Set the repository variable WEB_ORIGIN to $(out WebUrl) and deploy again so Cognito accepts sign-in redirects from it."
+          fi
