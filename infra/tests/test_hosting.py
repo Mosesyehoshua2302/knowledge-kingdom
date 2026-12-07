@@ -55,6 +55,11 @@ def test_security_headers(templates):
     assert security["StrictTransportSecurity"]["AccessControlMaxAgeSec"] == 31536000
     csp = str(security["ContentSecurityPolicy"]["ContentSecurityPolicy"])
     assert "frame-ancestors 'none'" in csp and "object-src 'none'" in csp
+    # A wildcard is valid only as the first label of a host source, so "*.s3.*.region" would match nothing.
+    for source in csp.replace(";", " ").split():
+        host = source.split("://", 1)[-1]
+        assert "*" not in host.split(".", 1)[-1], f"mid-host wildcard in {source}"
+    assert "https://*.s3.us-east-1.amazonaws.com" in csp or "https://*.s3." in csp
 
 
 @pytest.mark.parametrize(

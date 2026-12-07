@@ -222,7 +222,7 @@
                     {
                       "Ref": "AWS::URLSuffix"
                     },
-                    " https://*.s3.*.us-east-1.",
+                    " https://*.s3.us-east-1.",
                     {
                       "Ref": "AWS::URLSuffix"
                     },
@@ -230,7 +230,7 @@
                     {
                       "Ref": "AWS::URLSuffix"
                     },
-                    " https://*.s3.*.us-east-1.",
+                    " https://*.s3.us-east-1.",
                     {
                       "Ref": "AWS::URLSuffix"
                     },

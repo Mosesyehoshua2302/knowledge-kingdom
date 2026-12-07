@@ -15,7 +15,8 @@ from .api import STAGE
 
 def content_security_policy(region: str, url_suffix: str) -> str:
     """What the app may load. Everything it fetches is ours or an AWS endpoint in the deploy region."""
-    aws = f"*.{region}.{url_suffix}"
+    # A CSP wildcard is only valid as the leftmost label, so this is "<region>.<suffix>" and callers add "*.s3." in front.
+    aws = f"{region}.{url_suffix}"
     return "; ".join(
         [
             "default-src 'self'",
