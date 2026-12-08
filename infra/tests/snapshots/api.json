@@ -918,6 +918,87 @@
       },
       "Type": "AWS::IAM::Role"
     },
+    "DeleteStartRoleDefaultPolicyC76909A8": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "states:StartExecution",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":states:us-east-1:111111111111:stateMachine:interview-coach-dev-DeleteProfile"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": "states:DescribeExecution",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":states:us-east-1:111111111111:execution:interview-coach-dev-DeleteProfile:*"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "StartDeletionFnLogs232C9D8F",
+                  "Arn"
+                ]
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "DeleteStartRoleDefaultPolicyC76909A8",
+        "Roles": [
+          {
+            "Ref": "DeleteStartRoleF88E4422"
+          }
+        ]
+      },
+      "Type": "AWS::IAM::Policy"
+    },
+    "DeleteStartRoleF88E4422": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PermissionsBoundary": {
+          "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputRefRoleBoundary507E8DE008147A7C"
+        }
+      },
+      "Type": "AWS::IAM::Role"
+    },
     "DisconnectRoute": {
       "Properties": {
         "ApiId": {
@@ -2033,7 +2114,7 @@
       "Type": "AWS::IAM::Role",
       "UpdateReplacePolicy": "Retain"
     },
-    "RestApiDeployment180EC50391b858e751d71f28d1e37dd0d4a11024": {
+    "RestApiDeployment180EC5031e091c02e750b560e279eda139231ed7": {
       "DependsOn": [
         "RestApiprofileDELETED7017E23",
         "RestApiprofile3FCEAD9F",
@@ -2090,7 +2171,7 @@
           "Format": "{\"requestId\":\"$context.requestId\",\"ip\":\"$context.identity.sourceIp\",\"requestTime\":\"$context.requestTime\",\"httpMethod\":\"$context.httpMethod\",\"resourcePath\":\"$context.resourcePath\",\"status\":\"$context.status\",\"protocol\":\"$context.protocol\",\"responseLength\":\"$context.responseLength\"}"
         },
         "DeploymentId": {
-          "Ref": "RestApiDeployment180EC50391b858e751d71f28d1e37dd0d4a11024"
+          "Ref": "RestApiDeployment180EC5031e091c02e750b560e279eda139231ed7"
         },
         "MethodSettings": [
           {
@@ -2134,6 +2215,68 @@
       },
       "Type": "AWS::ApiGateway::Resource"
     },
+    "RestApiprofileDELETEApiPermissionTestinterviewcoachdevapiRestApiCB3C5CD5DELETEprofile95461B86": {
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "StartDeletionFn5B08D5BF",
+            "Arn"
+          ]
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition"
+              },
+              ":execute-api:us-east-1:111111111111:",
+              {
+                "Ref": "RestApi0C43BF4B"
+              },
+              "/test-invoke-stage/DELETE/profile"
+            ]
+          ]
+        }
+      },
+      "Type": "AWS::Lambda::Permission"
+    },
+    "RestApiprofileDELETEApiPermissioninterviewcoachdevapiRestApiCB3C5CD5DELETEprofileD9EA6987": {
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "StartDeletionFn5B08D5BF",
+            "Arn"
+          ]
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition"
+              },
+              ":execute-api:us-east-1:111111111111:",
+              {
+                "Ref": "RestApi0C43BF4B"
+              },
+              "/",
+              {
+                "Ref": "RestApiDeploymentStagev1FE0EB7F7"
+              },
+              "/DELETE/profile"
+            ]
+          ]
+        }
+      },
+      "Type": "AWS::Lambda::Permission"
+    },
     "RestApiprofileDELETED7017E23": {
       "Properties": {
         "AuthorizationType": "COGNITO_USER_POOLS",
@@ -2142,24 +2285,28 @@
         },
         "HttpMethod": "DELETE",
         "Integration": {
-          "IntegrationResponses": [
-            {
-              "ResponseTemplates": {
-                "application/json": "{\"message\": \"not implemented\"}"
-              },
-              "StatusCode": "501"
-            }
-          ],
-          "RequestTemplates": {
-            "application/json": "{\"statusCode\": 501}"
-          },
-          "Type": "MOCK"
-        },
-        "MethodResponses": [
-          {
-            "StatusCode": "501"
+          "IntegrationHttpMethod": "POST",
+          "Type": "AWS_PROXY",
+          "Uri": {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition"
+                },
+                ":apigateway:us-east-1:lambda:path/2015-03-31/functions/",
+                {
+                  "Fn::GetAtt": [
+                    "StartDeletionFn5B08D5BF",
+                    "Arn"
+                  ]
+                },
+                "/invocations"
+              ]
+            ]
           }
-        ],
+        },
         "RequestValidatorId": {
           "Ref": "RestApiValidator91FA1047"
         },
@@ -3904,6 +4051,61 @@
         ]
       },
       "Type": "AWS::IAM::Policy"
+    },
+    "StartDeletionFn5B08D5BF": {
+      "DependsOn": [
+        "DeleteStartRoleDefaultPolicyC76909A8",
+        "DeleteStartRoleF88E4422"
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64"
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-111111111111-us-east-1",
+          "S3Key": "ASSET.zip"
+        },
+        "Environment": {
+          "Variables": {
+            "DELETE_STATE_MACHINE_ARN": {
+              "Fn::Join": [
+                "",
+                [
+                  "arn:",
+                  {
+                    "Ref": "AWS::Partition"
+                  },
+                  ":states:us-east-1:111111111111:stateMachine:interview-coach-dev-DeleteProfile"
+                ]
+              ]
+            }
+          }
+        },
+        "Handler": "deletion.handlers.start_deletion",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "StartDeletionFnLogs232C9D8F"
+          }
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "DeleteStartRoleF88E4422",
+            "Arn"
+          ]
+        },
+        "Runtime": "python3.12",
+        "Timeout": 30
+      },
+      "Type": "AWS::Lambda::Function"
+    },
+    "StartDeletionFnLogs232C9D8F": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "RetentionInDays": 30
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Retain"
     },
     "StartGradeFn95DB7FD0": {
       "DependsOn": [

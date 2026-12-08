@@ -30,6 +30,8 @@ BOUNDARY_ACTIONS = [
     "lambda:InvokeFunction",
     # The indexer starts ProvisionSession.
     "states:StartExecution",
+    # Profile deletion looks up a run, and stops the user's running work first.
+    "states:DescribeExecution", "states:ListExecutions", "states:StopExecution",
     # The state machine role writes execution logs (log delivery is how Step Functions logs).
     "logs:CreateLogDelivery", "logs:GetLogDelivery", "logs:UpdateLogDelivery", "logs:DeleteLogDelivery",
     "logs:ListLogDeliveries", "logs:DescribeResourcePolicies",

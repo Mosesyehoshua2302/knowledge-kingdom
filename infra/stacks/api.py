@@ -14,6 +14,7 @@ import iam_helpers
 from config import Config
 from nag import acknowledge
 
+from .deletion import DeletionApi
 from .grading import GradingApi
 from .ingestion import IngestionApi
 from .provisioning import provisioning_function
@@ -90,6 +91,8 @@ class ApiStack(cdk.Stack):
         self.grading = GradingApi(
             self, "Grading", cfg=cfg, key=key, session_state=session_state, grading_history=grading_history, boundary=boundary
         )
+        # DELETE /profile: starts DeleteProfile for the caller. The user id comes from the Cognito claims only.
+        self.deletion = DeletionApi(self, "Deletion", cfg=cfg, boundary=boundary)
         # PATCH /sessions/{id}: change the mode. Assumes a tenant role per request, like the upload handlers.
         patch_role = iam_helpers.new_role(self, "SessionPatchRole", iam.ServicePrincipal("lambda.amazonaws.com"), boundary)
         patch_tenant = iam_helpers.new_tenant_role(self, "SessionPatchTenantRole", patch_role, boundary)
@@ -129,6 +132,7 @@ class ApiStack(cdk.Stack):
         acknowledge(retry_role, "AwsSolutions-IAM5", "Only log writes, which end in ':*' because Lambda names the log streams.")
         integrations = {
             ("POST", "profile/resume"): apigw.LambdaIntegration(self.ingestion.resume_upload),
+            ("DELETE", "profile"): apigw.LambdaIntegration(self.deletion.start_deletion),
             ("POST", "sessions"): apigw.LambdaIntegration(self.ingestion.create_session),
             ("GET", "sessions"): apigw.LambdaIntegration(self.ingestion.list_sessions),
             ("PATCH", "sessions/{id}"): apigw.LambdaIntegration(self.patch_session),

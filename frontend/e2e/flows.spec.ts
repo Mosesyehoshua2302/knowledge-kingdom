@@ -534,3 +534,30 @@ test("index refresh: offered live and on the next open, Escape declines and acce
   await expect(page.locator("#card-prompt")).toHaveText(prompt ?? "");
   expect(await page.evaluate(() => window.__mock!.indexVersion("s-grill"))).toBe(3);
 });
+
+test("settings: delete my data needs the typed word, shows progress and done, then signs out", async ({
+  page,
+}) => {
+  await openApp(page);
+  await page.getByRole("button", { name: "Settings" }).click();
+  await expect(page.getByRole("heading", { name: "Settings", level: 2 })).toBeVisible();
+  await expect(page.getByText("Your sign-in account stays", { exact: false })).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Delete my data" }).click();
+  const field = page.getByLabel("Type DELETE to confirm");
+  await expect(field).toBeFocused();
+  const confirm = page.getByRole("button", { name: "Delete everything" });
+  await expect(confirm).toBeDisabled();
+  await field.fill("delete");
+  await expect(confirm).toBeEnabled();
+  await expectAccessible(page);
+  await confirm.click();
+  const done = page.getByRole("heading", { name: "Your data is being deleted" });
+  await expect(done).toBeFocused();
+  expect(await page.evaluate(() => window.__mock!.profileDeleted())).toBe(true);
+  await expectAccessible(page);
+  // The mock sign-out reloads the page, which drops the mock's state.
+  await page.getByRole("button", { name: "Sign out now" }).click();
+  await expect(page.getByRole("heading", { name: "Interview Coach", level: 1 })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Settings" })).toBeVisible();
+});

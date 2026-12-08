@@ -302,6 +302,19 @@ button:disabled {
   color: var(--cream-muted);
 }
 
+/* Destructive action: white on clay (5.0:1), like the record button. The label says what it does. */
+.btn-danger {
+  background: var(--clay);
+  border-color: var(--clay);
+  color: var(--white);
+}
+
+.btn-danger:disabled {
+  background: transparent;
+  border-color: var(--clay);
+  color: var(--cream-muted);
+}
+
 .btn-quiet {
   border-color: transparent;
   text-decoration: underline;
@@ -962,6 +975,20 @@ fieldset.mode-toggle:disabled {
 
 .toast button {
   min-height: 2.25rem;
+}
+
+/* Settings. The delete section is a well with a clay rule; the rule is decoration, the heading says it. */
+.settings {
+  max-width: 44rem;
+}
+
+.danger-zone {
+  border-left: 6px solid var(--clay);
+}
+
+.plain-list {
+  margin: 0 0 var(--space-3);
+  padding-left: var(--space-5);
 }
 
 /* Refresh dialog. A plum card over a dimmed ink page; text is cream on plum (11.2:1). */

@@ -2,13 +2,11 @@ import { describe, expect, it, vi } from "vitest";
 import { ApiError, checkDocument, createApi, fileToBase64 } from "./client";
 
 function fetchReturning(status: number, body: unknown) {
-  return vi
-    .fn()
-    .mockResolvedValue({
-      ok: status < 400,
-      status,
-      text: async () => (body === undefined ? "" : JSON.stringify(body)),
-    });
+  return vi.fn().mockResolvedValue({
+    ok: status < 400,
+    status,
+    text: async () => (body === undefined ? "" : JSON.stringify(body)),
+  });
 }
 
 describe("api client", () => {
@@ -99,6 +97,21 @@ describe("api client", () => {
     expect(init.headers.Authorization).toBe("tok");
     expect(init.headers["Content-Type"]).toBeUndefined();
     expect(out.tabs).toEqual(["company"]);
+  });
+
+  it("sends DELETE /profile with the token and no body", async () => {
+    const fetchImpl = fetchReturning(202, { status: "deleting" });
+    const api = createApi({
+      baseUrl: "https://api.test/v1",
+      getToken: async () => "tok",
+      fetchImpl,
+    });
+    expect(await api.deleteProfile()).toEqual({ status: "deleting" });
+    const [url, init] = fetchImpl.mock.calls[0]!;
+    expect(url).toBe("https://api.test/v1/profile");
+    expect(init.method).toBe("DELETE");
+    expect(init.body).toBeUndefined();
+    expect(init.headers.Authorization).toBe("tok");
   });
 
   it("reports a 409 from the retry route as an ApiError", async () => {

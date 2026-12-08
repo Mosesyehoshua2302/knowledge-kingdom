@@ -6,6 +6,7 @@ from config import load_config
 from .agents import AgentsStack
 from .api import ApiStack
 from .data import DataStack
+from .deletion import DeletionStack
 from .grading import GradingStack
 from .hosting import HostingStack
 from .identity import IdentityStack
@@ -113,6 +114,21 @@ def build_app(app: cdk.App, env: cdk.Environment | None = None, nag: bool = True
         boundary=security.boundary,
         env=env,
     )
+    deletion = DeletionStack(
+        app,
+        f"{name}-deletion",
+        cfg=cfg,
+        key=security.key,
+        bucket=storage.bucket,
+        user_profile=data.user_profile,
+        session_state=data.session_state,
+        grading_history=data.grading_history,
+        connections=api.connections,
+        knowledge_base_id=knowledge.knowledge_base.attr_knowledge_base_id,
+        data_source_id=knowledge.data_source.attr_data_source_id,
+        boundary=security.boundary,
+        env=env,
+    )
     hosting = HostingStack(
         app,
         f"{name}-hosting",
@@ -138,6 +154,7 @@ def build_app(app: cdk.App, env: cdk.Environment | None = None, nag: bool = True
         "ingestion": ingestion,
         "voice": voice,
         "grading": grading,
+        "deletion": deletion,
         "hosting": hosting,
     }
     if nag:

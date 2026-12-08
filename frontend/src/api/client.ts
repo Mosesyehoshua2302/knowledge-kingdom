@@ -3,6 +3,7 @@ import type {
   AnswerTicket,
   CardsResponse,
   CreateSessionResponse,
+  DeleteProfileResponse,
   GradeStarted,
   GradesResponse,
   HintResponse,
@@ -66,6 +67,8 @@ export interface Api {
   grade(sessionId: string): Promise<GradeStarted>;
   /** The session's stored grades, newest first, and the trend. */
   getGrades(sessionId: string): Promise<GradesResponse>;
+  /** Starts deleting the user's data. The sign-in account stays. */
+  deleteProfile(): Promise<DeleteProfileResponse>;
 }
 
 /** Base64 of a file for the JSON upload routes, without building one huge string argument list. */
@@ -222,6 +225,10 @@ export function createApi(opts: ApiOptions): Api {
     },
     getGrades(sessionId) {
       return request("GET", `/sessions/${enc(sessionId)}/grades`);
+    },
+    deleteProfile() {
+      // The route reads no body. The user comes from the token.
+      return request("DELETE", "/profile");
     },
   };
 }

@@ -24,7 +24,7 @@ def keys(props):
 # 1. App produces every stack
 def test_all_stacks_exist(built):
     _, stacks, _ = built
-    assert set(stacks) == {"security", "identity", "data", "storage", "knowledge", "agents", "api", "provisioning", "ingestion", "voice", "grading", "hosting"}
+    assert set(stacks) == {"security", "identity", "data", "storage", "knowledge", "agents", "api", "provisioning", "ingestion", "voice", "grading", "deletion", "hosting"}
 
 
 # 10. Env name and model id come from context
@@ -203,7 +203,7 @@ def _mask_assets(template: dict) -> dict:
     return json.loads(text)
 
 
-@pytest.mark.parametrize("name", ["security", "identity", "data", "storage", "knowledge", "agents", "api", "provisioning", "ingestion", "voice", "grading", "hosting"])
+@pytest.mark.parametrize("name", ["security", "identity", "data", "storage", "knowledge", "agents", "api", "provisioning", "ingestion", "voice", "grading", "deletion", "hosting"])
 def test_snapshot(templates, name):
     current = _mask_assets(templates[name].to_json())
     path = SNAPSHOTS / f"{name}.json"
@@ -254,9 +254,9 @@ def test_upload_routes_call_lambda(templates):
     proxied = [m for m in methods if m["Properties"]["Integration"]["Type"] == "AWS_PROXY"]
     # resume upload, create session, the mode change, the three voice routes (cards, answer, hint), retry, grade,
     # the session list, the grades list and the index refresh
-    assert len(proxied) == 11  # the session list, the grades list and the index refresh joined in spec 09
+    assert len(proxied) == 12  # the session list, the grades list and the index refresh joined in spec 09
     # those handlers plus delete_audio (no route yet) and the WebSocket authorizer, connect and disconnect
-    templates["api"].resource_count_is("AWS::Lambda::Function", 15)
+    templates["api"].resource_count_is("AWS::Lambda::Function", 16)
 
 
 def test_tenant_role_needs_user_id_tag(templates):

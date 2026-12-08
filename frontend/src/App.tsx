@@ -11,6 +11,7 @@ import type { AppConfig } from "./config";
 import { Onboarding } from "./pages/Onboarding";
 import { Practice } from "./pages/Practice";
 import { Results } from "./pages/Results";
+import { Settings } from "./pages/Settings";
 import { createNotifier } from "./state/notifier";
 import { StoreProvider, useApp } from "./state/StoreContext";
 import { createAppStore, type AppStore } from "./state/store";
@@ -184,6 +185,11 @@ function Shell({
   const [resumeOnFile, setResumeOnFile] = useState(
     () => localStorage.getItem(resumeKey(user.sub)) === "1",
   );
+  const [view, setView] = useState<"practice" | "settings">("practice");
+  const onDeleted = useCallback(() => {
+    localStorage.removeItem(resumeKey(user.sub));
+    auth.signOut();
+  }, [auth, user.sub]);
 
   const showOnboarding = loaded && (onboarding || sessions.length === 0);
   const act = store.getState();
@@ -213,6 +219,14 @@ function Shell({
           <button
             type="button"
             className="btn btn-quiet"
+            aria-current={view === "settings" ? "page" : undefined}
+            onClick={() => setView(view === "settings" ? "practice" : "settings")}
+          >
+            {view === "settings" ? "Back to practice" : "Settings"}
+          </button>
+          <button
+            type="button"
+            className="btn btn-quiet"
             onClick={() => auth.signOut()}
           >
             Sign out
@@ -226,7 +240,15 @@ function Shell({
             {loadError}
           </p>
         ) : null}
-        {!loaded ? (
+        {view === "settings" ? (
+          <div className="panel-body">
+            <Settings
+              api={api}
+              onDeleted={onDeleted}
+              onBack={() => setView("practice")}
+            />
+          </div>
+        ) : !loaded ? (
           <div className="state skeleton" role="status">
             <span className="sr-only">Loading your sessions…</span>
             <div className="skeleton-bar" />

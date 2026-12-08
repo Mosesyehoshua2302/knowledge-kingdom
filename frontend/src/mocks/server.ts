@@ -107,6 +107,7 @@ export function createMockServer(scenario: string = "ready") {
   };
   let counter = 0;
   let resumeUploaded = false;
+  let profileDeleted = false;
 
   const link = ws.link(SOCKET);
   const emit = (event: ServerEvent) => link.broadcast(JSON.stringify(event));
@@ -308,6 +309,16 @@ export function createMockServer(scenario: string = "ready") {
       }),
     ),
 
+    // Like start_deletion: 202 straight away, everything goes in the background.
+    http.delete(`${API}/profile`, () => {
+      profileDeleted = true;
+      sessions.length = 0;
+      stored.length = 0;
+      trend.length = 0;
+      saveGrades();
+      resumeUploaded = false;
+      return HttpResponse.json({ status: "deleting" }, { status: 202 });
+    }),
     http.post(`${API}/profile/resume`, async ({ request }) => {
       const body = (await request.json()) as {
         filename?: string;
@@ -683,6 +694,7 @@ export function createMockServer(scenario: string = "ready") {
     indexVersion: (sessionId: string) => find(sessionId)?.index_version ?? null,
     newestSessionId: () => sessions[sessions.length - 1]?.session_id ?? null,
     resumeUploaded: () => resumeUploaded,
+    profileDeleted: () => profileDeleted,
   };
 
   return { handlers, controller };

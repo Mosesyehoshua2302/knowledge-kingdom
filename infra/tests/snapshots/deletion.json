@@ -1,0 +1,1295 @@
+{
+  "Parameters": {
+    "BootstrapVersion": {
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+      "Type": "AWS::SSM::Parameter::Value<String>"
+    }
+  },
+  "Resources": {
+    "DeleteConnectionsFn4ACA53A9": {
+      "DependsOn": [
+        "DeletionWorkerRoleDefaultPolicy64A4DE74",
+        "DeletionWorkerRoleD0087241"
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64"
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-111111111111-us-east-1",
+          "S3Key": "ASSET.zip"
+        },
+        "Environment": {
+          "Variables": {
+            "CONNECTIONS_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-api:ExportsOutputRefConnections827CEF2F0F1035C6"
+            },
+            "DATA_SOURCE_ID": {
+              "Fn::ImportValue": "interview-coach-dev-knowledge:ExportsOutputFnGetAttDocumentsSourceDataSourceId9382CA6A"
+            },
+            "DOCS_BUCKET": {
+              "Fn::ImportValue": "interview-coach-dev-storage:ExportsOutputRefDocuments7E5B297854D21EB8"
+            },
+            "GRADING_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefGradingHistoryFBC2C85A71892BA5"
+            },
+            "KNOWLEDGE_BASE_ID": {
+              "Fn::ImportValue": "interview-coach-dev-knowledge:ExportsOutputFnGetAttKnowledgeBaseKnowledgeBaseIdFC83E473"
+            },
+            "SESSION_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefSessionState49CFAFDDAE48C4F7"
+            },
+            "USER_PROFILE_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefUserProfile6AC1DA0B92E48EB1"
+            },
+            "WORKFLOW_ARNS": {
+              "Fn::Join": [
+                "",
+                [
+                  "arn:",
+                  {
+                    "Ref": "AWS::Partition"
+                  },
+                  ":states:us-east-1:111111111111:stateMachine:interview-coach-dev-ProvisionSession,arn:",
+                  {
+                    "Ref": "AWS::Partition"
+                  },
+                  ":states:us-east-1:111111111111:stateMachine:interview-coach-dev-GradeSession,arn:",
+                  {
+                    "Ref": "AWS::Partition"
+                  },
+                  ":states:us-east-1:111111111111:stateMachine:interview-coach-dev-EvaluateAnswer"
+                ]
+              ]
+            }
+          }
+        },
+        "Handler": "deletion.handlers.delete_connections",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "DeleteConnectionsFnLogs3C46DB2D"
+          }
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "DeletionWorkerRoleD0087241",
+            "Arn"
+          ]
+        },
+        "Runtime": "python3.12",
+        "Timeout": 300
+      },
+      "Type": "AWS::Lambda::Function"
+    },
+    "DeleteConnectionsFnLogs3C46DB2D": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "RetentionInDays": 30
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "DeleteFilesFnF2A7E999": {
+      "DependsOn": [
+        "DeletionWorkerRoleDefaultPolicy64A4DE74",
+        "DeletionWorkerRoleD0087241"
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64"
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-111111111111-us-east-1",
+          "S3Key": "ASSET.zip"
+        },
+        "Environment": {
+          "Variables": {
+            "CONNECTIONS_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-api:ExportsOutputRefConnections827CEF2F0F1035C6"
+            },
+            "DATA_SOURCE_ID": {
+              "Fn::ImportValue": "interview-coach-dev-knowledge:ExportsOutputFnGetAttDocumentsSourceDataSourceId9382CA6A"
+            },
+            "DOCS_BUCKET": {
+              "Fn::ImportValue": "interview-coach-dev-storage:ExportsOutputRefDocuments7E5B297854D21EB8"
+            },
+            "GRADING_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefGradingHistoryFBC2C85A71892BA5"
+            },
+            "KNOWLEDGE_BASE_ID": {
+              "Fn::ImportValue": "interview-coach-dev-knowledge:ExportsOutputFnGetAttKnowledgeBaseKnowledgeBaseIdFC83E473"
+            },
+            "SESSION_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefSessionState49CFAFDDAE48C4F7"
+            },
+            "USER_PROFILE_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefUserProfile6AC1DA0B92E48EB1"
+            },
+            "WORKFLOW_ARNS": {
+              "Fn::Join": [
+                "",
+                [
+                  "arn:",
+                  {
+                    "Ref": "AWS::Partition"
+                  },
+                  ":states:us-east-1:111111111111:stateMachine:interview-coach-dev-ProvisionSession,arn:",
+                  {
+                    "Ref": "AWS::Partition"
+                  },
+                  ":states:us-east-1:111111111111:stateMachine:interview-coach-dev-GradeSession,arn:",
+                  {
+                    "Ref": "AWS::Partition"
+                  },
+                  ":states:us-east-1:111111111111:stateMachine:interview-coach-dev-EvaluateAnswer"
+                ]
+              ]
+            }
+          }
+        },
+        "Handler": "deletion.handlers.delete_files",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "DeleteFilesFnLogs727197CD"
+          }
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "DeletionWorkerRoleD0087241",
+            "Arn"
+          ]
+        },
+        "Runtime": "python3.12",
+        "Timeout": 300
+      },
+      "Type": "AWS::Lambda::Function"
+    },
+    "DeleteFilesFnLogs727197CD": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "RetentionInDays": 30
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "DeleteMachineRole0ADCB45B": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "states.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PermissionsBoundary": {
+          "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputRefRoleBoundary507E8DE008147A7C"
+        }
+      },
+      "Type": "AWS::IAM::Role"
+    },
+    "DeleteMachineRoleDefaultPolicy50FA1401": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "StopExecutionsFn0DC9B411",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "StopExecutionsFn0DC9B411",
+                          "Arn"
+                        ]
+                      },
+                      ":*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "DeleteRowsFnFE69965D",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "DeleteRowsFnFE69965D",
+                          "Arn"
+                        ]
+                      },
+                      ":*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "DeleteFilesFnF2A7E999",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "DeleteFilesFnF2A7E999",
+                          "Arn"
+                        ]
+                      },
+                      ":*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "DeleteVectorsFnDBD6DB37",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "DeleteVectorsFnDBD6DB37",
+                          "Arn"
+                        ]
+                      },
+                      ":*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "DeleteConnectionsFn4ACA53A9",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "DeleteConnectionsFn4ACA53A9",
+                          "Arn"
+                        ]
+                      },
+                      ":*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "RecordCompletionFn24E24F61",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "RecordCompletionFn24E24F61",
+                          "Arn"
+                        ]
+                      },
+                      ":*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "RecordFailureFnBF765F90",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "RecordFailureFnBF765F90",
+                          "Arn"
+                        ]
+                      },
+                      ":*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": [
+                "logs:CreateLogDelivery",
+                "logs:GetLogDelivery",
+                "logs:UpdateLogDelivery",
+                "logs:DeleteLogDelivery",
+                "logs:ListLogDeliveries",
+                "logs:PutResourcePolicy",
+                "logs:DescribeResourcePolicies",
+                "logs:DescribeLogGroups"
+              ],
+              "Effect": "Allow",
+              "Resource": "*"
+            },
+            {
+              "Action": [
+                "xray:PutTraceSegments",
+                "xray:PutTelemetryRecords",
+                "xray:GetSamplingRules",
+                "xray:GetSamplingTargets"
+              ],
+              "Effect": "Allow",
+              "Resource": "*"
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "DeleteMachineRoleDefaultPolicy50FA1401",
+        "Roles": [
+          {
+            "Ref": "DeleteMachineRole0ADCB45B"
+          }
+        ]
+      },
+      "Type": "AWS::IAM::Policy"
+    },
+    "DeleteProfile5C9F8A07": {
+      "DeletionPolicy": "Delete",
+      "DependsOn": [
+        "DeleteMachineRoleDefaultPolicy50FA1401",
+        "DeleteMachineRole0ADCB45B"
+      ],
+      "Properties": {
+        "DefinitionString": {
+          "Fn::Join": [
+            "",
+            [
+              "{\"StartAt\":\"StopExecutions\",\"States\":{\"StopExecutions\":{\"Next\":\"DeleteRows\",\"Retry\":[{\"ErrorEquals\":[\"States.ALL\"],\"IntervalSeconds\":5,\"MaxAttempts\":3,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"RecordFailure\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":\"$.stop\",\"Resource\":\"",
+              {
+                "Fn::GetAtt": [
+                  "StopExecutionsFn0DC9B411",
+                  "Arn"
+                ]
+              },
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\"}},\"DeleteRows\":{\"Next\":\"DeleteFiles\",\"Retry\":[{\"ErrorEquals\":[\"States.ALL\"],\"IntervalSeconds\":5,\"MaxAttempts\":3,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"RecordFailure\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":\"$.rows\",\"Resource\":\"",
+              {
+                "Fn::GetAtt": [
+                  "DeleteRowsFnFE69965D",
+                  "Arn"
+                ]
+              },
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\"}},\"DeleteFiles\":{\"Next\":\"DeleteVectors\",\"Retry\":[{\"ErrorEquals\":[\"States.ALL\"],\"IntervalSeconds\":5,\"MaxAttempts\":3,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"RecordFailure\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":\"$.files\",\"Resource\":\"",
+              {
+                "Fn::GetAtt": [
+                  "DeleteFilesFnF2A7E999",
+                  "Arn"
+                ]
+              },
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\"}},\"DeleteVectors\":{\"Next\":\"DeleteConnections\",\"Retry\":[{\"ErrorEquals\":[\"ResyncBusy\"],\"IntervalSeconds\":30,\"MaxAttempts\":8,\"BackoffRate\":1.5},{\"ErrorEquals\":[\"States.ALL\"],\"IntervalSeconds\":5,\"MaxAttempts\":3,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"RecordFailure\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":\"$.vectors\",\"Resource\":\"",
+              {
+                "Fn::GetAtt": [
+                  "DeleteVectorsFnDBD6DB37",
+                  "Arn"
+                ]
+              },
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\"}},\"DeleteConnections\":{\"Next\":\"RecordCompletion\",\"Retry\":[{\"ErrorEquals\":[\"States.ALL\"],\"IntervalSeconds\":5,\"MaxAttempts\":3,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"RecordFailure\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":\"$.sockets\",\"Resource\":\"",
+              {
+                "Fn::GetAtt": [
+                  "DeleteConnectionsFn4ACA53A9",
+                  "Arn"
+                ]
+              },
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\"}},\"RecordCompletion\":{\"Next\":\"Done\",\"Retry\":[{\"ErrorEquals\":[\"States.ALL\"],\"IntervalSeconds\":5,\"MaxAttempts\":3,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"RecordFailure\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":null,\"Resource\":\"",
+              {
+                "Fn::GetAtt": [
+                  "RecordCompletionFn24E24F61",
+                  "Arn"
+                ]
+              },
+              "\",\"Parameters\":{\"counts\":{\"stopped.$\":\"$.stop.stopped\",\"sessions.$\":\"$.rows.sessions\",\"grades.$\":\"$.rows.grades\",\"profile.$\":\"$.rows.profile\",\"files.$\":\"$.files.files\",\"chunks.$\":\"$.vectors.chunks\",\"connections.$\":\"$.sockets.connections\"}}},\"Done\":{\"Type\":\"Succeed\"},\"RecordFailure\":{\"Next\":\"DeletionFailed\",\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"DeletionFailedUnrecorded\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":null,\"Resource\":\"",
+              {
+                "Fn::GetAtt": [
+                  "RecordFailureFnBF765F90",
+                  "Arn"
+                ]
+              },
+              "\",\"Parameters\":{}},\"DeletionFailed\":{\"Type\":\"Fail\",\"Error\":\"DeletionFailed\",\"Cause\":\"A deletion step did not finish\"},\"DeletionFailedUnrecorded\":{\"Type\":\"Fail\",\"Error\":\"DeletionFailed\",\"Cause\":\"A deletion step did not finish\"}},\"TimeoutSeconds\":1800}"
+            ]
+          ]
+        },
+        "LoggingConfiguration": {
+          "Destinations": [
+            {
+              "CloudWatchLogsLogGroup": {
+                "LogGroupArn": {
+                  "Fn::GetAtt": [
+                    "StateMachineLogs3CB16D3C",
+                    "Arn"
+                  ]
+                }
+              }
+            }
+          ],
+          "IncludeExecutionData": false,
+          "Level": "ALL"
+        },
+        "RoleArn": {
+          "Fn::GetAtt": [
+            "DeleteMachineRole0ADCB45B",
+            "Arn"
+          ]
+        },
+        "StateMachineName": "interview-coach-dev-DeleteProfile",
+        "TracingConfiguration": {
+          "Enabled": true
+        }
+      },
+      "Type": "AWS::StepFunctions::StateMachine",
+      "UpdateReplacePolicy": "Delete"
+    },
+    "DeleteRowsFnFE69965D": {
+      "DependsOn": [
+        "DeletionWorkerRoleDefaultPolicy64A4DE74",
+        "DeletionWorkerRoleD0087241"
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64"
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-111111111111-us-east-1",
+          "S3Key": "ASSET.zip"
+        },
+        "Environment": {
+          "Variables": {
+            "CONNECTIONS_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-api:ExportsOutputRefConnections827CEF2F0F1035C6"
+            },
+            "DATA_SOURCE_ID": {
+              "Fn::ImportValue": "interview-coach-dev-knowledge:ExportsOutputFnGetAttDocumentsSourceDataSourceId9382CA6A"
+            },
+            "DOCS_BUCKET": {
+              "Fn::ImportValue": "interview-coach-dev-storage:ExportsOutputRefDocuments7E5B297854D21EB8"
+            },
+            "GRADING_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefGradingHistoryFBC2C85A71892BA5"
+            },
+            "KNOWLEDGE_BASE_ID": {
+              "Fn::ImportValue": "interview-coach-dev-knowledge:ExportsOutputFnGetAttKnowledgeBaseKnowledgeBaseIdFC83E473"
+            },
+            "SESSION_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefSessionState49CFAFDDAE48C4F7"
+            },
+            "USER_PROFILE_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefUserProfile6AC1DA0B92E48EB1"
+            },
+            "WORKFLOW_ARNS": {
+              "Fn::Join": [
+                "",
+                [
+                  "arn:",
+                  {
+                    "Ref": "AWS::Partition"
+                  },
+                  ":states:us-east-1:111111111111:stateMachine:interview-coach-dev-ProvisionSession,arn:",
+                  {
+                    "Ref": "AWS::Partition"
+                  },
+                  ":states:us-east-1:111111111111:stateMachine:interview-coach-dev-GradeSession,arn:",
+                  {
+                    "Ref": "AWS::Partition"
+                  },
+                  ":states:us-east-1:111111111111:stateMachine:interview-coach-dev-EvaluateAnswer"
+                ]
+              ]
+            }
+          }
+        },
+        "Handler": "deletion.handlers.delete_rows",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "DeleteRowsFnLogsA6D119A7"
+          }
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "DeletionWorkerRoleD0087241",
+            "Arn"
+          ]
+        },
+        "Runtime": "python3.12",
+        "Timeout": 300
+      },
+      "Type": "AWS::Lambda::Function"
+    },
+    "DeleteRowsFnLogsA6D119A7": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "RetentionInDays": 30
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "DeleteVectorsFnDBD6DB37": {
+      "DependsOn": [
+        "DeletionWorkerRoleDefaultPolicy64A4DE74",
+        "DeletionWorkerRoleD0087241"
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64"
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-111111111111-us-east-1",
+          "S3Key": "ASSET.zip"
+        },
+        "Environment": {
+          "Variables": {
+            "CONNECTIONS_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-api:ExportsOutputRefConnections827CEF2F0F1035C6"
+            },
+            "DATA_SOURCE_ID": {
+              "Fn::ImportValue": "interview-coach-dev-knowledge:ExportsOutputFnGetAttDocumentsSourceDataSourceId9382CA6A"
+            },
+            "DOCS_BUCKET": {
+              "Fn::ImportValue": "interview-coach-dev-storage:ExportsOutputRefDocuments7E5B297854D21EB8"
+            },
+            "GRADING_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefGradingHistoryFBC2C85A71892BA5"
+            },
+            "KNOWLEDGE_BASE_ID": {
+              "Fn::ImportValue": "interview-coach-dev-knowledge:ExportsOutputFnGetAttKnowledgeBaseKnowledgeBaseIdFC83E473"
+            },
+            "SESSION_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefSessionState49CFAFDDAE48C4F7"
+            },
+            "USER_PROFILE_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefUserProfile6AC1DA0B92E48EB1"
+            },
+            "WORKFLOW_ARNS": {
+              "Fn::Join": [
+                "",
+                [
+                  "arn:",
+                  {
+                    "Ref": "AWS::Partition"
+                  },
+                  ":states:us-east-1:111111111111:stateMachine:interview-coach-dev-ProvisionSession,arn:",
+                  {
+                    "Ref": "AWS::Partition"
+                  },
+                  ":states:us-east-1:111111111111:stateMachine:interview-coach-dev-GradeSession,arn:",
+                  {
+                    "Ref": "AWS::Partition"
+                  },
+                  ":states:us-east-1:111111111111:stateMachine:interview-coach-dev-EvaluateAnswer"
+                ]
+              ]
+            }
+          }
+        },
+        "Handler": "deletion.handlers.delete_vectors",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "DeleteVectorsFnLogsD98E9830"
+          }
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "DeletionWorkerRoleD0087241",
+            "Arn"
+          ]
+        },
+        "Runtime": "python3.12",
+        "Timeout": 300
+      },
+      "Type": "AWS::Lambda::Function"
+    },
+    "DeleteVectorsFnLogsD98E9830": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "RetentionInDays": 30
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "DeletionWorkerRoleD0087241": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PermissionsBoundary": {
+          "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputRefRoleBoundary507E8DE008147A7C"
+        }
+      },
+      "Type": "AWS::IAM::Role"
+    },
+    "DeletionWorkerRoleDefaultPolicy64A4DE74": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "dynamodb:Query",
+                "dynamodb:DeleteItem"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputFnGetAttSessionState49CFAFDDArnC71739A2"
+              }
+            },
+            {
+              "Action": [
+                "dynamodb:Query",
+                "dynamodb:DeleteItem"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputFnGetAttGradingHistoryFBC2C85AArnE377F78E"
+              }
+            },
+            {
+              "Action": "dynamodb:DeleteItem",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputFnGetAttUserProfile6AC1DA0BArnA93790C5"
+              }
+            },
+            {
+              "Action": [
+                "dynamodb:Query",
+                "dynamodb:DeleteItem"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::ImportValue": "interview-coach-dev-api:ExportsOutputFnGetAttConnections827CEF2FArn1632D106"
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::ImportValue": "interview-coach-dev-api:ExportsOutputFnGetAttConnections827CEF2FArn1632D106"
+                      },
+                      "/index/user_id-index"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": "s3:ListBucket",
+              "Condition": {
+                "StringLike": {
+                  "s3:prefix": [
+                    "*"
+                  ]
+                }
+              },
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "interview-coach-dev-storage:ExportsOutputFnGetAttDocuments7E5B2978Arn159F38C5"
+              }
+            },
+            {
+              "Action": "s3:DeleteObject",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    {
+                      "Fn::ImportValue": "interview-coach-dev-storage:ExportsOutputFnGetAttDocuments7E5B2978Arn159F38C5"
+                    },
+                    "/*"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttDataKey17AFBB84ArnCE2A1BC6"
+              }
+            },
+            {
+              "Action": "bedrock:StartIngestionJob",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":bedrock:us-east-1:111111111111:knowledge-base/",
+                    {
+                      "Fn::ImportValue": "interview-coach-dev-knowledge:ExportsOutputFnGetAttKnowledgeBaseKnowledgeBaseIdFC83E473"
+                    }
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": "states:ListExecutions",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":states:us-east-1:111111111111:stateMachine:interview-coach-dev-ProvisionSession"
+                    ]
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":states:us-east-1:111111111111:stateMachine:interview-coach-dev-GradeSession"
+                    ]
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":states:us-east-1:111111111111:stateMachine:interview-coach-dev-EvaluateAnswer"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": [
+                "states:DescribeExecution",
+                "states:StopExecution"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":states:us-east-1:111111111111:execution:interview-coach-dev-ProvisionSession:*"
+                    ]
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":states:us-east-1:111111111111:execution:interview-coach-dev-GradeSession:*"
+                    ]
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":states:us-east-1:111111111111:execution:interview-coach-dev-EvaluateAnswer:*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "StopExecutionsFnLogsC972EBD8",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "DeleteRowsFnLogsA6D119A7",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "DeleteFilesFnLogs727197CD",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "DeleteVectorsFnLogsD98E9830",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "DeleteConnectionsFnLogs3C46DB2D",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "RecordCompletionFnLogs2A8510BC",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "RecordFailureFnLogs60AFE537",
+                  "Arn"
+                ]
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "DeletionWorkerRoleDefaultPolicy64A4DE74",
+        "Roles": [
+          {
+            "Ref": "DeletionWorkerRoleD0087241"
+          }
+        ]
+      },
+      "Type": "AWS::IAM::Policy"
+    },
+    "RecordCompletionFn24E24F61": {
+      "DependsOn": [
+        "DeletionWorkerRoleDefaultPolicy64A4DE74",
+        "DeletionWorkerRoleD0087241"
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64"
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-111111111111-us-east-1",
+          "S3Key": "ASSET.zip"
+        },
+        "Environment": {
+          "Variables": {
+            "CONNECTIONS_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-api:ExportsOutputRefConnections827CEF2F0F1035C6"
+            },
+            "DATA_SOURCE_ID": {
+              "Fn::ImportValue": "interview-coach-dev-knowledge:ExportsOutputFnGetAttDocumentsSourceDataSourceId9382CA6A"
+            },
+            "DOCS_BUCKET": {
+              "Fn::ImportValue": "interview-coach-dev-storage:ExportsOutputRefDocuments7E5B297854D21EB8"
+            },
+            "GRADING_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefGradingHistoryFBC2C85A71892BA5"
+            },
+            "KNOWLEDGE_BASE_ID": {
+              "Fn::ImportValue": "interview-coach-dev-knowledge:ExportsOutputFnGetAttKnowledgeBaseKnowledgeBaseIdFC83E473"
+            },
+            "SESSION_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefSessionState49CFAFDDAE48C4F7"
+            },
+            "USER_PROFILE_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefUserProfile6AC1DA0B92E48EB1"
+            },
+            "WORKFLOW_ARNS": {
+              "Fn::Join": [
+                "",
+                [
+                  "arn:",
+                  {
+                    "Ref": "AWS::Partition"
+                  },
+                  ":states:us-east-1:111111111111:stateMachine:interview-coach-dev-ProvisionSession,arn:",
+                  {
+                    "Ref": "AWS::Partition"
+                  },
+                  ":states:us-east-1:111111111111:stateMachine:interview-coach-dev-GradeSession,arn:",
+                  {
+                    "Ref": "AWS::Partition"
+                  },
+                  ":states:us-east-1:111111111111:stateMachine:interview-coach-dev-EvaluateAnswer"
+                ]
+              ]
+            }
+          }
+        },
+        "Handler": "deletion.handlers.record_completion",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "RecordCompletionFnLogs2A8510BC"
+          }
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "DeletionWorkerRoleD0087241",
+            "Arn"
+          ]
+        },
+        "Runtime": "python3.12",
+        "Timeout": 300
+      },
+      "Type": "AWS::Lambda::Function"
+    },
+    "RecordCompletionFnLogs2A8510BC": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "RetentionInDays": 30
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "RecordFailureFnBF765F90": {
+      "DependsOn": [
+        "DeletionWorkerRoleDefaultPolicy64A4DE74",
+        "DeletionWorkerRoleD0087241"
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64"
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-111111111111-us-east-1",
+          "S3Key": "ASSET.zip"
+        },
+        "Environment": {
+          "Variables": {
+            "CONNECTIONS_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-api:ExportsOutputRefConnections827CEF2F0F1035C6"
+            },
+            "DATA_SOURCE_ID": {
+              "Fn::ImportValue": "interview-coach-dev-knowledge:ExportsOutputFnGetAttDocumentsSourceDataSourceId9382CA6A"
+            },
+            "DOCS_BUCKET": {
+              "Fn::ImportValue": "interview-coach-dev-storage:ExportsOutputRefDocuments7E5B297854D21EB8"
+            },
+            "GRADING_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefGradingHistoryFBC2C85A71892BA5"
+            },
+            "KNOWLEDGE_BASE_ID": {
+              "Fn::ImportValue": "interview-coach-dev-knowledge:ExportsOutputFnGetAttKnowledgeBaseKnowledgeBaseIdFC83E473"
+            },
+            "SESSION_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefSessionState49CFAFDDAE48C4F7"
+            },
+            "USER_PROFILE_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefUserProfile6AC1DA0B92E48EB1"
+            },
+            "WORKFLOW_ARNS": {
+              "Fn::Join": [
+                "",
+                [
+                  "arn:",
+                  {
+                    "Ref": "AWS::Partition"
+                  },
+                  ":states:us-east-1:111111111111:stateMachine:interview-coach-dev-ProvisionSession,arn:",
+                  {
+                    "Ref": "AWS::Partition"
+                  },
+                  ":states:us-east-1:111111111111:stateMachine:interview-coach-dev-GradeSession,arn:",
+                  {
+                    "Ref": "AWS::Partition"
+                  },
+                  ":states:us-east-1:111111111111:stateMachine:interview-coach-dev-EvaluateAnswer"
+                ]
+              ]
+            }
+          }
+        },
+        "Handler": "deletion.handlers.record_failure",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "RecordFailureFnLogs60AFE537"
+          }
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "DeletionWorkerRoleD0087241",
+            "Arn"
+          ]
+        },
+        "Runtime": "python3.12",
+        "Timeout": 300
+      },
+      "Type": "AWS::Lambda::Function"
+    },
+    "RecordFailureFnLogs60AFE537": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "RetentionInDays": 30
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "StateMachineLogs3CB16D3C": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "KmsKeyId": {
+          "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttDataKey17AFBB84ArnCE2A1BC6"
+        },
+        "RetentionInDays": 30
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "StopExecutionsFn0DC9B411": {
+      "DependsOn": [
+        "DeletionWorkerRoleDefaultPolicy64A4DE74",
+        "DeletionWorkerRoleD0087241"
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64"
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-111111111111-us-east-1",
+          "S3Key": "ASSET.zip"
+        },
+        "Environment": {
+          "Variables": {
+            "CONNECTIONS_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-api:ExportsOutputRefConnections827CEF2F0F1035C6"
+            },
+            "DATA_SOURCE_ID": {
+              "Fn::ImportValue": "interview-coach-dev-knowledge:ExportsOutputFnGetAttDocumentsSourceDataSourceId9382CA6A"
+            },
+            "DOCS_BUCKET": {
+              "Fn::ImportValue": "interview-coach-dev-storage:ExportsOutputRefDocuments7E5B297854D21EB8"
+            },
+            "GRADING_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefGradingHistoryFBC2C85A71892BA5"
+            },
+            "KNOWLEDGE_BASE_ID": {
+              "Fn::ImportValue": "interview-coach-dev-knowledge:ExportsOutputFnGetAttKnowledgeBaseKnowledgeBaseIdFC83E473"
+            },
+            "SESSION_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefSessionState49CFAFDDAE48C4F7"
+            },
+            "USER_PROFILE_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefUserProfile6AC1DA0B92E48EB1"
+            },
+            "WORKFLOW_ARNS": {
+              "Fn::Join": [
+                "",
+                [
+                  "arn:",
+                  {
+                    "Ref": "AWS::Partition"
+                  },
+                  ":states:us-east-1:111111111111:stateMachine:interview-coach-dev-ProvisionSession,arn:",
+                  {
+                    "Ref": "AWS::Partition"
+                  },
+                  ":states:us-east-1:111111111111:stateMachine:interview-coach-dev-GradeSession,arn:",
+                  {
+                    "Ref": "AWS::Partition"
+                  },
+                  ":states:us-east-1:111111111111:stateMachine:interview-coach-dev-EvaluateAnswer"
+                ]
+              ]
+            }
+          }
+        },
+        "Handler": "deletion.handlers.stop_executions",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "StopExecutionsFnLogsC972EBD8"
+          }
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "DeletionWorkerRoleD0087241",
+            "Arn"
+          ]
+        },
+        "Runtime": "python3.12",
+        "Timeout": 300
+      },
+      "Type": "AWS::Lambda::Function"
+    },
+    "StopExecutionsFnLogsC972EBD8": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "RetentionInDays": 30
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Retain"
+    }
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                  ],
+                  {
+                    "Ref": "BootstrapVersion"
+                  }
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI."
+        }
+      ]
+    }
+  }
+}

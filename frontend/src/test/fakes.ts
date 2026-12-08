@@ -102,6 +102,7 @@ export function fakeApi(
       grades: [],
       trend: [],
     })),
+    deleteProfile: vi.fn().mockResolvedValue({ status: "deleting" }),
     ...over,
   };
   return api as never;

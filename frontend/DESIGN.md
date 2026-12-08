@@ -105,6 +105,14 @@ The Results tab is a debrief, laid out as a column of plum-deep wells on the plu
 
 The entrance is the same staggered rise as cards, inside the reduced-motion query. Results reads the session's grades from `GET /sessions/{id}/grades` when the session opens, when the Results tab opens and when a `grading_complete` event arrives, so a reload shows the last grade and nothing is kept in the browser. If no event comes 90 seconds after a run starts, the page polls every 10 seconds for a minute, then stops and says in the status line that the grade is taking longer than usual, with a "Check again" button. Grill feedback that was cut to 300 characters ends with a small "Shortened" note in cream-muted.
 
+## Settings
+
+The header has a quiet "Settings" button next to "Sign out". Settings opens in the main panel in place of the tabs, and the same button reads "Back to practice" while it is open.
+
+- **Delete my data.** A plum-deep well with a 6px clay left rule (decoration; the heading carries the meaning). It lists what is removed in plain words and says the sign-in account stays.
+- **Confirm.** "Delete my data" opens a text field labelled "Type DELETE to confirm" and moves focus into it. "Delete everything" (white on clay, `.btn-danger`) stays disabled with its dashed border until the word matches. Cancel puts focus back on the first button.
+- **Progress and done.** While the request runs, the button says "Deleting…" and a status line says the deletion is starting. When it is accepted, focus moves to the heading "Your data is being deleted", a status line explains it finishes in the background, and the app signs out after a few seconds or straight away from "Sign out now". A failure is an alert that says nothing was removed.
+
 ## What we leave out on purpose
 
 This is a practice tool, not a landing page. No preloader beyond the loading skeleton, no scroll-jacking or smooth-scroll library, no custom cursor or magnetic buttons, no pinned or horizontal scroll sections, no WebGL, and no animation library: CSS covers the transitions.

@@ -103,6 +103,11 @@ export interface RetryTabResponse {
   status: "provisioning";
 }
 
+/** 202 from DELETE /profile. The data is removed in the background. */
+export interface DeleteProfileResponse {
+  status: "deleting";
+}
+
 /** 200 from POST /sessions/{id}/index-refresh. */
 export interface IndexRefreshResponse {
   session_id: string;
