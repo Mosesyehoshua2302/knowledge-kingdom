@@ -11,4 +11,4 @@
 - [x] 8. State and retrieval isolation tests with two users. _Req 10, 11_
 - [x] 9. `lint_user_scope.py` and CI hook. _Req 12_
 - [x] 10. WebSocket cross-user event test. _Req 11_
-- [ ] 11. Final pass: run full test suite, `cdk synth` and `cdk diff` only.
+- [x] 11. Final pass: run full test suite, `cdk synth` and `cdk diff` only.
