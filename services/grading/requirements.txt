@@ -1,0 +1,2 @@
+# The grading Lambdas bundle services/provisioning too (notify, common), so they need its packages.
+-r ../provisioning/requirements.txt
