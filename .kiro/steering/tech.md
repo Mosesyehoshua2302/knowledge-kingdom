@@ -113,6 +113,7 @@ Chunks are split by resume or JD section. Metadata: `user_id`, `session_id` (JD 
 | POST | /sessions/{id}/cards/{card_id}/answer | Start an answer: returns an upload form for the recorded audio (see below) |
 | POST | /sessions/{id}/cards/{card_id}/hint | Request a hint (Learning Mode only) |
 | PATCH | /sessions/{id} | Change the mode |
+| POST | /sessions/{id}/tabs/{tab}/retry | Rebuild a failed tab. Rejected unless the tab is `failed` |
 | POST | /sessions/{id}/index-refresh | Switch the session to the newest index version |
 | POST | /sessions/{id}/grade | Start Synthesis |
 | DELETE | /profile | Delete the user's profile, sessions, grades, files and embeddings |
