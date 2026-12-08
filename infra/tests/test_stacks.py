@@ -253,10 +253,10 @@ def test_upload_routes_call_lambda(templates):
     methods = resources(templates["api"], "AWS::ApiGateway::Method").values()
     proxied = [m for m in methods if m["Properties"]["Integration"]["Type"] == "AWS_PROXY"]
     # resume upload, create session, the mode change, the three voice routes (cards, answer, hint), retry, grade,
-    # the session list and the grades list
-    assert len(proxied) == 10  # the session list and the grades list joined in spec 09
+    # the session list, the grades list and the index refresh
+    assert len(proxied) == 11  # the session list, the grades list and the index refresh joined in spec 09
     # those handlers plus delete_audio (no route yet) and the WebSocket authorizer, connect and disconnect
-    templates["api"].resource_count_is("AWS::Lambda::Function", 14)
+    templates["api"].resource_count_is("AWS::Lambda::Function", 15)
 
 
 def test_tenant_role_needs_user_id_tag(templates):

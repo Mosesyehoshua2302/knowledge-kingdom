@@ -136,6 +136,7 @@ class ApiStack(cdk.Stack):
             ("POST", "sessions/{id}/cards/{card_id}/answer"): apigw.LambdaIntegration(self.voice.submit_answer),
             ("POST", "sessions/{id}/cards/{card_id}/hint"): apigw.LambdaIntegration(self.voice.request_hint),
             ("POST", "sessions/{id}/tabs/{tab}/retry"): apigw.LambdaIntegration(self.retry_tab),
+            ("POST", "sessions/{id}/index-refresh"): apigw.LambdaIntegration(self.ingestion.index_refresh),
             ("POST", "sessions/{id}/grade"): apigw.LambdaIntegration(self.grading.start_grade),
             ("GET", "sessions/{id}/grades"): apigw.LambdaIntegration(self.grading.list_grades),
         }

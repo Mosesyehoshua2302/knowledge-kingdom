@@ -72,6 +72,8 @@ def finish(user_id: str, target: dict, ok: bool, reason: str = "") -> None:
         v = target["version"]
         if ok:
             store.mark_resume_ready(user_id, v)
+            # Recorded even when someone is online, so a declined refresh is offered again at the next open (Req 5).
+            _remember_refresh(user_id, v)
             notify.push(user_id, "reindex_ready", {"version": v})
             _start_cleanup(user_id)
         else:
@@ -85,6 +87,14 @@ def finish(user_id: str, target: dict, ok: bool, reason: str = "") -> None:
         else:
             store.set_session_status(user_id, sid, "failed", reason)
             notify.push(user_id, "index_failed", {"source_type": "jd", "session_id": sid})
+
+
+def _remember_refresh(user_id: str, version: int) -> None:
+    """Flag the user's older sessions so the refresh is offered when they open. Never fails indexing."""
+    try:
+        store.set_pending_index_version(user_id, version)
+    except Exception:
+        log.exception("could not record the pending index version")
 
 
 def _start_provisioning(user_id: str, session_id: str) -> None:

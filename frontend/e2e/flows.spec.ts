@@ -505,3 +505,32 @@ test("every card shows its question as text next to the audio button", async ({
     ).toBeVisible();
   }
 });
+
+test("index refresh: offered live and on the next open, Escape declines and accept keeps the cards", async ({
+  page,
+}) => {
+  await openApp(page);
+  await expect(page.locator("#card-prompt")).toBeVisible();
+
+  // Online: reindex_ready opens the dialog in the open session.
+  await page.evaluate(() => window.__mock!.resumeIndexed(true));
+  const dialog = page.getByRole("dialog", { name: "Use your updated resume?" });
+  await expect(dialog).toBeVisible();
+  await expect(page.getByRole("button", { name: "Use updated resume" })).toBeFocused();
+  await expectAccessible(page);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+
+  // Offline: the next session opened offers the refresh from pending_index_version.
+  await page.evaluate(() => window.__mock!.resumeIndexed(false));
+  await chooseSession(page, "Data Engineer");
+  await expect(dialog).toBeVisible();
+  const prompt = await page.locator("#card-prompt").textContent();
+  await page.getByRole("button", { name: "Use updated resume" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(
+    page.getByRole("status").filter({ hasText: "This session now uses your latest resume." }),
+  ).toBeVisible();
+  await expect(page.locator("#card-prompt")).toHaveText(prompt ?? "");
+  expect(await page.evaluate(() => window.__mock!.indexVersion("s-grill"))).toBe(3);
+});

@@ -53,6 +53,8 @@ export interface CardsResponse {
   /** The tab's current level and cleared/failed streak. Lets a reloaded past session pick up where it left off. */
   difficulty?: Difficulty | null;
   streak?: number;
+  /** Set when a newer resume index finished while the user was away. The client offers a refresh. */
+  pending_index_version?: number | null;
   cards: CardView[];
 }
 
@@ -101,6 +103,12 @@ export interface RetryTabResponse {
   status: "provisioning";
 }
 
+/** 200 from POST /sessions/{id}/index-refresh. */
+export interface IndexRefreshResponse {
+  session_id: string;
+  index_version: number;
+}
+
 export interface SessionModeResponse {
   session_id: string;
   mode: Mode;
@@ -118,6 +126,8 @@ export interface SessionSummary {
   mode?: Mode;
   /** Shown in the picker when the route sends it. */
   tab_status?: Partial<Record<Tab, TabStatus>>;
+  /** A newer resume index is ready for this session. */
+  pending_index_version?: number;
 }
 
 // WebSocket events. Every message is `{type, ...payload}`.

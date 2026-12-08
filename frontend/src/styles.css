@@ -964,6 +964,29 @@ fieldset.mode-toggle:disabled {
   min-height: 2.25rem;
 }
 
+/* Refresh dialog. A plum card over a dimmed ink page; text is cream on plum (11.2:1). */
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: rgba(33, 15, 55, 0.82);
+}
+.dialog {
+  width: min(32rem, 100%);
+  padding: var(--space-6);
+  border: 1px solid var(--line-strong);
+  border-radius: 24px;
+  background: var(--plum);
+  color: var(--cream);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+.dialog-title {
+  font-size: var(--step-1);
+}
+
 /* Motion: transform and opacity only, and only when the user has not asked for less. */
 @media (prefers-reduced-motion: no-preference) {
   @keyframes rise {
@@ -1003,6 +1026,7 @@ fieldset.mode-toggle:disabled {
   .signin,
   .panel-body,
   .toast,
+  .dialog,
   .picker-panel:not([hidden]) {
     animation: rise var(--base) var(--ease) both;
   }

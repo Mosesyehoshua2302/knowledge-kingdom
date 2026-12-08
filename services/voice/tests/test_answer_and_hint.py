@@ -68,6 +68,19 @@ def test_reload_round_trip_returns_mode_status_difficulty_and_streak(cloud):
     assert handlers.list_cards(api_event("user-b", {"id": "s9", "tab": "experience"}), None)["statusCode"] == 404
 
 
+def test_cards_body_carries_pending_index_version(cloud):
+    path = {"id": "s1", "tab": "experience"}
+    assert json.loads(handlers.list_cards(api_event("user-a", path), None)["body"])["pending_index_version"] is None
+    before = row(cloud)["flashcards"]
+    cloud["sessions"].update_item(
+        Key={"user_id": "user-a", "session_id": "s1"}, UpdateExpression="SET pending_index_version = :v",
+        ExpressionAttributeValues={":v": 3},
+    )
+    body = json.loads(handlers.list_cards(api_event("user-a", path), None)["body"])
+    assert body["pending_index_version"] == 3
+    assert row(cloud)["flashcards"] == before
+
+
 def test_wav_is_accepted(cloud):
     body = json.loads(answer(body={**GOOD, "content_type": "audio/wav"})["body"])
     assert body["upload"]["fields"]["key"].endswith(".wav")

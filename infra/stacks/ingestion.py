@@ -166,6 +166,29 @@ class IngestionApi(Construct):
             "AwsSolutions-IAM5",
             "Only log writes, which end in ':*' because Lambda names the log streams.",
         )
+        # POST /sessions/{id}/index-refresh: reads the caller's profile and moves one of their sessions to the newest index.
+        self.refresh_role = iam_helpers.new_role(stack, "IndexRefreshRole", principal, boundary)
+        refresh_tenant = iam_helpers.new_tenant_role(stack, "IndexRefreshTenantRole", self.refresh_role, boundary)
+        iam_helpers.grant_tenant_table(refresh_tenant, user_profile, ["dynamodb:GetItem"])
+        iam_helpers.grant_tenant_table(refresh_tenant, session_state, ["dynamodb:GetItem", "dynamodb:UpdateItem"])
+        iam_helpers.grant_key(refresh_tenant, key, ["kms:Decrypt", "kms:GenerateDataKey"])
+        self.index_refresh = _function(
+            stack,
+            "IndexRefreshFn",
+            "index_refresh",
+            self.refresh_role,
+            {
+                "USER_PROFILE_TABLE": user_profile.table_name,
+                "SESSION_TABLE": session_state.table_name,
+                "TENANT_ROLE_ARN": refresh_tenant.role_arn,
+            },
+            timeout,
+        )
+        acknowledge(
+            self.refresh_role,
+            "AwsSolutions-IAM5",
+            "Only log writes, which end in ':*' because Lambda names the log streams.",
+        )
 
 
 class IngestionStack(cdk.Stack):
@@ -222,6 +245,14 @@ class IngestionStack(cdk.Stack):
         iam_helpers.grant_service_table(indexer_role, user_profile, ["dynamodb:UpdateItem"], reason)
         iam_helpers.grant_service_table(
             indexer_role, session_state, ["dynamodb:GetItem", "dynamodb:UpdateItem"], reason
+        )
+        iam_helpers.grant_service_table(
+            indexer_role,
+            session_state,
+            ["dynamodb:Query"],
+            "Flags a user's older sessions with pending_index_version when nobody was online for reindex_ready. "
+            "The query key is the user id from the uploaded object's key.",
+            index_names=[SESSION_HISTORY_INDEX],
         )
         iam_helpers.grant_service_table(
             indexer_role,

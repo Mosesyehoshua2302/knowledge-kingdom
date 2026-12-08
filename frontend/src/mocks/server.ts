@@ -40,6 +40,8 @@ interface StoredCard extends FixtureCard {
 interface MockSession extends FixtureSession {
   cards: StoredCard[];
   attempts: Record<string, string>;
+  index_version: number;
+  pending_index_version?: number;
 }
 
 const OPEN = ["not_started", "in_progress"];
@@ -80,7 +82,10 @@ export function createMockServer(scenario: string = "ready") {
           tab_status: { ...s.tab_status },
           cards: seedCards(s.tab_status),
           attempts: {},
+          index_version: 1,
         }));
+  /** The newest ready resume index, like UserProfile.indexed_version. */
+  let latestIndex = 1;
   let nextOutcome: Outcome = "cleared";
   let nextGrade: "ok" | "fail" = "ok";
   /** What the next retry request gets: started, "not failed any more" (409) or a server error. */
@@ -296,6 +301,9 @@ export function createMockServer(scenario: string = "ready") {
           last_active_at: s.last_active_at,
           mode: s.mode,
           tab_status: s.tab_status,
+          ...(s.pending_index_version
+            ? { pending_index_version: s.pending_index_version }
+            : {}),
         })),
       }),
     ),
@@ -336,6 +344,7 @@ export function createMockServer(scenario: string = "ready") {
         company: body.company || "Example Co",
         last_active_at: new Date().toISOString(),
         mode: "learning",
+        index_version: latestIndex,
         tab_status: {
           technical: null,
           behavioral: null,
@@ -396,6 +405,7 @@ export function createMockServer(scenario: string = "ready") {
         tab_status: session.tab_status[tab],
         difficulty: "intermediate",
         streak: 0,
+        pending_index_version: session.pending_index_version ?? null,
         cards: session.cards
           .filter((c) => c.tab === tab)
           .map((c) => cardView(c, session.mode, withAudio)),
@@ -548,6 +558,26 @@ export function createMockServer(scenario: string = "ready") {
       });
     }),
 
+    // Like index_refresh: move to the newest ready index only when it is newer. Cards stay.
+    http.post(`${API}/sessions/:id/index-refresh`, ({ params }) => {
+      const session = find(params.id);
+      if (!session)
+        return HttpResponse.json(
+          { error: "session not found" },
+          { status: 404 },
+        );
+      if (session.index_version >= latestIndex)
+        return HttpResponse.json(
+          { error: "There's no newer resume index to switch to yet." },
+          { status: 409 },
+        );
+      session.index_version = latestIndex;
+      delete session.pending_index_version;
+      return HttpResponse.json({
+        session_id: session.session_id,
+        index_version: latestIndex,
+      });
+    }),
     // Like retry_tab_route: 202 straight away, the tab is built later and `tab_ready` says so.
     http.post(`${API}/sessions/:id/tabs/:tab/retry`, ({ params }) => {
       const session = find(params.id);
@@ -638,6 +668,19 @@ export function createMockServer(scenario: string = "ready") {
       session.tab_status[tab] = "failed";
       emit({ type: "tab_failed", session_id: sessionId, tab });
     },
+    /**
+     * A new resume finished indexing. Like the indexer, every older session gets
+     * pending_index_version, and `reindex_ready` goes out when the user is online.
+     */
+    resumeIndexed(online: boolean) {
+      latestIndex += 1;
+      for (const s of sessions)
+        if (s.index_version < latestIndex)
+          s.pending_index_version = latestIndex;
+      if (online) emit({ type: "reindex_ready", version: latestIndex });
+      return latestIndex;
+    },
+    indexVersion: (sessionId: string) => find(sessionId)?.index_version ?? null,
     newestSessionId: () => sessions[sessions.length - 1]?.session_id ?? null,
     resumeUploaded: () => resumeUploaded,
   };

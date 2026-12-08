@@ -86,6 +86,11 @@ export function parseEvent(data: unknown): ServerEvent | null {
   ) {
     return null;
   }
+  if (
+    event.type === "reindex_ready" &&
+    typeof (value as { version?: unknown }).version !== "number"
+  )
+    return null;
   return value as ServerEvent;
 }
 

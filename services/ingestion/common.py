@@ -17,6 +17,7 @@ CHUNK_PREFIX = "chunks/"
 JD_VERSION = 1
 
 _USER_ID = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
+_ID = re.compile(r"^[A-Za-z0-9._-]{1,100}$")
 _SAFE_NAME = re.compile(r"[^A-Za-z0-9._-]")
 
 
@@ -53,6 +54,14 @@ def user_id_from_event(event: dict) -> str:
     if not isinstance(sub, str) or not _USER_ID.match(sub):
         raise IngestionError(401, "invalid user identity")
     return sub
+
+
+def session_id_from_path(event: dict) -> str:
+    """The `{id}` path parameter, or a 404 when it is missing or not a plain id."""
+    value = (event.get("pathParameters") or {}).get("id")
+    if not isinstance(value, str) or not _ID.match(value):
+        raise IngestionError(404, "session not found")
+    return value
 
 
 def parse_json_body(event: dict) -> dict:

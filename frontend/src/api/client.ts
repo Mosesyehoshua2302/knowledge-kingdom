@@ -6,6 +6,7 @@ import type {
   GradeStarted,
   GradesResponse,
   HintResponse,
+  IndexRefreshResponse,
   Mode,
   ResumeResponse,
   RetryTabResponse,
@@ -59,6 +60,8 @@ export interface Api {
   setMode(sessionId: string, mode: Mode): Promise<SessionModeResponse>;
   /** Rebuilds one failed tab. The tab_ready or tab_failed event finishes it. */
   retryTab(sessionId: string, tab: Tab): Promise<RetryTabResponse>;
+  /** Moves the session to the newest ready resume index. 409 when there is none newer. */
+  refreshIndex(sessionId: string): Promise<IndexRefreshResponse>;
   /** Starts grading. The result arrives as a `grading_complete` event. */
   grade(sessionId: string): Promise<GradeStarted>;
   /** The session's stored grades, newest first, and the trend. */
@@ -208,6 +211,10 @@ export function createApi(opts: ApiOptions): Api {
         "POST",
         `/sessions/${enc(sessionId)}/tabs/${enc(tab)}/retry`,
       );
+    },
+    refreshIndex(sessionId) {
+      // The route reads no body.
+      return request("POST", `/sessions/${enc(sessionId)}/index-refresh`);
     },
     grade(sessionId) {
       // The route reads no body.

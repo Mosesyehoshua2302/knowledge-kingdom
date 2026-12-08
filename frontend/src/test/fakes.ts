@@ -93,6 +93,10 @@ export function fakeApi(
       status: "grading",
       graded_at: "2026-03-01T10:00:00.000001Z",
     })),
+    refreshIndex: vi.fn().mockImplementation(async (id: string) => ({
+      session_id: id,
+      index_version: 2,
+    })),
     getGrades: vi.fn().mockImplementation(async (id: string) => ({
       session_id: id,
       grades: [],

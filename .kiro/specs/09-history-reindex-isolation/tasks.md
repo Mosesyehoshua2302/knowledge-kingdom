@@ -2,8 +2,8 @@
 
 - [x] 1. `GET /sessions` and `GET /sessions/{id}` with ownership checks. _Req 1, 2_
 - [x] 2. `last_active_at` updates in answer, hint, mode handlers. _Req 3_
-- [ ] 3. `POST /sessions/{id}/index-refresh` and `pending_index_version`. _Req 4, 5, 6_
-- [ ] 4. Refresh dialog in the frontend. _Req 4, 5_
+- [x] 3. `POST /sessions/{id}/index-refresh` and `pending_index_version`. _Req 4, 5, 6_
+- [x] 4. Refresh dialog in the frontend. _Req 4, 5_
 - [ ] 5. Deletion workflow and `DELETE /profile`. _Req 7_
   - [ ] 5.1 Completeness test: nothing remains under the user's prefixes or keys
 - [ ] 6. Bedrock Guardrail definition in CDK and base-class integration. _Req 8, 9_

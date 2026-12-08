@@ -111,6 +111,10 @@ export interface AppState {
   retrying: Record<Tab, boolean>;
   /** Why the last retry did not start, per tab. Cleared on the next try. */
   retryError: Record<Tab, string | null>;
+  /** A newer resume index the open session can switch to. Opens the refresh dialog. */
+  refreshOffer: number | null;
+  refreshBusy: boolean;
+  refreshError: string | null;
 }
 
 export interface AppActions {
@@ -134,6 +138,10 @@ export interface AppActions {
   /** Open the tab that holds this card and put the card on screen. */
   retryCard(cardId: string, domain: Tab): void;
   clearFocus(): void;
+  /** Switch the open session to the newest resume index. Cards already made stay as they are. */
+  acceptRefresh(): Promise<void>;
+  /** Keep the current index. The offer comes back the next time the session opens. */
+  declineRefresh(): void;
   handleEvent(event: ServerEvent): void;
   pushToast(kind: Toast["kind"], text: string): void;
   dismissToast(id: number): void;
@@ -177,6 +185,9 @@ function initial(): AppState {
     focusCard: null,
     retrying: perTab(() => false),
     retryError: perTab(() => null),
+    refreshOffer: null,
+    refreshBusy: false,
+    refreshError: null,
   };
 }
 
@@ -201,6 +212,8 @@ export function createAppStore(
   };
   /** An attempt whose upload failed can be tried again under the same id. */
   const retryAttempt = new Map<string, string>();
+  /** session_id -> the index version the user said no to while the session is open. */
+  const declined = new Map<string, number>();
 
   return createStore<AppState & AppActions>()((set, get) => {
     const sessionIs = (id: string | null) => get().sessionId === id;
@@ -301,6 +314,13 @@ export function createAppStore(
         get().pushToast("error", event.message);
       }
     };
+    const offerRefresh = (version: number | null | undefined) => {
+      const id = get().sessionId;
+      if (!id || !version) return;
+      if ((declined.get(id) ?? 0) >= version) return;
+      if ((get().refreshOffer ?? 0) >= version) return;
+      set({ refreshOffer: version, refreshError: null });
+    };
     const dropPending = (cardId: string) =>
       set((s) => {
         const { [cardId]: _gone, ...rest } = s.pending;
@@ -333,6 +353,12 @@ export function createAppStore(
           sessionId: id,
         });
         stopWatching();
+        // Each open asks again about a refresh the user said no to before (spec 09 Req 5).
+        declined.delete(id);
+        offerRefresh(
+          get().sessions.find((s) => s.session_id === id)
+            ?.pending_index_version,
+        );
         await Promise.all([get().refreshAll(), get().loadGrades()]);
       },
 
@@ -376,6 +402,7 @@ export function createAppStore(
               },
             },
           }));
+          offerRefresh(data.pending_index_version);
         } catch (e) {
           if (!sessionIs(id)) return;
           set((s) => ({
@@ -600,6 +627,53 @@ export function createAppStore(
       clearFocus() {
         set({ focusCard: null });
       },
+      async acceptRefresh() {
+        const id = get().sessionId;
+        if (!id || get().refreshBusy) return;
+        set({ refreshBusy: true, refreshError: null });
+        const done = () =>
+          set((s) => ({
+            refreshOffer: null,
+            refreshBusy: false,
+            sessions: s.sessions.map((row) => {
+              if (row.session_id !== id) return row;
+              const { pending_index_version: _gone, ...rest } = row;
+              return rest;
+            }),
+          }));
+        try {
+          await api.refreshIndex(id);
+          if (!sessionIs(id)) return;
+          done();
+          get().pushToast(
+            "info",
+            "This session now uses your latest resume. Your cards are unchanged.",
+          );
+        } catch (e) {
+          if (!sessionIs(id)) return;
+          if (e instanceof ApiError && e.status === 409) {
+            done();
+            get().pushToast(
+              "info",
+              messageOf(e, "This session is already up to date."),
+            );
+            return;
+          }
+          set({
+            refreshBusy: false,
+            refreshError: messageOf(
+              e,
+              "The session could not be switched. Please try again.",
+            ),
+          });
+        }
+      },
+      declineRefresh() {
+        const id = get().sessionId;
+        const version = get().refreshOffer;
+        if (id && version) declined.set(id, version);
+        set({ refreshOffer: null, refreshBusy: false, refreshError: null });
+      },
 
       handleEvent(event) {
         const state = get();
@@ -669,7 +743,9 @@ export function createAppStore(
             return;
           }
           case "reindex_ready":
-            return; // The refresh prompt belongs to the session history spec.
+            // Ask in the open session. Other sessions keep their index until the user switches them.
+            offerRefresh(event.version);
+            return;
         }
       },
 
