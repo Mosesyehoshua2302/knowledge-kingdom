@@ -41,6 +41,10 @@ class Specialist:
     def system_prompt(self) -> str:
         return contract.compose(self.own_prompt)
 
+    def extra_card_errors(self, card: dict, where: str) -> list[str]:
+        """Per-card checks a specialist adds to the shared post-checks. None by default."""
+        return []
+
     # Messages
 
     def render_generation(self, brief: dict, chunks: dict[str, str]) -> str:
@@ -95,6 +99,8 @@ class Specialist:
                 difficulty=difficulty,
                 covered_topics=covered,
             )
+            for i, card in enumerate(payload["cards"]):
+                errors += self.extra_card_errors(card, f"cards/{i}")
             if errors:
                 raise _Rejected(errors)
             return payload["cards"]

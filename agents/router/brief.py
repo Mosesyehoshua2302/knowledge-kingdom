@@ -33,9 +33,14 @@ def build_brief(tab: str, session: dict) -> dict:
     brief: dict = {}
     for field in ALLOW_LIST[tab]:
         if field == "company_brief":
-            if not session.get("company_brief"):
+            if session.get("company_brief"):
+                brief[field] = session["company_brief"]
+            elif (session.get("tab_status") or {}).get("company") == "failed":
+                # The company tab failed for good: Behavioral goes ahead on the competencies alone.
+                brief[field] = None
+                brief["company_brief_missing"] = True
+            else:
                 raise BriefNotReady("company brief is not ready")
-            brief[field] = session["company_brief"]
         else:
             brief[field] = gap.get(field, "" if field == "company" else [])
     brief["covered_topics"] = _covered_topics(session.get("topic_coverage"))

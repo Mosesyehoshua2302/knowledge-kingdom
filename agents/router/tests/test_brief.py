@@ -67,6 +67,26 @@ def test_behavioral_waits_for_company_brief():
         build_brief("behavioral", session)
 
 
+def test_behavioral_goes_ahead_when_the_company_tab_failed():
+    session = {**{k: v for k, v in SESSION.items() if k != "company_brief"}, "tab_status": {"company": "failed"}}
+    b = build_brief("behavioral", session)
+    assert b["company_brief"] is None
+    assert b["company_brief_missing"] is True
+    assert b["competencies"] == [{"name": "Ownership", "source": "j2"}]
+
+
+def test_behavioral_still_waits_while_the_company_tab_is_provisioning():
+    session = {**{k: v for k, v in SESSION.items() if k != "company_brief"}, "tab_status": {"company": "provisioning"}}
+    with pytest.raises(BriefNotReady):
+        build_brief("behavioral", session)
+
+
+def test_company_brief_wins_over_a_failed_status():
+    b = build_brief("behavioral", {**SESSION, "tab_status": {"company": "failed"}})
+    assert b["company_brief"] == {"mission": "Ship it"}
+    assert "company_brief_missing" not in b
+
+
 def test_unknown_tab():
     with pytest.raises(ValueError):
         build_brief("grading", SESSION)

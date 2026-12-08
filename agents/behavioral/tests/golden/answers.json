@@ -1,0 +1,101 @@
+{
+  "card": {
+    "card_id": "beh-0001",
+    "card_type": "behavioral",
+    "difficulty": "intermediate",
+    "prompt_content": "Tell me about a time you took ownership of a failing project that was not originally yours.",
+    "evaluation_criteria": [
+      "Describes a specific Situation where ownership mattered",
+      "States the Task they were responsible for",
+      "Explains the Action they personally took",
+      "Gives a measurable Result",
+      "Shows Ownership in how they acted"
+    ],
+    "hint": "Pick one real example and keep to what you did.",
+    "hint_used": false,
+    "context_pointer": "jd:s1:requirements:0",
+    "status": "not_started",
+    "parent_card_id": null
+  },
+  "cases": {
+    "strong": {
+      "transcript": "Our billing sync was failing and nobody owned it. The task fell to me because I had touched it before. I wrote a retry queue and an alert, and failures dropped from forty a week to two.",
+      "expected": "cleared",
+      "model_output": {
+        "card_id": "beh-0001",
+        "criteria_met": [
+          "Describes a specific Situation where ownership mattered",
+          "States the Task they were responsible for",
+          "Explains the Action they personally took",
+          "Gives a measurable Result",
+          "Shows Ownership in how they acted"
+        ],
+        "criteria_missed": [],
+        "outcome": "cleared",
+        "score": 88,
+        "feedback": "Clear structure and a real number. You showed ownership in taking it on. Next time, say why you were the one to act.",
+        "feedback_deferred": false,
+        "follow_up_card": null,
+        "topics_covered": []
+      }
+    },
+    "partial": {
+      "transcript": "There was a failing project and the team fixed it after a while. It went better in the end.",
+      "expected": "follow_up",
+      "model_output": {
+        "card_id": "beh-0001",
+        "criteria_met": [
+          "Describes a specific Situation where ownership mattered"
+        ],
+        "criteria_missed": [
+          "States the Task they were responsible for",
+          "Explains the Action they personally took",
+          "Gives a measurable Result",
+          "Shows Ownership in how they acted"
+        ],
+        "outcome": "follow_up",
+        "score": 40,
+        "feedback": "You set the scene, but the action and result are vague. Say what you personally did and what changed.",
+        "feedback_deferred": false,
+        "follow_up_card": {
+          "card_id": "cx",
+          "card_type": "behavioral",
+          "difficulty": "intermediate",
+          "prompt_content": "You said the team fixed it. What did you personally do, and what number moved afterwards?",
+          "evaluation_criteria": [
+            "Describes their own Action",
+            "Gives a measurable Result",
+            "Shows Ownership in the decision"
+          ],
+          "hint": "Say I, not we.",
+          "hint_used": false,
+          "context_pointer": "jd:s1:requirements:0",
+          "status": "not_started",
+          "parent_card_id": "beh-0001"
+        },
+        "topics_covered": []
+      }
+    },
+    "weak": {
+      "transcript": "I do not really have an example of that.",
+      "expected": "failed",
+      "model_output": {
+        "card_id": "beh-0001",
+        "criteria_met": [],
+        "criteria_missed": [
+          "Describes a specific Situation where ownership mattered",
+          "States the Task they were responsible for",
+          "Explains the Action they personally took",
+          "Gives a measurable Result",
+          "Shows Ownership in how they acted"
+        ],
+        "outcome": "failed",
+        "score": 5,
+        "feedback": "No example came through. Pick one real situation and walk through the situation, task, your action and the result.",
+        "feedback_deferred": false,
+        "follow_up_card": null,
+        "topics_covered": []
+      }
+    }
+  }
+}

@@ -1,0 +1,152 @@
+{
+  "jd": "jd_backend.txt",
+  "brief": {
+    "critical_gaps": [
+      {
+        "skill": "DynamoDB",
+        "importance": "required",
+        "source": "jd:s1:requirements:1"
+      },
+      {
+        "skill": "event-driven design",
+        "importance": "required",
+        "source": "jd:s1:requirements:2"
+      }
+    ],
+    "covered_topics": [],
+    "difficulty": "intermediate",
+    "mode": "learning"
+  },
+  "model_output": {
+    "cards": [
+      {
+        "card_id": "c1",
+        "card_type": "technical",
+        "difficulty": "intermediate",
+        "prompt_content": "Your service must use DynamoDB. How would you design the key schema for a clinic appointment table with lookups by clinic and by patient?",
+        "evaluation_criteria": [
+          "Chooses a partition key and sort key",
+          "Handles the second access pattern with an index",
+          "Explains how hot partitions are avoided"
+        ],
+        "hint": "Start from the queries, not the entities.",
+        "hint_used": false,
+        "context_pointer": "jd:s1:requirements:1",
+        "status": "not_started",
+        "parent_card_id": null
+      },
+      {
+        "card_id": "c2",
+        "card_type": "technical",
+        "difficulty": "intermediate",
+        "prompt_content": "How would you keep a scheduling API available when one availability zone fails? Walk through the pieces you would put in place.",
+        "evaluation_criteria": [
+          "Spreads compute across zones",
+          "Covers the data store failing over",
+          "Names health checks or load balancer behavior"
+        ],
+        "hint": "Think about every layer a request touches.",
+        "hint_used": false,
+        "context_pointer": "jd:s1:responsibilities:1",
+        "status": "not_started",
+        "parent_card_id": null
+      },
+      {
+        "card_id": "c3",
+        "card_type": "technical",
+        "difficulty": "intermediate",
+        "prompt_content": "Explain how you would make a scheduling endpoint safe to retry when a client times out after sending a booking request.",
+        "evaluation_criteria": [
+          "Describes an idempotency key",
+          "Says where the key is stored",
+          "Covers a concurrent duplicate request"
+        ],
+        "hint": "What happens if the same booking arrives twice?",
+        "hint_used": false,
+        "context_pointer": "jd:s1:responsibilities:0",
+        "status": "not_started",
+        "parent_card_id": null
+      },
+      {
+        "card_id": "c4",
+        "card_type": "technical",
+        "difficulty": "intermediate",
+        "prompt_content": "In an event-driven design, how do you handle a consumer that receives the same event twice or out of order?",
+        "evaluation_criteria": [
+          "Explains at-least-once delivery",
+          "Describes deduplication or idempotent handling",
+          "Addresses ordering with versions or sequence numbers"
+        ],
+        "hint": "Delivery guarantees are weaker than they look.",
+        "hint_used": false,
+        "context_pointer": "jd:s1:requirements:2",
+        "status": "not_started",
+        "parent_card_id": null
+      },
+      {
+        "card_id": "c5",
+        "card_type": "technical",
+        "difficulty": "intermediate",
+        "prompt_content": "Compare a queue and an event stream for sending appointment reminders. When would you choose each?",
+        "evaluation_criteria": [
+          "Contrasts consumption and retention models",
+          "Picks one for the reminder case with a reason",
+          "Mentions replay or fan-out"
+        ],
+        "hint": "Ask who needs to read each message and how often.",
+        "hint_used": false,
+        "context_pointer": "jd:s1:requirements:2",
+        "status": "not_started",
+        "parent_card_id": null
+      },
+      {
+        "card_id": "c6",
+        "card_type": "technical",
+        "difficulty": "intermediate",
+        "prompt_content": "You need to scale a Python service that is CPU bound. What do you try first, and how do you measure that it helped?",
+        "evaluation_criteria": [
+          "Profiles before changing anything",
+          "Names a concrete fix such as processes or caching",
+          "Describes a measurable before and after"
+        ],
+        "hint": "Measure first.",
+        "hint_used": false,
+        "context_pointer": "jd:s1:requirements:0",
+        "status": "not_started",
+        "parent_card_id": null
+      },
+      {
+        "card_id": "c7",
+        "card_type": "technical",
+        "difficulty": "intermediate",
+        "prompt_content": "Describe how you would model consistency between a scheduling service and a separate billing service without distributed transactions.",
+        "evaluation_criteria": [
+          "Names an eventual consistency pattern such as saga or outbox",
+          "Explains how failure is compensated",
+          "States the trade-off accepted"
+        ],
+        "hint": "One service cannot lock the other's data.",
+        "hint_used": false,
+        "context_pointer": "jd:s1:requirements:2",
+        "status": "not_started",
+        "parent_card_id": null
+      },
+      {
+        "card_id": "c8",
+        "card_type": "technical",
+        "difficulty": "intermediate",
+        "prompt_content": "How would you design an API change that adds a field and removes another without breaking existing mobile clients?",
+        "evaluation_criteria": [
+          "Keeps old fields during a deprecation period",
+          "Uses versioning or tolerant readers",
+          "Plans how to know when clients have moved"
+        ],
+        "hint": "You do not control when clients update.",
+        "hint_used": false,
+        "context_pointer": "jd:s1:responsibilities:0",
+        "status": "not_started",
+        "parent_card_id": null
+      }
+    ]
+  }
+}
