@@ -19,6 +19,8 @@ from .provisioning import provisioning_function
 from .voice import VoiceApi
 
 S = dynamodb.AttributeType.STRING
+# REST stage name. The web app's CloudFront distribution routes /v1/* here.
+STAGE = "v1"
 
 # (method, path) from tech.md 2.4. Routes without an integration return 501
 # until their spec adds one.
@@ -135,7 +137,7 @@ class ApiStack(cdk.Stack):
             cloud_watch_role=True,
             endpoint_types=[apigw.EndpointType.REGIONAL],
             deploy_options=apigw.StageOptions(
-                stage_name="v1",
+                stage_name=STAGE,
                 logging_level=apigw.MethodLoggingLevel.INFO,
                 access_log_destination=apigw.LogGroupLogDestination(access_logs),
                 access_log_format=apigw.AccessLogFormat.json_with_standard_fields(

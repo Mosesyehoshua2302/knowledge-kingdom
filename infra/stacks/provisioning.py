@@ -233,27 +233,31 @@ class ProvisioningStack(cdk.Stack):
 
         def branch(tab_names: tuple[str, ...]) -> sfn.IChainable:
             """Tabs run one after another in the same branch. A tab the plan skipped (already
-            ready) is passed over. A failure marks this tab and every later tab in the branch
-            failed (a ready tab keeps its status), then the branch ends without failing the Parallel."""
-            chain = None
-            for i, tab in enumerate(tab_names):
-                later = tab_names[i:]
+            ready) is passed over. A failure marks only that tab failed (a ready tab keeps its
+            status) and the branch goes on to the next tab, so Behavioral still runs, without a
+            company brief, when Company fails. The Parallel itself never fails."""
+            sections = []
+            for tab in tab_names:
                 pascal = "".join(p.capitalize() for p in tab.split("_"))
-                failed = mark(f"MarkFailed{pascal}", "failed", later)
-                # If even the failed mark cannot be written the branch still ends quietly.
-                failed.add_catch(sfn.Pass(self, f"GiveUp{pascal}"), errors=["States.ALL"], result_path=sfn.JsonPath.DISCARD)
+                failed = mark(f"MarkFailed{pascal}", "failed", (tab,))
+                # If even the failed mark cannot be written the branch still carries on.
+                give_up = sfn.Pass(self, f"GiveUp{pascal}")
+                failed.add_catch(give_up, errors=["States.ALL"], result_path=sfn.JsonPath.DISCARD)
                 states = step(tab)
                 for task in states:
                     task.add_catch(failed, errors=["States.ALL"], result_path="$.error")
                 part = sfn.Chain.start(states[0]).next(states[1]).next(states[2])
-                section = (
+                choice = (
                     sfn.Choice(self, f"ShouldBuild{pascal}")
                     .when(sfn.Condition.boolean_equals(f"$.plan.{tab}", True), part)
                     .otherwise(sfn.Pass(self, f"Skip{pascal}"))
-                    .afterwards()
                 )
-                chain = section if chain is None else chain.next(section)
-            return chain
+                sections.append((choice, choice.afterwards(), failed, give_up))
+            for (_, chain, failed, give_up), (nxt, _, _, _) in zip(sections, sections[1:]):
+                chain.next(nxt)
+                failed.next(nxt)
+                give_up.next(nxt)
+            return sections[0][1]
 
         profile_failed = mark("MarkAllFailed", "failed", TABS)
         profile_failed.add_catch(

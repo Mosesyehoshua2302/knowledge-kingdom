@@ -1,0 +1,173 @@
+{
+  "jd": "jd_backend.txt",
+  "brief": {
+    "competencies": [
+      {
+        "name": "Ownership",
+        "source": "jd:s1:responsibilities:0"
+      },
+      {
+        "name": "Collaboration",
+        "source": "jd:s1:responsibilities:0"
+      }
+    ],
+    "company_brief": {
+      "mission": "Help clinics schedule patients",
+      "values": [
+        "Patients first",
+        "Ship small"
+      ]
+    },
+    "covered_topics": [],
+    "difficulty": "intermediate",
+    "mode": "learning"
+  },
+  "model_output": {
+    "cards": [
+      {
+        "card_id": "c1",
+        "card_type": "behavioral",
+        "difficulty": "intermediate",
+        "prompt_content": "Tell me about a time you took ownership of a failing project that was not originally yours.",
+        "evaluation_criteria": [
+          "Describes a specific Situation where ownership mattered",
+          "States the Task they were responsible for",
+          "Explains the Action they personally took",
+          "Gives a measurable Result",
+          "Shows Ownership in how they acted"
+        ],
+        "hint": "Pick one real example and keep to what you did.",
+        "hint_used": false,
+        "context_pointer": "jd:s1:requirements:0",
+        "status": "not_started",
+        "parent_card_id": null
+      },
+      {
+        "card_id": "c2",
+        "card_type": "behavioral",
+        "difficulty": "intermediate",
+        "prompt_content": "Describe a time you owned a service end to end through an outage.",
+        "evaluation_criteria": [
+          "Describes a specific Situation where ownership mattered",
+          "States the Task they were responsible for",
+          "Explains the Action they personally took",
+          "Gives a measurable Result",
+          "Shows Ownership in how they acted"
+        ],
+        "hint": "Pick one real example and keep to what you did.",
+        "hint_used": false,
+        "context_pointer": "jd:s1:responsibilities:1",
+        "status": "not_started",
+        "parent_card_id": null
+      },
+      {
+        "card_id": "c3",
+        "card_type": "behavioral",
+        "difficulty": "intermediate",
+        "prompt_content": "Tell me about a decision you made on your own that you later had to defend.",
+        "evaluation_criteria": [
+          "Describes a specific Situation where ownership mattered",
+          "States the Task they were responsible for",
+          "Explains the Action they personally took",
+          "Gives a measurable Result",
+          "Shows Ownership in how they acted"
+        ],
+        "hint": "Pick one real example and keep to what you did.",
+        "hint_used": false,
+        "context_pointer": "jd:s1:responsibilities:0",
+        "status": "not_started",
+        "parent_card_id": null
+      },
+      {
+        "card_id": "c4",
+        "card_type": "behavioral",
+        "difficulty": "intermediate",
+        "prompt_content": "Describe a time you finished something nobody asked you to, and what it changed.",
+        "evaluation_criteria": [
+          "Describes a specific Situation where ownership mattered",
+          "States the Task they were responsible for",
+          "Explains the Action they personally took",
+          "Gives a measurable Result",
+          "Shows Ownership in how they acted"
+        ],
+        "hint": "Pick one real example and keep to what you did.",
+        "hint_used": false,
+        "context_pointer": "jd:s1:requirements:0",
+        "status": "not_started",
+        "parent_card_id": null
+      },
+      {
+        "card_id": "c5",
+        "card_type": "behavioral",
+        "difficulty": "intermediate",
+        "prompt_content": "Tell me about a disagreement with a teammate over a technical design and how it ended.",
+        "evaluation_criteria": [
+          "Describes a specific Situation where collaboration mattered",
+          "States the Task they were responsible for",
+          "Explains the Action they personally took",
+          "Gives a measurable Result",
+          "Shows Collaboration in how they acted"
+        ],
+        "hint": "Pick one real example and keep to what you did.",
+        "hint_used": false,
+        "context_pointer": "jd:s1:requirements:2",
+        "status": "not_started",
+        "parent_card_id": null
+      },
+      {
+        "card_id": "c6",
+        "card_type": "behavioral",
+        "difficulty": "intermediate",
+        "prompt_content": "Describe a time you worked with a team outside engineering to ship a feature.",
+        "evaluation_criteria": [
+          "Describes a specific Situation where collaboration mattered",
+          "States the Task they were responsible for",
+          "Explains the Action they personally took",
+          "Gives a measurable Result",
+          "Shows Collaboration in how they acted"
+        ],
+        "hint": "Pick one real example and keep to what you did.",
+        "hint_used": false,
+        "context_pointer": "jd:s1:responsibilities:0",
+        "status": "not_started",
+        "parent_card_id": null
+      },
+      {
+        "card_id": "c7",
+        "card_type": "behavioral",
+        "difficulty": "intermediate",
+        "prompt_content": "Tell me about a time you helped a struggling teammate succeed.",
+        "evaluation_criteria": [
+          "Describes a specific Situation where collaboration mattered",
+          "States the Task they were responsible for",
+          "Explains the Action they personally took",
+          "Gives a measurable Result",
+          "Shows Collaboration in how they acted"
+        ],
+        "hint": "Pick one real example and keep to what you did.",
+        "hint_used": false,
+        "context_pointer": "jd:s1:requirements:1",
+        "status": "not_started",
+        "parent_card_id": null
+      },
+      {
+        "card_id": "c8",
+        "card_type": "behavioral",
+        "difficulty": "intermediate",
+        "prompt_content": "Describe a time you had to get agreement from people who did not report to you.",
+        "evaluation_criteria": [
+          "Describes a specific Situation where collaboration mattered",
+          "States the Task they were responsible for",
+          "Explains the Action they personally took",
+          "Gives a measurable Result",
+          "Shows Collaboration in how they acted"
+        ],
+        "hint": "Pick one real example and keep to what you did.",
+        "hint_used": false,
+        "context_pointer": "jd:s1:requirements:2",
+        "status": "not_started",
+        "parent_card_id": null
+      }
+    ]
+  }
+}

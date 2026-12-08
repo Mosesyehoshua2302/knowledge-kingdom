@@ -21,3 +21,7 @@ node_modules/
 
 # OS
 .DS_Store
+
+# Design reference screenshots (may contain personal details)
+frontend/docs/*.png
+frontend/docs/*.jpg

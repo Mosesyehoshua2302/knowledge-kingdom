@@ -149,3 +149,13 @@ def test_handler_errors(table):
 def test_behavioral_not_ready_is_reported(table):
     out = agent.handler({"user_id": "user-a", "session_id": "s1", "action": "assign", "tab": "behavioral"})
     assert out["not_ready"] is True
+
+
+def test_behavioral_brief_is_missing_not_blocked_when_company_tab_failed(table):
+    table.update_item(
+        Key={"user_id": "user-a", "session_id": "s1"}, UpdateExpression="SET tab_status = :t",
+        ExpressionAttributeValues={":t": {"company": "failed"}},
+    )
+    out = agent.handler({"user_id": "user-a", "session_id": "s1", "action": "assign", "tab": "behavioral"})
+    assert out["brief"]["company_brief_missing"] is True
+    assert out["brief"]["company_brief"] is None

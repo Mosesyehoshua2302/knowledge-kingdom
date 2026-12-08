@@ -1,0 +1,35 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import { BRAND, COLORS, PAIRS, REQUIRED, contrast } from "./tokens";
+
+const css = readFileSync(resolve(__dirname, "tokens.css"), "utf8");
+const kebab = (name: string) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+
+describe("colour tokens", () => {
+  it("keeps the four brand colours exactly", () => {
+    expect(BRAND).toEqual({ ink: "#210F37", plum: "#4F1C51", clay: "#A55B4B", sand: "#DCA06D" });
+  });
+
+  it.each(Object.entries(COLORS))("tokens.css defines --%s with the same value", (name, value) => {
+    const match = css.match(new RegExp(`--${kebab(name)}:\\s*(#[0-9a-fA-F]{6})\\s*;`));
+    expect(match?.[1]?.toLowerCase()).toBe(value.toLowerCase());
+  });
+
+  it.each(PAIRS)("$fg on $bg ($use: $where) meets WCAG AA", ({ fg, bg, use }) => {
+    expect(contrast(COLORS[fg], COLORS[bg])).toBeGreaterThanOrEqual(REQUIRED[use]);
+  });
+
+  it("matches the measured figures for the brand pairs", () => {
+    expect(contrast(COLORS.cream, COLORS.ink)).toBeCloseTo(15.3, 1);
+    expect(contrast(COLORS.sand, COLORS.ink)).toBeCloseTo(7.8, 1);
+    expect(contrast(COLORS.white, COLORS.clay)).toBeCloseTo(5.0, 1);
+  });
+
+  it("does not list clay as a text colour on ink or plum", () => {
+    for (const p of PAIRS) {
+      if (p.fg === "clay") expect(p.use).toBe("ui");
+    }
+    expect(contrast(COLORS.clay, COLORS.plum)).toBeLessThan(3);
+  });
+});

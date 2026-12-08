@@ -9,9 +9,18 @@ from pathlib import Path
 import pytest
 
 import asl_runner
+from agents.behavioral import agent as behavioral
+from agents.company_researcher import agent as company
+from agents.experience_auditor import agent as experience
+from agents.profiler.local import StubKnowledgeBase, StubModel
 from agents.router import agent as router
+from agents.shared import retrieval
+from agents.shared.validate import validate
 from agents.stubs.specialists import StubFailure, stub_specialist
+from agents.technical import agent as technical
 from asl_runner import Runner, TaskError
+from fixtures.builders import read
+from ingestion.split import split_jd, split_resume
 from provisioning import handlers
 
 SNAPSHOT = Path(__file__).resolve().parents[3] / "infra" / "tests" / "snapshots" / "provisioning.json"
@@ -56,6 +65,76 @@ class Specialists:
         if "error" in result:
             raise handlers.AgentError(result["error"])
         return result
+
+
+AGENTS_DIR = Path(__file__).resolve().parents[3] / "agents"
+REAL = {
+    "technical": technical,
+    "behavioral": behavioral,
+    "experience_auditor": experience,
+    "company_researcher": company,
+}
+
+
+def golden(agent: str) -> dict:
+    return json.loads((AGENTS_DIR / agent / "tests" / "golden" / "cards.json").read_text())
+
+
+# The gap analysis the goldens were written against: user-a's backend JD and basic resume.
+REAL_GAP = {
+    **GAP,
+    "critical_gaps": golden("technical")["brief"]["critical_gaps"],
+    "competencies": golden("behavioral")["brief"]["competencies"],
+    "verification_points": golden("experience_auditor")["brief"]["verification_points"],
+    "company": golden("company_researcher")["brief"]["company"],
+}
+
+
+def answers(agent: str) -> list[str]:
+    """Canned model replies for one run of a real specialist."""
+    data = golden(agent)
+    if agent == "company_researcher":
+        return [json.dumps(data["brief_output"]), json.dumps(data["model_output"])]
+    return [json.dumps(data["model_output"])]
+
+
+class RealSpecialists(Specialists):
+    """The four deployed specialists, each run with a stub model on its golden output.
+    A tab in `fail` gets a model that answers with nonsense, so the real agent returns an error."""
+
+    def __init__(self, fail=()):
+        super().__init__(fail)
+        self.results = {}
+
+    def invoke_agent(self, event):
+        agent, payload = event["agent"], event["payload"]
+        if agent not in REAL:
+            return super().invoke_agent(event)
+        self.called.append((agent, payload.get("tab")))
+        replies = ["not json", "still not json"] if payload["tab"] in self.fail else answers(agent)
+        result = REAL[agent].handler(payload, model=StubModel(*replies))
+        self.results[payload["tab"]] = result
+        if "error" in result:
+            raise handlers.AgentError(result["error"])
+        return result
+
+
+@pytest.fixture
+def deployed(seeded, monkeypatch):
+    """Session row and knowledge base for the real specialists. user-b's chunks share the session id."""
+    chunks = (
+        split_jd("user-a", "s1", 1, read("jd_backend.txt"))
+        + split_resume("user-a", 1, read("resume_basic.txt"))
+        + split_jd("user-b", "s1", 1, read("jd_labeled.txt"))
+    )
+    monkeypatch.setenv("KNOWLEDGE_BASE_ID", "KB")
+    monkeypatch.setattr(retrieval, "_client", lambda: StubKnowledgeBase(chunks))
+    seeded["sessions"].update_item(
+        Key={"user_id": "user-a", "session_id": "s1"},
+        UpdateExpression="SET index_version = :v, gap_analysis = :g",
+        ExpressionAttributeValues={":v": 1, ":g": REAL_GAP},
+    )
+    return seeded
 
 
 def machine(definition, specialists):
@@ -121,10 +200,51 @@ def test_one_specialist_fails_and_the_other_tabs_still_become_ready(definition, 
     assert row(seeded, "user-b")["tab_status"] == {}
 
 
-def test_company_failure_also_fails_behavioral_but_not_the_rest(definition, seeded):
-    machine(definition, Specialists(fail={"company"})).run(START)
+def test_company_failure_leaves_behavioral_to_run_without_the_brief(definition, seeded):
+    specialists = Specialists(fail={"company"})
+    machine(definition, specialists).run(START)
     status = row(seeded)["tab_status"]
-    assert status == {"company": "failed", "behavioral": "failed", "technical": "ready", "experience": "ready"}
+    assert status == {"company": "failed", "behavioral": "ready", "technical": "ready", "experience": "ready"}
+    assert "company_brief" not in row(seeded)
+
+
+# All four real specialists, each on a stub model with its golden output.
+def test_all_four_real_specialists_build_their_tabs(definition, deployed):
+    specialists = RealSpecialists()
+    machine(definition, specialists).run(START)
+    item = row(deployed)
+    assert item["tab_status"] == {tab: "ready" for tab in TABS}
+    prefixes = {"technical": "tech", "behavioral": "beh", "experience": "exp", "company": "co"}
+    for tab, prefix in prefixes.items():
+        cards = [c for c in item["flashcards"] if c["tab"] == tab]
+        assert 8 <= len(cards) <= 12 and cards[0]["card_id"] == f"{prefix}-0001"
+        assert {c["card_type"] for c in cards} == {tab}
+    validate("company_brief", item["company_brief"])
+    assert all(f["status"] == "unknown" for f in item["company_brief"]["recent_news"])
+    assert specialists.results["behavioral"]["metadata"] == {"company_brief": "used"}
+    assert sent_to(deployed, "user-b") == []
+
+
+def test_one_real_specialist_fails_and_the_other_three_tabs_become_ready(definition, deployed):
+    machine(definition, RealSpecialists(fail={"technical"})).run(START)
+    item = row(deployed)
+    assert item["tab_status"] == {"technical": "failed", "behavioral": "ready", "experience": "ready", "company": "ready"}
+    assert "technical" not in {c["tab"] for c in item["flashcards"]}
+    mine = sent_to(deployed, "user-a")
+    # user-a has two sockets: tab_failed arrives once on each.
+    assert sorted(conn for conn, m in deployed["ws"].sent if m["type"] == "tab_failed") == ["user-a-c1", "user-a-c2"]
+    assert [m["tab"] for m in mine if m["type"] == "tab_failed"] == ["technical", "technical"]
+    assert sorted(m["tab"] for m in mine if m["type"] == "tab_ready") == sorted(2 * ["behavioral", "company", "experience"])
+
+
+def test_real_company_failure_leaves_behavioral_ready_with_the_brief_missing(definition, deployed):
+    specialists = RealSpecialists(fail={"company"})
+    machine(definition, specialists).run(START)
+    item = row(deployed)
+    assert item["tab_status"] == {"company": "failed", "behavioral": "ready", "technical": "ready", "experience": "ready"}
+    assert "company_brief" not in item
+    assert specialists.results["behavioral"]["metadata"] == {"company_brief": "missing"}
+    assert [c for c in item["flashcards"] if c["tab"] == "behavioral"]
 
 
 def test_behavioral_failure_leaves_company_ready(definition, seeded):

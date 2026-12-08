@@ -1,0 +1,159 @@
+// What the API sends to the browser. Shapes follow services/voice/views.py (cards, hints,
+// evaluation events), services/ingestion/handlers.py (uploads) and services/provisioning
+// (tab events). Enums come from the generated schema types so they cannot drift.
+import type { EvaluationResult, Flashcard } from "./generated/schemas";
+
+export type Tab = Flashcard["card_type"];
+export type Difficulty = Flashcard["difficulty"];
+export type Outcome = EvaluationResult["outcome"];
+export type Mode = "learning" | "grill";
+/** `failed` is set by the provisioning flow when a specialist cannot build its tab. */
+export type TabStatus =
+  "provisioning" | "ready" | "in_progress" | "complete" | "failed";
+/** In Grill mode a settled card is reported as `answered`, never as cleared or failed. */
+export type CardStatus = Flashcard["status"] | "answered";
+
+export const TABS: readonly Tab[] = [
+  "technical",
+  "behavioral",
+  "experience",
+  "company",
+];
+export const TAB_LABELS: Record<Tab, string> = {
+  technical: "Technical",
+  behavioral: "Behavioral",
+  experience: "Experience",
+  company: "Company",
+};
+
+/** A card as the client may see it. The answer key and context pointer are never sent. */
+export interface CardView {
+  card_id: string;
+  card_type: Tab;
+  tab: Tab;
+  difficulty: Difficulty;
+  prompt_content: string;
+  hint_used: boolean;
+  parent_card_id: string | null;
+  status: CardStatus;
+  hint_available: boolean;
+  /** Only when the request asked for `include_audio=true`. Null when Polly could not make it. */
+  prompt_audio_url?: string | null;
+  /** Learning mode only: the stored result of a settled card. */
+  evaluation?: EvaluationEvent;
+}
+
+export interface CardsResponse {
+  session_id: string;
+  tab: Tab;
+  mode: Mode;
+  tab_status: TabStatus | null;
+  cards: CardView[];
+}
+
+export interface HintResponse {
+  card_id: string;
+  hint: string;
+  hint_used: true;
+}
+
+export interface AnswerRequest {
+  content_type: "audio/webm" | "audio/wav";
+  size_bytes: number;
+  duration_seconds: number;
+  attempt_id?: string;
+}
+
+export interface UploadForm {
+  method: "POST";
+  url: string;
+  fields: Record<string, string>;
+  expires_in: number;
+}
+
+export interface AnswerTicket {
+  attempt_id: string;
+  upload: UploadForm;
+  limits: { max_bytes: number; max_seconds: number };
+}
+
+export interface ResumeResponse {
+  resume_version: number;
+  status: "indexing";
+}
+
+export interface CreateSessionResponse {
+  session_id: string;
+  job_title: string;
+  company: string;
+  status: "indexing";
+}
+
+export interface SessionModeResponse {
+  session_id: string;
+  mode: Mode;
+}
+
+/**
+ * One row of GET /sessions. The route is still a 501 stub, so this shape is the one the
+ * frontend expects (see tech.md 2.1 SessionState). Confirm it when the route is built.
+ */
+export interface SessionSummary {
+  session_id: string;
+  job_title: string;
+  company: string;
+  last_active_at: string;
+  mode?: Mode;
+  /** Shown in the picker when the route sends it. */
+  tab_status?: Partial<Record<Tab, TabStatus>>;
+}
+
+// WebSocket events. Every message is `{type, ...payload}`.
+export interface EvaluatedEvent {
+  type?: "evaluation_ready";
+  session_id: string;
+  card_id: string;
+  attempt_id: string;
+  status: "evaluated";
+  outcome: Outcome;
+  score: number;
+  feedback: string;
+  criteria_met: string[];
+  criteria_missed: string[];
+  follow_up_card: CardView | null;
+  feedback_audio_url?: string;
+}
+
+/** Grill mode, or feedback that was deferred. Nothing about the result. */
+export interface ReceivedEvent {
+  type?: "evaluation_ready";
+  session_id: string;
+  card_id: string;
+  attempt_id: string;
+  status: "received";
+}
+
+export type EvaluationEvent = EvaluatedEvent | ReceivedEvent;
+
+export interface EvaluationFailedEvent {
+  type?: "evaluation_failed";
+  session_id: string;
+  card_id: string;
+  attempt_id: string;
+  reason: string;
+  message: string;
+}
+
+export type ServerEvent =
+  | { type: "tab_ready"; session_id: string; tab: Tab }
+  | { type: "tab_failed"; session_id: string; tab: Tab }
+  | (EvaluationEvent & { type: "evaluation_ready" })
+  | (EvaluationFailedEvent & { type: "evaluation_failed" })
+  | { type: "reindex_ready"; version: number }
+  | { type: "index_failed"; source_type: "resume" | "jd"; session_id?: string };
+
+export function isTab(value: unknown): value is Tab {
+  return (
+    typeof value === "string" && (TABS as readonly string[]).includes(value)
+  );
+}

@@ -96,6 +96,22 @@
             }
           ]
         },
+        "CorsConfiguration": {
+          "CorsRules": [
+            {
+              "AllowedHeaders": [
+                "*"
+              ],
+              "AllowedMethods": [
+                "POST"
+              ],
+              "AllowedOrigins": [
+                "http://localhost:5173"
+              ],
+              "MaxAge": 3000
+            }
+          ]
+        },
         "LifecycleConfiguration": {
           "Rules": [
             {

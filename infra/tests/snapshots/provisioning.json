@@ -59,6 +59,22 @@
                   {
                     "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttExperienceAuditorRuntimeAgentRuntimeArn6EE578C7"
                   },
+                  "\",\"technical\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttTechnicalRuntimeAgentRuntimeArnB4399276"
+                  },
+                  "\",\"behavioral\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttBehavioralRuntimeAgentRuntimeArn52A5C01D"
+                  },
+                  "\",\"company_researcher\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttCompanyResearcherRuntimeAgentRuntimeArn289EDCD4"
+                  },
+                  "\",\"grading\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttGradingRuntimeAgentRuntimeArn5EC731F1"
+                  },
                   "\"}"
                 ]
               ]
@@ -144,6 +160,22 @@
                   {
                     "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttExperienceAuditorRuntimeAgentRuntimeArn6EE578C7"
                   },
+                  "\",\"technical\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttTechnicalRuntimeAgentRuntimeArnB4399276"
+                  },
+                  "\",\"behavioral\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttBehavioralRuntimeAgentRuntimeArn52A5C01D"
+                  },
+                  "\",\"company_researcher\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttCompanyResearcherRuntimeAgentRuntimeArn289EDCD4"
+                  },
+                  "\",\"grading\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttGradingRuntimeAgentRuntimeArn5EC731F1"
+                  },
                   "\"}"
                 ]
               ]
@@ -228,6 +260,22 @@
                   "\",\"experience_auditor\":\"",
                   {
                     "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttExperienceAuditorRuntimeAgentRuntimeArn6EE578C7"
+                  },
+                  "\",\"technical\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttTechnicalRuntimeAgentRuntimeArnB4399276"
+                  },
+                  "\",\"behavioral\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttBehavioralRuntimeAgentRuntimeArn52A5C01D"
+                  },
+                  "\",\"company_researcher\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttCompanyResearcherRuntimeAgentRuntimeArn289EDCD4"
+                  },
+                  "\",\"grading\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttGradingRuntimeAgentRuntimeArn5EC731F1"
                   },
                   "\"}"
                 ]
@@ -528,6 +576,18 @@
                   "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttExperienceAuditorRuntimeAgentRuntimeArn6EE578C7"
                 },
                 {
+                  "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttTechnicalRuntimeAgentRuntimeArnB4399276"
+                },
+                {
+                  "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttBehavioralRuntimeAgentRuntimeArn52A5C01D"
+                },
+                {
+                  "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttCompanyResearcherRuntimeAgentRuntimeArn289EDCD4"
+                },
+                {
+                  "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttGradingRuntimeAgentRuntimeArn5EC731F1"
+                },
+                {
                   "Fn::Join": [
                     "",
                     [
@@ -555,6 +615,50 @@
                     [
                       {
                         "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttExperienceAuditorRuntimeAgentRuntimeArn6EE578C7"
+                      },
+                      "/runtime-endpoint/*"
+                    ]
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttTechnicalRuntimeAgentRuntimeArnB4399276"
+                      },
+                      "/runtime-endpoint/*"
+                    ]
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttBehavioralRuntimeAgentRuntimeArn52A5C01D"
+                      },
+                      "/runtime-endpoint/*"
+                    ]
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttCompanyResearcherRuntimeAgentRuntimeArn289EDCD4"
+                      },
+                      "/runtime-endpoint/*"
+                    ]
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttGradingRuntimeAgentRuntimeArn5EC731F1"
                       },
                       "/runtime-endpoint/*"
                     ]
@@ -685,14 +789,14 @@
                   "Arn"
                 ]
               },
-              "\",\"Parameters\":{\"agent\":\"router\",\"payload\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"action\":\"assign\",\"tab\":\"company\"}}},\"MarkFailedCompany\":{\"End\":true,\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"GiveUpCompany\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":null,\"Resource\":\"",
+              "\",\"Parameters\":{\"agent\":\"router\",\"payload\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"action\":\"assign\",\"tab\":\"company\"}}},\"MarkFailedCompany\":{\"Next\":\"ShouldBuildBehavioral\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"GiveUpCompany\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":null,\"Resource\":\"",
               {
                 "Fn::GetAtt": [
                   "MarkTabFnE8791CED",
                   "Arn"
                 ]
               },
-              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"status\":\"failed\",\"tabs\":[\"company\",\"behavioral\"]}},\"GiveUpCompany\":{\"Type\":\"Pass\",\"End\":true},\"SkipBehavioral\":{\"Type\":\"Pass\",\"End\":true},\"AssignBehavioral\":{\"Next\":\"RunBehavioral\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkFailedBehavioral\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":\"$.assign\",\"Resource\":\"",
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"status\":\"failed\",\"tabs\":[\"company\"]}},\"GiveUpCompany\":{\"Type\":\"Pass\",\"Next\":\"ShouldBuildBehavioral\"},\"SkipBehavioral\":{\"Type\":\"Pass\",\"End\":true},\"AssignBehavioral\":{\"Next\":\"RunBehavioral\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkFailedBehavioral\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":\"$.assign\",\"Resource\":\"",
               {
                 "Fn::GetAtt": [
                   "InvokeAgentFn0CC7959C",
@@ -865,6 +969,22 @@
                   "\",\"experience_auditor\":\"",
                   {
                     "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttExperienceAuditorRuntimeAgentRuntimeArn6EE578C7"
+                  },
+                  "\",\"technical\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttTechnicalRuntimeAgentRuntimeArnB4399276"
+                  },
+                  "\",\"behavioral\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttBehavioralRuntimeAgentRuntimeArn52A5C01D"
+                  },
+                  "\",\"company_researcher\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttCompanyResearcherRuntimeAgentRuntimeArn289EDCD4"
+                  },
+                  "\",\"grading\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttGradingRuntimeAgentRuntimeArn5EC731F1"
                   },
                   "\"}"
                 ]

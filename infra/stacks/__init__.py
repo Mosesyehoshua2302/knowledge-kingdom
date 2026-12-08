@@ -6,6 +6,7 @@ from config import load_config
 from .agents import AgentsStack
 from .api import ApiStack
 from .data import DataStack
+from .hosting import HostingStack
 from .identity import IdentityStack
 from .ingestion import IngestionStack
 from .knowledge import KnowledgeStack
@@ -33,6 +34,7 @@ def build_app(app: cdk.App, env: cdk.Environment | None = None, nag: bool = True
         cfg=cfg,
         key=security.key,
         session_state=data.session_state,
+        grading_history=data.grading_history,
         knowledge_base_id=knowledge.knowledge_base.attr_knowledge_base_id,
         boundary=security.boundary,
         env=env,
@@ -96,6 +98,19 @@ def build_app(app: cdk.App, env: cdk.Environment | None = None, nag: bool = True
         boundary=security.boundary,
         env=env,
     )
+    hosting = HostingStack(
+        app,
+        f"{name}-hosting",
+        cfg=cfg,
+        rest_api=api.rest_api,
+        ws_api=api.ws_api,
+        ws_stage=api.ws_stage,
+        user_pool=identity.user_pool,
+        user_pool_client=identity.client,
+        user_pool_domain=identity.domain,
+        env=env,
+    )
+
     stacks = {
         "security": security,
         "identity": identity,
@@ -107,6 +122,7 @@ def build_app(app: cdk.App, env: cdk.Environment | None = None, nag: bool = True
         "provisioning": provisioning,
         "ingestion": ingestion,
         "voice": voice,
+        "hosting": hosting,
     }
     if nag:
         cdk.Validations.of(app).add_plugins(AwsSolutionsChecks(app, verbose=True))

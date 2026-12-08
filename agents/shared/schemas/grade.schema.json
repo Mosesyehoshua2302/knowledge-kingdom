@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://interview-coach.local/schemas/grade.schema.json",
+  "title": "Grade",
+  "description": "A GradingHistory item without its keys (user_id, graded_at).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "session_id",
+    "mode",
+    "readiness_score",
+    "domain_scores",
+    "rationale",
+    "improvement_plan",
+    "comparison",
+    "deferred_feedback"
+  ],
+  "properties": {
+    "session_id": { "type": "string", "minLength": 1 },
+    "mode": { "enum": ["learning", "grill"] },
+    "readiness_score": { "$ref": "#/$defs/score" },
+    "domain_scores": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["technical", "behavioral", "experience", "company"],
+      "properties": {
+        "technical": { "$ref": "#/$defs/score" },
+        "behavioral": { "$ref": "#/$defs/score" },
+        "experience": { "$ref": "#/$defs/score" },
+        "company": { "$ref": "#/$defs/score" }
+      }
+    },
+    "rationale": { "type": "string", "minLength": 1 },
+    "improvement_plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["weaknesses"],
+      "properties": {
+        "weaknesses": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["domain", "weakness", "practice", "retry_card_ids"],
+            "properties": {
+              "domain": { "enum": ["technical", "behavioral", "experience", "company"] },
+              "weakness": { "type": "string", "minLength": 1 },
+              "practice": { "type": "string", "minLength": 1 },
+              "retry_card_ids": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+            }
+          }
+        }
+      }
+    },
+    "comparison": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["previous_count", "change", "delta", "summary"],
+      "properties": {
+        "previous_count": { "type": "integer", "minimum": 0, "maximum": 5 },
+        "change": { "enum": ["first_grade", "improved", "declined", "unchanged"] },
+        "delta": { "type": ["integer", "null"] },
+        "summary": { "type": "string", "minLength": 1 }
+      }
+    },
+    "deferred_feedback": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["card_id", "domain", "feedback"],
+        "properties": {
+          "card_id": { "type": "string", "minLength": 1 },
+          "domain": { "enum": ["technical", "behavioral", "experience", "company"] },
+          "feedback": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "score": { "type": ["integer", "null"], "minimum": 0, "maximum": 100 }
+  }
+}

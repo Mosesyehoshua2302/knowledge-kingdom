@@ -109,14 +109,19 @@ Chunks are split by resume or JD section. Metadata: `user_id`, `session_id` (JD 
 | POST | /profile/resume | Upload a resume and start indexing |
 | POST | /sessions | Create a session from a JD |
 | GET | /sessions | Session history |
-| GET | /sessions/{id}/tabs/{tab}/cards | Cards for a tab |
-| POST | /sessions/{id}/cards/{card_id}/answer | Submit recorded audio |
+| GET | /sessions/{id}/tabs/{tab}/cards | Cards for a tab. Optional `?include_audio=true` adds `prompt_audio_url` to each card |
+| POST | /sessions/{id}/cards/{card_id}/answer | Start an answer: returns an upload form for the recorded audio (see below) |
 | POST | /sessions/{id}/cards/{card_id}/hint | Request a hint (Learning Mode only) |
 | PATCH | /sessions/{id} | Change the mode |
+| POST | /sessions/{id}/tabs/{tab}/retry | Rebuild a failed tab. Rejected unless the tab is `failed` |
 | POST | /sessions/{id}/index-refresh | Switch the session to the newest index version |
 | POST | /sessions/{id}/grade | Start Synthesis |
 | DELETE | /profile | Delete the user's profile, sessions, grades, files and embeddings |
-| WS | /notifications | Tab ready, evaluation ready, and re-index ready events |
+| WS | /notifications | Tab ready, evaluation ready, evaluation failed, and re-index ready events |
+
+**Answer upload.** `POST .../answer` takes `{content_type: "audio/webm"|"audio/wav", size_bytes, duration_seconds, attempt_id?}` (max 10 MB, 3 minutes) and returns `201 {attempt_id, upload: {method: "POST", url, fields, expires_in}, limits}`. The client posts the file as multipart form data to `upload.url` with every field in `upload.fields`, file last. The upload is the submit. The result arrives as an `evaluation_ready` or `evaluation_failed` event. Reusing an `attempt_id` after the upload has started returns 409.
+
+**Events.** `evaluation_ready` and `evaluation_failed` carry `session_id`, `card_id` and `attempt_id`. In Grill Mode the client only ever receives a neutral `received` status, never feedback. In Learning Mode `evaluation_ready` also carries `feedback_audio_url` and any follow-up card, including its `prompt_audio_url`.
 
 ### 2.5 UI
 

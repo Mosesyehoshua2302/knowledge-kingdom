@@ -1,0 +1,93 @@
+{
+  "card": {
+    "card_id": "tech-0003",
+    "card_type": "technical",
+    "difficulty": "intermediate",
+    "prompt_content": "Explain how you would make a scheduling endpoint safe to retry when a client times out after sending a booking request.",
+    "evaluation_criteria": [
+      "Describes an idempotency key",
+      "Says where the key is stored",
+      "Covers a concurrent duplicate request"
+    ],
+    "hint": "What happens if the same booking arrives twice?",
+    "hint_used": false,
+    "context_pointer": "jd:s1:responsibilities:0",
+    "status": "not_started",
+    "parent_card_id": null
+  },
+  "cases": {
+    "strong": {
+      "transcript": "I would have the client send an idempotency key, store it with the booking in DynamoDB using a conditional write, and return the stored response on a repeat. Two requests at once lose the conditional write, so only one books.",
+      "expected": "cleared",
+      "model_output": {
+        "card_id": "tech-0003",
+        "criteria_met": [
+          "Describes an idempotency key",
+          "Says where the key is stored",
+          "Covers a concurrent duplicate request"
+        ],
+        "criteria_missed": [],
+        "outcome": "cleared",
+        "score": 90,
+        "feedback": "Strong answer. You named the key, where it lives and the concurrent case. Next time, add how long you keep keys.",
+        "feedback_deferred": false,
+        "follow_up_card": null,
+        "topics_covered": []
+      }
+    },
+    "partial": {
+      "transcript": "I think you would use some kind of unique ID on the request so it does not book twice.",
+      "expected": "follow_up",
+      "model_output": {
+        "card_id": "tech-0003",
+        "criteria_met": [
+          "Describes an idempotency key"
+        ],
+        "criteria_missed": [
+          "Says where the key is stored",
+          "Covers a concurrent duplicate request"
+        ],
+        "outcome": "follow_up",
+        "score": 45,
+        "feedback": "You have the right idea with a unique ID. You did not say where it is stored or how two simultaneous requests are handled. Say how you would make the check atomic.",
+        "feedback_deferred": false,
+        "follow_up_card": {
+          "card_id": "cx",
+          "card_type": "technical",
+          "difficulty": "intermediate",
+          "prompt_content": "You mentioned a key. Where do you store it, and what happens when two identical requests arrive at once?",
+          "evaluation_criteria": [
+            "Names the storage for keys",
+            "Explains the concurrent duplicate case",
+            "Describes key expiry"
+          ],
+          "hint": "Think about the race between two retries.",
+          "hint_used": false,
+          "context_pointer": "jd:s1:responsibilities:0",
+          "status": "not_started",
+          "parent_card_id": "tech-0003"
+        },
+        "topics_covered": []
+      }
+    },
+    "weak": {
+      "transcript": "I would just add more servers so requests finish faster and nobody retries.",
+      "expected": "failed",
+      "model_output": {
+        "card_id": "tech-0003",
+        "criteria_met": [],
+        "criteria_missed": [
+          "Describes an idempotency key",
+          "Says where the key is stored",
+          "Covers a concurrent duplicate request"
+        ],
+        "outcome": "failed",
+        "score": 10,
+        "feedback": "This answer did not cover making retries safe. Practise describing an idempotency key, where it is stored and what happens with concurrent duplicates.",
+        "feedback_deferred": false,
+        "follow_up_card": null,
+        "topics_covered": []
+      }
+    }
+  }
+}

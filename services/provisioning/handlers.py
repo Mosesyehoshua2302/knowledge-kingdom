@@ -6,7 +6,7 @@ import time
 
 import jwt
 
-from agents.shared import state
+from agents.shared import state, validate
 
 from . import aws, notify
 from .common import ProvisionError, env, parse_json_body, response, user_id_from_event, valid_user_id
@@ -130,6 +130,10 @@ def write_tab(event, context=None):
     if "company_brief" in result:
         if tab != "company" or not isinstance(result["company_brief"], dict):
             raise ValueError("only the company tab may carry a company_brief object")
+        try:
+            validate.validate("company_brief", result["company_brief"])
+        except validate.SchemaError as exc:
+            raise ValueError(f"company_brief rejected: {exc}") from None
         extra = {"company_brief": result["company_brief"]}
     written = state.write_tab(user_id, session_id, tab, result.get("cards"), extra)
     # A retried step finds the tab already ready, writes nothing and stays quiet.

@@ -11,11 +11,12 @@ CDK app (Python) for every shared AWS resource: KMS, Cognito, DynamoDB, S3, the 
 | `interview-coach-<env>-data`         | `UserProfile`, `SessionState` (+ `user_id-last_active_at-index`), `GradingHistory`                                                                                                                                                                                                               |
 | `interview-coach-<env>-storage`      | Documents bucket for resumes, JDs, audio and Knowledge Base chunk files. EventBridge delivery is on                                                                                                                                                                                              |
 | `interview-coach-<env>-knowledge`    | S3 Vectors bucket and index, Knowledge Base, S3 data source (`chunks/` only, no Bedrock chunking), model ID parameters                                                                                                                                                                           |
-| `interview-coach-<env>-agents`       | One AgentCore Runtime per agent (Profiler, Router), each with its own execution role and tenant role                                                                                                                                                                                             |
+| `interview-coach-<env>-agents`       | One AgentCore Runtime per agent (Profiler, Router, the four specialists and Grading), each with its own execution role and tenant role                                                                                                                                                                    |
 | `interview-coach-<env>-api`          | REST API with Cognito authorizer, WebSocket API for notifications, `Connections` table. `POST /profile/resume`, `POST /sessions` and `PATCH /sessions/{id}` call Lambdas; other routes are 501 stubs. The WebSocket `$connect` route checks the Cognito token (`?token=`) in a Lambda authorizer |
 | `interview-coach-<env>-provisioning` | `ProvisionSession` state machine and its three Lambdas (`invoke_agent`, `mark_tab`, `write_tab`)                                                                                                                                                                                                 |
 | `interview-coach-<env>-voice`        | `EvaluateAnswer` state machine, its step Lambdas and the audio upload rule (spec 06)                                                                                                                                                                                                             |
 | `interview-coach-<env>-ingestion`    | Upload event rule, queue and DLQ, indexer and cleanup Lambdas. The indexer starts `ProvisionSession` once a JD is indexed                                                                                                                                                                        |
+| `interview-coach-<env>-hosting`      | Web app (spec 07): private S3 bucket, CloudFront with Origin Access Control, `/v1/*` passed through to the REST API, security headers, and the outputs the deploy workflow writes into `config.json`                                                                                              |
 
 Stacks get resources through constructor arguments. CDK creates the cross-stack exports itself; none are named by hand.
 
@@ -33,6 +34,7 @@ Everything that changes per environment is CDK context, set in `cdk.json` or wit
 | `google`                                     | `{"client_id", "secret_name"}`                                                                |
 | `oidc_providers`                             | List of `{"name", "issuer_url", "client_id", "secret_name"}`, e.g. Yahoo or an enterprise IdP |
 | `saml_providers`                             | List of `{"name", "metadata_url"}`                                                            |
+| `web_origin`                                 | Where the web app is served, e.g. `https://d111111abcdef8.cloudfront.net`. Empty by default   |
 
 `secret_name` is a Secrets Manager secret holding the provider's client secret. Create the secret before deploying a stack that references it. Secrets never go in `cdk.json`.
 
@@ -87,6 +89,11 @@ AwsSolutions checks run on every synth and fail it on any finding. Acknowledged 
 | L1    | Ingestion and provisioning Lambdas                  | Python 3.12 is the project runtime                                                                                   |
 | IAM5  | Agent runtime, provisioning and state machine roles | Log, X-Ray and connection-id wildcards the services need; reasons in `stacks/agents.py` and `stacks/provisioning.py` |
 | APIG4 | WebSocket `$disconnect` route                       | API Gateway does not allow an authorizer there; the socket already passed `$connect`                                 |
+| S1    | Web app bucket                                      | Holds the built app only; CloudFront is the one reader                                                               |
+| CFR1  | Web distribution                                    | No geo restriction; the app is for users anywhere                                                                    |
+| CFR2  | Web distribution                                    | No WAF in v1, same as the REST stage                                                                                 |
+| CFR3  | Web distribution                                    | No standard access logs in v1; `/v1` calls are in the REST stage's access logs                                       |
+| CFR4  | Web distribution                                    | The default `*.cloudfront.net` certificate cannot be pinned to TLS 1.2; add a custom domain and certificate          |
 
 ## Agents and provisioning (spec 04)
 
@@ -102,9 +109,21 @@ AwsSolutions checks run on every synth and fail it on any finding. Acknowledged 
 2. Add one `AgentSpec` to `AGENTS` in `stacks/agents.py`. The runtime, roles and tests (which are parametrized over `AGENTS`) follow.
 3. Make sure the name matches the `SPECIALISTS` map in `stacks/provisioning.py` (`technical`, `behavioral`, `experience_auditor`, `company_researcher`). The runtime ARN map reaches `invoke_agent` through `AGENT_RUNTIME_ARNS`.
 
-**Stubs are not deployed.** `agents/stubs/` exists for local runs and tests (including the state-machine tests). The Experience Auditor is real since spec 05; Technical, Behavioral and Company Researcher arrive with spec 08.
+**Stubs are not deployed.** `agents/stubs/` exists for local runs and tests (including the state-machine tests). The Experience Auditor is real since spec 05, and Technical, Behavioral and Company Researcher since spec 08.
 
-**What a deploy does today.** The Profiler, the Router and the Experience Auditor are deployed. The Experience Auditor reads its model id from `EXPERIENCE_MODEL_ID` (same `model_id` context value as the Profiler), can call `bedrock:Retrieve` on the Knowledge Base, and has only `dynamodb:GetItem` on its own `SessionState` rows; `WriteTab` stores its cards. When `invoke_agent` finds no runtime for a specialist it raises `AgentNotDeployed`, the branch `Catch` fires and only that tab becomes `failed`, with a `tab_failed` notification. So a provisioned session today has a ready Experience tab and three failed tabs.
+**What a deploy does today.** The Profiler, the Router, all four specialists and the Grading Agent are deployed:
+
+| Agent                | Model id env          | Knowledge Base | `SessionState` (tenant role)       |
+| -------------------- | --------------------- | -------------- | ---------------------------------- |
+| `profiler`           | `PROFILER_MODEL_ID`   | Retrieve       | GetItem, UpdateItem                |
+| `router`             | none                  | none           | GetItem, UpdateItem                |
+| `experience_auditor` | `EXPERIENCE_MODEL_ID` | Retrieve       | GetItem                            |
+| `technical`          | `TECHNICAL_MODEL_ID`  | Retrieve       | GetItem                            |
+| `behavioral`         | `BEHAVIORAL_MODEL_ID` | Retrieve       | GetItem                            |
+| `company_researcher` | `COMPANY_MODEL_ID`    | Retrieve       | GetItem                            |
+| `grading`            | `GRADING_MODEL_ID`    | none           | GetItem (plus Query on `GradingHistory`) |
+
+The Grading Agent has no Retrieve and no write grants. It reads the session row and queries the user's own `GradingHistory` rows (env `GRADING_TABLE`) through its tenant role, and the `WriteGrade` step stores the grade. Every model env holds the same `model_id` context value. The specialists write nothing themselves: `WriteTab` stores their cards and, for Company, the brief after checking it against `company_brief.schema.json`. The Company Researcher has no web search in v1 (null provider), so its news items are always `unknown`. A failed tab marks only itself `failed` (with a `tab_failed` notification) and its branch goes on, so when Company fails, Behavioral still runs on the competencies with `company_brief_missing`. If `invoke_agent` finds no runtime for a specialist it raises `AgentNotDeployed` and that tab fails the same way.
 
 **Starting provisioning from the indexer (`provision_on_index`).** Off in the committed `cdk.json`, so an indexed JD does not start `ProvisionSession` and nobody sees three (or four) failed tabs before the specialists exist. Off means the indexer gets no `PROVISION_STATE_MACHINE_ARN` and no `states:StartExecution` grant. The provisioning stack exports the state machine ARN either way, so flipping the flag never removes an export the ingestion stack still uses. To turn it on:
 
@@ -129,11 +148,38 @@ The `interview-coach-<env>-voice` stack holds `EvaluateAnswer` and its step Lamb
 
 **Upload.** `POST /sessions/{id}/cards/{card_id}/answer` takes `{content_type, size_bytes, duration_seconds, attempt_id?}` and returns a presigned S3 POST form for `{user_id}/audio/{session_id}/{card_id}/{attempt_id}.{webm|wav}`. The form's policy fixes the key, the content type, a 1 byte to 10 MB `content-length-range` and the `retention=audio-30d` tag, so the bucket policy accepts it and the lifecycle rule removes it after 30 days. The client posts the file to that form, and the upload is the submit.
 
-**Flow.** An EventBridge rule on `Object Created` for `*/audio/*/*/*` starts one execution per upload. `ParseUpload` accepts only a key that matches an attempt waiting for upload, and claims it with a conditional write, so a repeated event does nothing. Then `StartTranscription` (en-US, output to `{user_id}/transcripts/...` encrypted with the data key), a 5 second `Wait` and `CheckTranscription` loop (gives up after 120 polls), `FetchTranscript` (stores the text on the attempt and deletes the output file), `LoadCard`, `Evaluate` (the provisioning stack's `invoke_agent` with `action: evaluate`), `ApplyResult` and `NotifyResult`. Transcription problems go to `FailTranscription`, evaluation problems (including `AgentNotDeployed` for the specialists that are not deployed yet) to `FailEvaluation`. Both record the attempt, leave the card `in_progress` and send `evaluation_failed`. Execution data is kept out of the logs because it holds transcripts.
+**Flow.** An EventBridge rule on `Object Created` for `*/audio/*/*/*` starts one execution per upload. `ParseUpload` accepts only a key that matches an attempt waiting for upload, and claims it with a conditional write, so a repeated event does nothing. Then `StartTranscription` (en-US, output to `{user_id}/transcripts/...` encrypted with the data key), a 5 second `Wait` and `CheckTranscription` loop (gives up after 120 polls), `FetchTranscript` (stores the text on the attempt and deletes the output file), `LoadCard`, `Evaluate` (the provisioning stack's `invoke_agent` with `action: evaluate`), `ApplyResult` and `NotifyResult`. Transcription problems go to `FailTranscription`, evaluation problems (including `AgentNotDeployed` when a specialist has no runtime) to `FailEvaluation`. Both record the attempt, leave the card `in_progress` and send `evaluation_failed`. Execution data is kept out of the logs because it holds transcripts.
 
 **Polling, not Transcribe events.** Transcribe does publish `Transcribe Job State Change` events, but the Transcribe guide says EventBridge events are emitted on a best-effort basis, and waiting on one would need a task token store or a second state machine. A short polling loop is simpler, has a hard upper bound and is easy to test with the ASL runner.
 
 **Not tested against AWS.** Presigned POST with the `tagging` field against the `DenyUntaggedAudio` policy; Transcribe reading SSE-KMS audio and writing KMS-encrypted output with the caller's role (including any write-check file it puts in the output location); Polly neural voices in the deploy region; the cross-stack `invoke_agent` reference.
+
+## Web app hosting (spec 07)
+
+The `interview-coach-<env>-hosting` stack serves `frontend/dist` from a private bucket through CloudFront. The bucket blocks all public access and its policy only lets this distribution read (Origin Access Control, not the legacy OAI).
+
+**Same origin for the API.** `/v1/*` on the distribution goes to the REST API's `v1` stage with caching off (`Managed-CachingDisabled`) and `Managed-AllViewerExceptHostHeader`, which forwards `Authorization` and drops `Host` as API Gateway needs (CloudFront Developer Guide, "Use managed origin request policies" and "Configure CloudFront to forward the Authorization header"). The app calls `https://<distribution>/v1/...`, so API Gateway needs no CORS setup and the Lambda responses stay as they are. The WebSocket goes straight to API Gateway (`wss://<id>.execute-api.<region>.amazonaws.com/notifications?token=<id token>`); WebSockets are not subject to CORS.
+
+**Answer uploads need CORS on the documents bucket.** The browser posts recordings to the presigned S3 form from the app's origin, so the documents bucket has one CORS rule: `POST` only, from the origins of `callback_urls` plus `web_origin`. The signed form policy still fixes the key, type, size and tag. Polly audio plays through `<audio src>`, which needs no CORS.
+
+**Hosted UI URLs.** The app client's callback and logout URLs are `callback_urls` / `logout_urls` from context (localhost by default) plus `https://<web_origin>/` when `web_origin` is set. The distribution domain is only known after the first deploy, and reading it from the hosting stack would make identity depend on hosting while hosting already depends on identity. So it is a context value:
+
+1. Deploy once. The workflow prints the `WebUrl` output and a notice.
+2. Set the repository variable `WEB_ORIGIN` to that URL (or put `web_origin` in `cdk.json`).
+3. Deploy again. Cognito now accepts redirects from the app and the bucket accepts its uploads.
+
+**Runtime config.** The build has no environment baked in. After `cdk deploy`, the deploy workflow reads the hosting stack's outputs (`Region`, `ApiBaseUrl`, `WebSocketUrl`, `UserPoolId`, `UserPoolClientId`, `CognitoDomain`) from `cdk-outputs.json`, writes them to `config.json` next to `index.html`, syncs the build to `SiteBucketName` and invalidates `/index.html` and `/config.json` on `DistributionId`. Hashed assets are cached for a year; `index.html` and `config.json` are `no-cache`.
+
+**Headers.** A response headers policy adds HSTS, `X-Content-Type-Options`, `X-Frame-Options: DENY`, a strict referrer policy, `Permissions-Policy: microphone=(self)` and a Content Security Policy limited to this origin, the Cognito hosted UI domain, the WebSocket API and S3 in the deploy region.
+
+**Deploy role permissions.** Publishing runs as `DEPLOY_ROLE_ARN` itself, not through the CDK bootstrap roles. Besides what `cdk deploy` needs, the role needs:
+
+- `s3:ListBucket` on the site bucket, and `s3:PutObject`, `s3:DeleteObject` on its objects (`aws s3 sync --delete`, `aws s3 cp`);
+- `cloudfront:CreateInvalidation` on the distribution.
+
+The bucket and distribution names are generated, so scope these by the `interview-coach-<env>-hosting` stack's resources (for example `arn:aws:s3:::interview-coach-<env>-hosting-site*`) or tighten them after the first deploy. None of this has been run against AWS.
+
+**Not tested against AWS.** The OAC read path, the `/v1/*` pass-through with a real Cognito token, the CSP against the real hosted UI, Polly and S3 hosts, and S3 CORS on the presigned POST.
 
 ## Commands
 

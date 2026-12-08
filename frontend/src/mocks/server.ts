@@ -1,0 +1,445 @@
+// A small in-memory copy of the API in tech.md 2.4, shaped like services/voice/views.py.
+// It never sends the answer key and it applies the Grill rules the way the real response builder does.
+import { http, HttpResponse, ws } from "msw";
+import type {
+  CardView,
+  CardStatus,
+  EvaluationEvent,
+  Mode,
+  ServerEvent,
+  Tab,
+  TabStatus,
+} from "../api/types";
+import { TABS, isTab } from "../api/types";
+import {
+  FIXTURE_CARDS,
+  FIXTURE_SESSIONS,
+  FOLLOW_UP,
+  type FixtureCard,
+  type FixtureSession,
+} from "./fixtures";
+
+export const API = "https://api.mock.local/v1";
+export const SOCKET = "wss://ws.mock.local/notifications";
+export const UPLOAD = "https://uploads.mock.local/audio";
+export const AUDIO = "https://audio.mock.local";
+
+type Outcome = "cleared" | "failed" | "follow_up" | "error";
+
+interface StoredCard extends FixtureCard {
+  tab: Tab;
+  status: "not_started" | "in_progress" | "cleared" | "failed";
+  hint_used: boolean;
+}
+
+interface MockSession extends FixtureSession {
+  cards: StoredCard[];
+  attempts: Record<string, string>;
+}
+
+const OPEN = ["not_started", "in_progress"];
+
+function seedCards(status: Record<Tab, TabStatus | null>): StoredCard[] {
+  return TABS.filter((t) => status[t] === "ready").flatMap((t) =>
+    FIXTURE_CARDS[t].map((c) => ({
+      ...c,
+      tab: t,
+      status: "not_started" as const,
+      hint_used: false,
+    })),
+  );
+}
+
+export function createMockServer(scenario: string = "ready") {
+  const sessions: MockSession[] =
+    scenario === "empty"
+      ? []
+      : FIXTURE_SESSIONS.map((s) => ({
+          ...s,
+          tab_status: { ...s.tab_status },
+          cards: seedCards(s.tab_status),
+          attempts: {},
+        }));
+  let nextOutcome: Outcome = "cleared";
+  let counter = 0;
+  let resumeUploaded = false;
+
+  const link = ws.link(SOCKET);
+  const emit = (event: ServerEvent) => link.broadcast(JSON.stringify(event));
+
+  const find = (id: string | readonly string[] | undefined) =>
+    sessions.find((s) => s.session_id === id);
+
+  function cardView(
+    card: StoredCard,
+    mode: Mode,
+    withAudio: boolean,
+  ): CardView & { prompt_audio_url?: string } {
+    let status: CardStatus = card.status;
+    if (mode !== "learning" && (status === "cleared" || status === "failed"))
+      status = "answered";
+    const view: CardView & { prompt_audio_url?: string } = {
+      card_id: card.card_id,
+      card_type: card.card_type,
+      tab: card.tab,
+      difficulty: card.difficulty,
+      prompt_content: card.prompt_content,
+      hint_used: card.hint_used,
+      parent_card_id: card.parent_card_id,
+      status,
+      hint_available: mode === "learning" && OPEN.includes(card.status),
+    };
+    if (withAudio) view.prompt_audio_url = `${AUDIO}/${card.card_id}.wav`;
+    return view;
+  }
+
+  function evaluate(session: MockSession, card: StoredCard, attemptId: string) {
+    const base = {
+      session_id: session.session_id,
+      card_id: card.card_id,
+      attempt_id: attemptId,
+    };
+    const outcome = nextOutcome;
+    nextOutcome = "cleared";
+    if (outcome === "error") {
+      emit({
+        type: "evaluation_failed",
+        ...base,
+        reason: "evaluation_failed",
+        message: "We could not evaluate that answer. Please try again.",
+      });
+      return;
+    }
+    let followUp: StoredCard | null = null;
+    if (outcome === "follow_up") {
+      followUp = {
+        ...FOLLOW_UP,
+        tab: card.tab,
+        status: "not_started",
+        hint_used: false,
+        card_id: `${card.card_id}-f${++counter}`,
+        parent_card_id: card.card_id,
+      };
+      session.cards.push(followUp);
+      card.status = "in_progress";
+    } else {
+      card.status = outcome;
+    }
+    let event: EvaluationEvent;
+    if (session.mode !== "learning") {
+      event = { ...base, status: "received" };
+    } else {
+      const met =
+        outcome === "cleared"
+          ? card.evaluation_criteria.slice(0, 2)
+          : card.evaluation_criteria.slice(0, 1);
+      event = {
+        ...base,
+        status: "evaluated",
+        outcome,
+        score: outcome === "cleared" ? 85 : 40,
+        feedback:
+          outcome === "cleared"
+            ? "Clear and well structured. You covered the main points."
+            : "You touched on the topic but left out the main ideas.",
+        criteria_met: met,
+        criteria_missed: card.evaluation_criteria.filter(
+          (c) => !met.includes(c),
+        ),
+        follow_up_card: followUp
+          ? cardView(followUp, session.mode, true)
+          : null,
+      };
+    }
+    emit({ type: "evaluation_ready", ...event });
+  }
+
+  const handlers = [
+    link.addEventListener("connection", () => {}),
+
+    http.get(`${API}/sessions`, () =>
+      HttpResponse.json({
+        sessions: sessions.map((s) => ({
+          session_id: s.session_id,
+          job_title: s.job_title,
+          company: s.company,
+          last_active_at: s.last_active_at,
+          mode: s.mode,
+          tab_status: s.tab_status,
+        })),
+      }),
+    ),
+
+    http.post(`${API}/profile/resume`, async ({ request }) => {
+      const body = (await request.json()) as {
+        filename?: string;
+        content_base64?: string;
+      };
+      if (!body.filename || !body.content_base64)
+        return HttpResponse.json(
+          { error: "filename and content_base64 are required" },
+          { status: 400 },
+        );
+      resumeUploaded = true;
+      return HttpResponse.json(
+        { resume_version: 1, status: "indexing" },
+        { status: 202 },
+      );
+    }),
+
+    http.post(`${API}/sessions`, async ({ request }) => {
+      const body = (await request.json()) as {
+        jd_text?: string;
+        filename?: string;
+        job_title?: string;
+        company?: string;
+      };
+      if (!body.jd_text && !body.filename)
+        return HttpResponse.json(
+          { error: "jd_text is empty" },
+          { status: 422 },
+        );
+      const id = `s-new-${++counter}`;
+      const created: MockSession = {
+        session_id: id,
+        job_title: body.job_title || "Backend Engineer",
+        company: body.company || "Example Co",
+        last_active_at: new Date().toISOString(),
+        mode: "learning",
+        tab_status: {
+          technical: null,
+          behavioral: null,
+          experience: null,
+          company: null,
+        },
+        cards: [],
+        attempts: {},
+      };
+      sessions.push(created);
+      return HttpResponse.json(
+        {
+          session_id: id,
+          job_title: created.job_title,
+          company: created.company,
+          status: "indexing",
+        },
+        { status: 202 },
+      );
+    }),
+
+    http.patch(`${API}/sessions/:id`, async ({ params, request }) => {
+      const session = find(params.id);
+      const body = (await request.json()) as { mode?: string };
+      if (!session)
+        return HttpResponse.json(
+          { error: "session not found" },
+          { status: 404 },
+        );
+      if (body.mode !== "learning" && body.mode !== "grill")
+        return HttpResponse.json(
+          { error: "mode must be learning or grill" },
+          { status: 400 },
+        );
+      session.mode = body.mode;
+      return HttpResponse.json({
+        session_id: session.session_id,
+        mode: session.mode,
+      });
+    }),
+
+    http.get(`${API}/sessions/:id/tabs/:tab/cards`, ({ params, request }) => {
+      const session = find(params.id);
+      const tab = params.tab;
+      if (!session)
+        return HttpResponse.json(
+          { error: "session not found" },
+          { status: 404 },
+        );
+      if (!isTab(tab))
+        return HttpResponse.json({ error: "tab not found" }, { status: 404 });
+      const withAudio =
+        new URL(request.url).searchParams.get("include_audio") === "true";
+      return HttpResponse.json({
+        session_id: session.session_id,
+        tab,
+        mode: session.mode,
+        tab_status: session.tab_status[tab],
+        cards: session.cards
+          .filter((c) => c.tab === tab)
+          .map((c) => cardView(c, session.mode, withAudio)),
+      });
+    }),
+
+    http.post(
+      `${API}/sessions/:id/cards/:cardId/answer`,
+      async ({ params, request }) => {
+        const session = find(params.id);
+        const card = session?.cards.find((c) => c.card_id === params.cardId);
+        if (!session || !card)
+          return HttpResponse.json(
+            { error: "card not found" },
+            { status: 404 },
+          );
+        const body = (await request.json()) as {
+          content_type?: string;
+          size_bytes?: number;
+          duration_seconds?: number;
+          attempt_id?: string;
+        };
+        if (
+          body.content_type !== "audio/webm" &&
+          body.content_type !== "audio/wav"
+        )
+          return HttpResponse.json(
+            { error: "content_type must be audio/webm or audio/wav" },
+            { status: 415 },
+          );
+        if (!body.size_bytes || !body.duration_seconds)
+          return HttpResponse.json(
+            {
+              error:
+                "size_bytes and duration_seconds are required and must be positive",
+            },
+            { status: 400 },
+          );
+        if (body.duration_seconds > 180)
+          return HttpResponse.json(
+            { error: "recording is longer than 3 minutes" },
+            { status: 413 },
+          );
+        if (!OPEN.includes(card.status))
+          return HttpResponse.json(
+            { error: "this card is already answered" },
+            { status: 409 },
+          );
+        const attemptId = body.attempt_id ?? `att-${++counter}`;
+        session.attempts[attemptId] = card.card_id;
+        return HttpResponse.json(
+          {
+            attempt_id: attemptId,
+            upload: {
+              method: "POST",
+              url: UPLOAD,
+              fields: {
+                key: `u/audio/${session.session_id}/${card.card_id}/${attemptId}.webm`,
+                "Content-Type": body.content_type,
+                tagging: "<Tagging/>",
+                policy: "p",
+                "x-amz-signature": "s",
+              },
+              expires_in: 300,
+            },
+            limits: { max_bytes: 10 * 1024 * 1024, max_seconds: 180 },
+          },
+          { status: 201 },
+        );
+      },
+    ),
+
+    // The S3 form. The real one answers 204. The evaluation arrives later as a socket event.
+    http.post(UPLOAD, async ({ request }) => {
+      const form = await request.formData();
+      const names = [...form.keys()];
+      if (names[names.length - 1] !== "file")
+        return HttpResponse.json(
+          { error: "the file must be the last field" },
+          { status: 400 },
+        );
+      const key = String(form.get("key"));
+      const [, , sessionId, cardId, rest] = key.split("/");
+      const session = find(sessionId);
+      const card = session?.cards.find((c) => c.card_id === cardId);
+      if (!session || !card) return new HttpResponse(null, { status: 403 });
+      const attemptId = String(rest).replace(/\.webm$|\.wav$/, "");
+      card.status = "in_progress";
+      setTimeout(() => evaluate(session, card, attemptId), 150);
+      return new HttpResponse(null, { status: 204 });
+    }),
+
+    http.post(`${API}/sessions/:id/cards/:cardId/hint`, ({ params }) => {
+      const session = find(params.id);
+      const card = session?.cards.find((c) => c.card_id === params.cardId);
+      if (!session || !card)
+        return HttpResponse.json({ error: "card not found" }, { status: 404 });
+      if (session.mode !== "learning")
+        return HttpResponse.json(
+          { error: "hints are not available in Grill mode" },
+          { status: 409 },
+        );
+      if (!OPEN.includes(card.status))
+        return HttpResponse.json(
+          { error: "this card is already answered" },
+          { status: 409 },
+        );
+      card.hint_used = true;
+      return HttpResponse.json({
+        card_id: card.card_id,
+        hint: card.hint,
+        hint_used: true,
+      });
+    }),
+
+    http.post(`${API}/sessions/:id/grade`, () =>
+      HttpResponse.json({ message: "not implemented" }, { status: 501 }),
+    ),
+
+    http.get(`${AUDIO}/:file`, () => {
+      // Half a second of silence, so an <audio> element can load it.
+      const bytes = new Uint8Array(44 + 8000);
+      const view = new DataView(bytes.buffer);
+      const text = (o: number, s: string) =>
+        [...s].forEach((ch, i) => view.setUint8(o + i, ch.charCodeAt(0)));
+      text(0, "RIFF");
+      view.setUint32(4, 36 + 8000, true);
+      text(8, "WAVEfmt ");
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, 16000, true);
+      view.setUint32(28, 32000, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      text(36, "data");
+      view.setUint32(40, 8000, true);
+      return new HttpResponse(bytes, {
+        headers: { "Content-Type": "audio/wav" },
+      });
+    }),
+  ];
+
+  /** Test hooks, exposed as window.__mock in the browser build. */
+  const controller = {
+    emit,
+    setNextOutcome(outcome: Outcome) {
+      nextOutcome = outcome;
+    },
+    /** Finish building a tab: add its cards, set it ready and send `tab_ready`. */
+    markReady(sessionId: string, tab: Tab) {
+      const session = find(sessionId);
+      if (!session) throw new Error(`no session ${sessionId}`);
+      session.tab_status[tab] = "ready";
+      session.cards = session.cards.filter((c) => c.tab !== tab);
+      session.cards.push(
+        ...FIXTURE_CARDS[tab].map((c) => ({
+          ...c,
+          tab,
+          status: "not_started" as const,
+          hint_used: false,
+        })),
+      );
+      emit({ type: "tab_ready", session_id: sessionId, tab });
+    },
+    markFailed(sessionId: string, tab: Tab) {
+      const session = find(sessionId);
+      if (!session) throw new Error(`no session ${sessionId}`);
+      session.tab_status[tab] = "failed";
+      emit({ type: "tab_failed", session_id: sessionId, tab });
+    },
+    newestSessionId: () => sessions[sessions.length - 1]?.session_id ?? null,
+    resumeUploaded: () => resumeUploaded,
+  };
+
+  return { handlers, controller };
+}
+
+export type MockController = ReturnType<typeof createMockServer>["controller"];

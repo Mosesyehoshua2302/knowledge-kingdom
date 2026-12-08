@@ -21,7 +21,10 @@ ENV = {
     "CONNECTIONS_TABLE": "Connections",
     "WS_ENDPOINT": "https://ws.example.com/notifications",
     "KMS_KEY_ARN": "arn:aws:kms:us-east-1:111111111111:key/test",
-    "AGENT_RUNTIME_ARNS": '{"experience_auditor": "arn:aws:bedrock-agentcore:us-east-1:111111111111:runtime/exp"}',
+    "AGENT_RUNTIME_ARNS": json.dumps({
+        name: f"arn:aws:bedrock-agentcore:us-east-1:111111111111:runtime/{name}"
+        for name in ("experience_auditor", "technical", "behavioral", "company_researcher")
+    }),
 }
 
 

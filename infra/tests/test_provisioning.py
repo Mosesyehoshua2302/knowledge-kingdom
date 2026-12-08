@@ -121,6 +121,17 @@ def test_a_failed_branch_ends_without_failing_the_parallel(definition):
             assert state["Catch"][0]["Next"].startswith("GiveUp")
 
 
+def test_a_failed_tab_marks_only_itself_and_the_branch_goes_on(definition):
+    states = definition["States"]["BuildTabs"]["Branches"][0]["States"]
+    assert states["MarkFailedCompany"]["Parameters"]["tabs"] == ["company"]
+    assert states["MarkFailedCompany"]["Next"] == "ShouldBuildBehavioral"
+    assert states["GiveUpCompany"]["Next"] == "ShouldBuildBehavioral"
+    assert states["MarkFailedBehavioral"]["Parameters"]["tabs"] == ["behavioral"]
+    for name, state in _walk(definition):
+        if name.startswith("MarkFailed"):
+            assert len(state["Parameters"]["tabs"]) == 1, name
+
+
 def test_profile_failure_marks_all_four_tabs_then_fails(definition):
     mark = definition["States"]["MarkAllFailed"]
     assert sorted(mark["Parameters"]["tabs"]) == ["behavioral", "company", "experience", "technical"]
@@ -164,9 +175,8 @@ def test_invoke_env_lists_the_deployed_runtimes(templates):
     functions = templates["provisioning"].find_resources("AWS::Lambda::Function")
     fn = next(f for f in functions.values() if f["Properties"]["Handler"].endswith("invoke_agent"))
     text = json.dumps(fn["Properties"]["Environment"]["Variables"]["AGENT_RUNTIME_ARNS"])
-    assert "profiler" in text and "router" in text and "experience_auditor" in text
-    for missing in ("technical", "behavioral", "company_researcher"):
-        assert f'"{missing}"' not in text
+    for name in ("profiler", "router", "experience_auditor", "technical", "behavioral", "company_researcher"):
+        assert f'\\"{name}\\"' in text
 
 
 def test_provision_role_can_invoke_runtimes_and_manage_connections(templates):

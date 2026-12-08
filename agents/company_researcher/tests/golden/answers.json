@@ -1,0 +1,60 @@
+{
+  "card": {
+    "card_id": "co-0001",
+    "card_type": "company",
+    "difficulty": "intermediate",
+    "prompt_content": "Why do you want to work at Northwind Health?",
+    "evaluation_criteria": [
+      "Names what the company does",
+      "Links it to their own goals",
+      "Gives a specific reason, not a general one"
+    ],
+    "hint": "Think about what the company actually does.",
+    "hint_used": false,
+    "context_pointer": "jd:s1:about:1",
+    "status": "not_started",
+    "parent_card_id": null
+  },
+  "cases": {
+    "strong": {
+      "transcript": "Northwind builds scheduling software for clinics, and I want to work on something that keeps patients from waiting. I have built booking systems before and the reliability side is what I enjoy most.",
+      "expected": "cleared",
+      "model_output": {
+        "card_id": "co-0001",
+        "criteria_met": [
+          "Names what the company does",
+          "Links it to their own goals",
+          "Gives a specific reason, not a general one"
+        ],
+        "criteria_missed": [],
+        "outcome": "cleared",
+        "score": 88,
+        "feedback": "Good answer. You named what the company does and tied it to your own work. Add one detail about their customers next time.",
+        "feedback_deferred": false,
+        "follow_up_card": null,
+        "topics_covered": [
+          "why this company"
+        ]
+      }
+    },
+    "weak": {
+      "transcript": "It seems like a good company and I need a job.",
+      "expected": "failed",
+      "model_output": {
+        "card_id": "co-0001",
+        "criteria_met": [],
+        "criteria_missed": [
+          "Names what the company does",
+          "Links it to their own goals",
+          "Gives a specific reason, not a general one"
+        ],
+        "outcome": "failed",
+        "score": 10,
+        "feedback": "This did not say anything specific about Northwind. Name what they build and why that interests you.",
+        "feedback_deferred": false,
+        "follow_up_card": null,
+        "topics_covered": []
+      }
+    }
+  }
+}

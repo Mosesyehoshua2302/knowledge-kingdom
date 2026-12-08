@@ -4,6 +4,7 @@ import json
 import pytest
 
 from agents.shared import state
+from agents.stubs.specialists import COMPANY_BRIEF
 from agents.shared.validate import SchemaError
 from provisioning import handlers, notify
 
@@ -48,10 +49,25 @@ def test_invalid_cards_are_rejected_before_any_write(cloud):
 
 
 def test_company_tab_stores_the_brief_and_other_tabs_may_not(cloud):
-    handlers.write_tab(ev("company", {"cards": [card("co-1", "company")], "company_brief": {"mission": "x"}}), None)
-    assert state.read_session("user-a", "s1")["company_brief"] == {"mission": "x"}
+    handlers.write_tab(ev("company", {"cards": [card("co-1", "company")], "company_brief": COMPANY_BRIEF}), None)
+    assert state.read_session("user-a", "s1")["company_brief"] == COMPANY_BRIEF
     with pytest.raises(ValueError):
-        handlers.write_tab(ev("technical", {"cards": [card()], "company_brief": {"mission": "x"}}), None)
+        handlers.write_tab(ev("technical", {"cards": [card()], "company_brief": COMPANY_BRIEF}), None)
+
+
+@pytest.mark.parametrize(
+    "brief",
+    [
+        {"mission": "x"},
+        {**COMPANY_BRIEF, "recent_news": []},
+        {**COMPANY_BRIEF, "mission": {"text": "x", "status": "sourced", "source": None, "date": None}},
+    ],
+)
+def test_write_tab_rejects_a_malformed_company_brief(cloud, brief):
+    with pytest.raises(ValueError, match="company_brief"):
+        handlers.write_tab(ev("company", {"cards": [card("co-1", "company")], "company_brief": brief}), None)
+    row = state.read_session("user-a", "s1")
+    assert "company_brief" not in row and "flashcards" not in row
 
 
 def test_write_needs_both_ids(cloud):

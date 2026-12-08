@@ -1,5 +1,27 @@
 {
   "Outputs": {
+    "ExportsOutputFnGetAttBehavioralRuntimeAgentRuntimeArn52A5C01D": {
+      "Export": {
+        "Name": "interview-coach-dev-agents:ExportsOutputFnGetAttBehavioralRuntimeAgentRuntimeArn52A5C01D"
+      },
+      "Value": {
+        "Fn::GetAtt": [
+          "BehavioralRuntime",
+          "AgentRuntimeArn"
+        ]
+      }
+    },
+    "ExportsOutputFnGetAttCompanyResearcherRuntimeAgentRuntimeArn289EDCD4": {
+      "Export": {
+        "Name": "interview-coach-dev-agents:ExportsOutputFnGetAttCompanyResearcherRuntimeAgentRuntimeArn289EDCD4"
+      },
+      "Value": {
+        "Fn::GetAtt": [
+          "CompanyResearcherRuntime",
+          "AgentRuntimeArn"
+        ]
+      }
+    },
     "ExportsOutputFnGetAttExperienceAuditorRuntimeAgentRuntimeArn6EE578C7": {
       "Export": {
         "Name": "interview-coach-dev-agents:ExportsOutputFnGetAttExperienceAuditorRuntimeAgentRuntimeArn6EE578C7"
@@ -7,6 +29,17 @@
       "Value": {
         "Fn::GetAtt": [
           "ExperienceAuditorRuntime",
+          "AgentRuntimeArn"
+        ]
+      }
+    },
+    "ExportsOutputFnGetAttGradingRuntimeAgentRuntimeArn5EC731F1": {
+      "Export": {
+        "Name": "interview-coach-dev-agents:ExportsOutputFnGetAttGradingRuntimeAgentRuntimeArn5EC731F1"
+      },
+      "Value": {
+        "Fn::GetAtt": [
+          "GradingRuntime",
           "AgentRuntimeArn"
         ]
       }
@@ -32,6 +65,17 @@
           "AgentRuntimeArn"
         ]
       }
+    },
+    "ExportsOutputFnGetAttTechnicalRuntimeAgentRuntimeArnB4399276": {
+      "Export": {
+        "Name": "interview-coach-dev-agents:ExportsOutputFnGetAttTechnicalRuntimeAgentRuntimeArnB4399276"
+      },
+      "Value": {
+        "Fn::GetAtt": [
+          "TechnicalRuntime",
+          "AgentRuntimeArn"
+        ]
+      }
     }
   },
   "Parameters": {
@@ -42,6 +86,744 @@
     }
   },
   "Resources": {
+    "BehavioralRuntime": {
+      "DependsOn": [
+        "BehavioralRuntimeRoleDefaultPolicy6A9D477D",
+        "BehavioralRuntimeRole3D352978"
+      ],
+      "Properties": {
+        "AgentRuntimeArtifact": {
+          "CodeConfiguration": {
+            "Code": {
+              "S3": {
+                "Bucket": "cdk-hnb659fds-assets-111111111111-us-east-1",
+                "Prefix": "ASSET.zip"
+              }
+            },
+            "EntryPoint": [
+              "main.py"
+            ],
+            "Runtime": "PYTHON_3_12"
+          }
+        },
+        "AgentRuntimeName": "interview_coach_dev_behavioral",
+        "Description": "Interview Coach behavioral agent (dev)",
+        "EnvironmentVariables": {
+          "BEHAVIORAL_MODEL_ID": "us.anthropic.claude-sonnet-4-5-20250929-v1:0",
+          "KNOWLEDGE_BASE_ID": {
+            "Fn::ImportValue": "interview-coach-dev-knowledge:ExportsOutputFnGetAttKnowledgeBaseKnowledgeBaseIdFC83E473"
+          },
+          "SESSION_TABLE": {
+            "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefSessionState49CFAFDDAE48C4F7"
+          },
+          "TENANT_ROLE_ARN": {
+            "Fn::GetAtt": [
+              "BehavioralTenantRole1136033A",
+              "Arn"
+            ]
+          }
+        },
+        "NetworkConfiguration": {
+          "NetworkMode": "PUBLIC"
+        },
+        "ProtocolConfiguration": "HTTP",
+        "RoleArn": {
+          "Fn::GetAtt": [
+            "BehavioralRuntimeRole3D352978",
+            "Arn"
+          ]
+        }
+      },
+      "Type": "AWS::BedrockAgentCore::Runtime"
+    },
+    "BehavioralRuntimeRole3D352978": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Condition": {
+                "ArnLike": {
+                  "aws:SourceArn": {
+                    "Fn::Join": [
+                      "",
+                      [
+                        "arn:",
+                        {
+                          "Ref": "AWS::Partition"
+                        },
+                        ":bedrock-agentcore:us-east-1:111111111111:*"
+                      ]
+                    ]
+                  }
+                },
+                "StringEquals": {
+                  "aws:SourceAccount": "111111111111"
+                }
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "bedrock-agentcore.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PermissionsBoundary": {
+          "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputRefRoleBoundary507E8DE008147A7C"
+        }
+      },
+      "Type": "AWS::IAM::Role"
+    },
+    "BehavioralRuntimeRoleDefaultPolicy6A9D477D": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:DescribeLogStreams",
+                "logs:CreateLogGroup"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":logs:us-east-1:111111111111:log-group:/aws/bedrock-agentcore/runtimes/*"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": "logs:PutResourcePolicy",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":logs:us-east-1:111111111111:log-group:/aws/bedrock-agentcore/runtimes/interview_coach_dev_behavioral-*"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": "logs:DescribeLogGroups",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":logs:us-east-1:111111111111:log-group:*"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":logs:us-east-1:111111111111:log-group:/aws/bedrock-agentcore/runtimes/*:log-stream:*"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": [
+                "xray:PutTraceSegments",
+                "xray:PutTelemetryRecords",
+                "xray:GetSamplingRules",
+                "xray:GetSamplingTargets"
+              ],
+              "Effect": "Allow",
+              "Resource": "*"
+            },
+            {
+              "Action": "cloudwatch:PutMetricData",
+              "Condition": {
+                "StringEquals": {
+                  "cloudwatch:namespace": "bedrock-agentcore"
+                }
+              },
+              "Effect": "Allow",
+              "Resource": "*"
+            },
+            {
+              "Action": [
+                "bedrock-agentcore:GetWorkloadAccessToken",
+                "bedrock-agentcore:GetWorkloadAccessTokenForJWT",
+                "bedrock-agentcore:GetWorkloadAccessTokenForUserId"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":bedrock-agentcore:us-east-1:111111111111:workload-identity-directory/default"
+                    ]
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":bedrock-agentcore:us-east-1:111111111111:workload-identity-directory/default/workload-identity/interview_coach_dev_behavioral-*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": "bedrock:InvokeModel",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":bedrock:us-east-1:111111111111:inference-profile/us.anthropic.claude-sonnet-4-5-20250929-v1:0"
+                    ]
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":bedrock:*::foundation-model/anthropic.claude-sonnet-4-5-20250929-v1:0"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": [
+                "sts:AssumeRole",
+                "sts:TagSession"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "BehavioralTenantRole1136033A",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Action": "bedrock:Retrieve",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":bedrock:us-east-1:111111111111:knowledge-base/",
+                    {
+                      "Fn::ImportValue": "interview-coach-dev-knowledge:ExportsOutputFnGetAttKnowledgeBaseKnowledgeBaseIdFC83E473"
+                    }
+                  ]
+                ]
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "BehavioralRuntimeRoleDefaultPolicy6A9D477D",
+        "Roles": [
+          {
+            "Ref": "BehavioralRuntimeRole3D352978"
+          }
+        ]
+      },
+      "Type": "AWS::IAM::Policy"
+    },
+    "BehavioralTenantRole1136033A": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "sts:AssumeRole",
+                "sts:TagSession"
+              ],
+              "Condition": {
+                "ForAllValues:StringEquals": {
+                  "aws:TagKeys": [
+                    "user_id"
+                  ]
+                },
+                "StringLike": {
+                  "aws:RequestTag/user_id": "?*"
+                }
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::GetAtt": [
+                    "BehavioralRuntimeRole3D352978",
+                    "Arn"
+                  ]
+                }
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PermissionsBoundary": {
+          "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputRefRoleBoundary507E8DE008147A7C"
+        }
+      },
+      "Type": "AWS::IAM::Role"
+    },
+    "BehavioralTenantRoleDefaultPolicy3D153E4F": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "dynamodb:GetItem",
+              "Condition": {
+                "ForAllValues:StringEquals": {
+                  "dynamodb:LeadingKeys": [
+                    "${aws:PrincipalTag/user_id}"
+                  ]
+                }
+              },
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputFnGetAttSessionState49CFAFDDArnC71739A2"
+              }
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttDataKey17AFBB84ArnCE2A1BC6"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "BehavioralTenantRoleDefaultPolicy3D153E4F",
+        "Roles": [
+          {
+            "Ref": "BehavioralTenantRole1136033A"
+          }
+        ]
+      },
+      "Type": "AWS::IAM::Policy"
+    },
+    "CompanyResearcherRuntime": {
+      "DependsOn": [
+        "CompanyResearcherRuntimeRoleDefaultPolicyCDFE169B",
+        "CompanyResearcherRuntimeRoleC969E61F"
+      ],
+      "Properties": {
+        "AgentRuntimeArtifact": {
+          "CodeConfiguration": {
+            "Code": {
+              "S3": {
+                "Bucket": "cdk-hnb659fds-assets-111111111111-us-east-1",
+                "Prefix": "ASSET.zip"
+              }
+            },
+            "EntryPoint": [
+              "main.py"
+            ],
+            "Runtime": "PYTHON_3_12"
+          }
+        },
+        "AgentRuntimeName": "interview_coach_dev_company_researcher",
+        "Description": "Interview Coach company_researcher agent (dev)",
+        "EnvironmentVariables": {
+          "COMPANY_MODEL_ID": "us.anthropic.claude-sonnet-4-5-20250929-v1:0",
+          "KNOWLEDGE_BASE_ID": {
+            "Fn::ImportValue": "interview-coach-dev-knowledge:ExportsOutputFnGetAttKnowledgeBaseKnowledgeBaseIdFC83E473"
+          },
+          "SESSION_TABLE": {
+            "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefSessionState49CFAFDDAE48C4F7"
+          },
+          "TENANT_ROLE_ARN": {
+            "Fn::GetAtt": [
+              "CompanyResearcherTenantRole0CEC7BDF",
+              "Arn"
+            ]
+          }
+        },
+        "NetworkConfiguration": {
+          "NetworkMode": "PUBLIC"
+        },
+        "ProtocolConfiguration": "HTTP",
+        "RoleArn": {
+          "Fn::GetAtt": [
+            "CompanyResearcherRuntimeRoleC969E61F",
+            "Arn"
+          ]
+        }
+      },
+      "Type": "AWS::BedrockAgentCore::Runtime"
+    },
+    "CompanyResearcherRuntimeRoleC969E61F": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Condition": {
+                "ArnLike": {
+                  "aws:SourceArn": {
+                    "Fn::Join": [
+                      "",
+                      [
+                        "arn:",
+                        {
+                          "Ref": "AWS::Partition"
+                        },
+                        ":bedrock-agentcore:us-east-1:111111111111:*"
+                      ]
+                    ]
+                  }
+                },
+                "StringEquals": {
+                  "aws:SourceAccount": "111111111111"
+                }
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "bedrock-agentcore.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PermissionsBoundary": {
+          "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputRefRoleBoundary507E8DE008147A7C"
+        }
+      },
+      "Type": "AWS::IAM::Role"
+    },
+    "CompanyResearcherRuntimeRoleDefaultPolicyCDFE169B": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:DescribeLogStreams",
+                "logs:CreateLogGroup"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":logs:us-east-1:111111111111:log-group:/aws/bedrock-agentcore/runtimes/*"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": "logs:PutResourcePolicy",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":logs:us-east-1:111111111111:log-group:/aws/bedrock-agentcore/runtimes/interview_coach_dev_company_researcher-*"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": "logs:DescribeLogGroups",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":logs:us-east-1:111111111111:log-group:*"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":logs:us-east-1:111111111111:log-group:/aws/bedrock-agentcore/runtimes/*:log-stream:*"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": [
+                "xray:PutTraceSegments",
+                "xray:PutTelemetryRecords",
+                "xray:GetSamplingRules",
+                "xray:GetSamplingTargets"
+              ],
+              "Effect": "Allow",
+              "Resource": "*"
+            },
+            {
+              "Action": "cloudwatch:PutMetricData",
+              "Condition": {
+                "StringEquals": {
+                  "cloudwatch:namespace": "bedrock-agentcore"
+                }
+              },
+              "Effect": "Allow",
+              "Resource": "*"
+            },
+            {
+              "Action": [
+                "bedrock-agentcore:GetWorkloadAccessToken",
+                "bedrock-agentcore:GetWorkloadAccessTokenForJWT",
+                "bedrock-agentcore:GetWorkloadAccessTokenForUserId"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":bedrock-agentcore:us-east-1:111111111111:workload-identity-directory/default"
+                    ]
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":bedrock-agentcore:us-east-1:111111111111:workload-identity-directory/default/workload-identity/interview_coach_dev_company_researcher-*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": "bedrock:InvokeModel",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":bedrock:us-east-1:111111111111:inference-profile/us.anthropic.claude-sonnet-4-5-20250929-v1:0"
+                    ]
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":bedrock:*::foundation-model/anthropic.claude-sonnet-4-5-20250929-v1:0"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": [
+                "sts:AssumeRole",
+                "sts:TagSession"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "CompanyResearcherTenantRole0CEC7BDF",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Action": "bedrock:Retrieve",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":bedrock:us-east-1:111111111111:knowledge-base/",
+                    {
+                      "Fn::ImportValue": "interview-coach-dev-knowledge:ExportsOutputFnGetAttKnowledgeBaseKnowledgeBaseIdFC83E473"
+                    }
+                  ]
+                ]
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "CompanyResearcherRuntimeRoleDefaultPolicyCDFE169B",
+        "Roles": [
+          {
+            "Ref": "CompanyResearcherRuntimeRoleC969E61F"
+          }
+        ]
+      },
+      "Type": "AWS::IAM::Policy"
+    },
+    "CompanyResearcherTenantRole0CEC7BDF": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "sts:AssumeRole",
+                "sts:TagSession"
+              ],
+              "Condition": {
+                "ForAllValues:StringEquals": {
+                  "aws:TagKeys": [
+                    "user_id"
+                  ]
+                },
+                "StringLike": {
+                  "aws:RequestTag/user_id": "?*"
+                }
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::GetAtt": [
+                    "CompanyResearcherRuntimeRoleC969E61F",
+                    "Arn"
+                  ]
+                }
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PermissionsBoundary": {
+          "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputRefRoleBoundary507E8DE008147A7C"
+        }
+      },
+      "Type": "AWS::IAM::Role"
+    },
+    "CompanyResearcherTenantRoleDefaultPolicy88FC56EE": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "dynamodb:GetItem",
+              "Condition": {
+                "ForAllValues:StringEquals": {
+                  "dynamodb:LeadingKeys": [
+                    "${aws:PrincipalTag/user_id}"
+                  ]
+                }
+              },
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputFnGetAttSessionState49CFAFDDArnC71739A2"
+              }
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttDataKey17AFBB84ArnCE2A1BC6"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "CompanyResearcherTenantRoleDefaultPolicy88FC56EE",
+        "Roles": [
+          {
+            "Ref": "CompanyResearcherTenantRole0CEC7BDF"
+          }
+        ]
+      },
+      "Type": "AWS::IAM::Policy"
+    },
     "ExperienceAuditorRuntime": {
       "DependsOn": [
         "ExperienceAuditorRuntimeRoleDefaultPolicy48232E1F",
@@ -406,6 +1188,370 @@
         "Roles": [
           {
             "Ref": "ExperienceAuditorTenantRoleA87E8EBE"
+          }
+        ]
+      },
+      "Type": "AWS::IAM::Policy"
+    },
+    "GradingRuntime": {
+      "DependsOn": [
+        "GradingRuntimeRoleDefaultPolicyEDB5D906",
+        "GradingRuntimeRole8723BEBA"
+      ],
+      "Properties": {
+        "AgentRuntimeArtifact": {
+          "CodeConfiguration": {
+            "Code": {
+              "S3": {
+                "Bucket": "cdk-hnb659fds-assets-111111111111-us-east-1",
+                "Prefix": "ASSET.zip"
+              }
+            },
+            "EntryPoint": [
+              "main.py"
+            ],
+            "Runtime": "PYTHON_3_12"
+          }
+        },
+        "AgentRuntimeName": "interview_coach_dev_grading",
+        "Description": "Interview Coach grading agent (dev)",
+        "EnvironmentVariables": {
+          "GRADING_MODEL_ID": "us.anthropic.claude-sonnet-4-5-20250929-v1:0",
+          "GRADING_TABLE": {
+            "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefGradingHistoryFBC2C85A71892BA5"
+          },
+          "SESSION_TABLE": {
+            "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefSessionState49CFAFDDAE48C4F7"
+          },
+          "TENANT_ROLE_ARN": {
+            "Fn::GetAtt": [
+              "GradingTenantRole93AA0EBA",
+              "Arn"
+            ]
+          }
+        },
+        "NetworkConfiguration": {
+          "NetworkMode": "PUBLIC"
+        },
+        "ProtocolConfiguration": "HTTP",
+        "RoleArn": {
+          "Fn::GetAtt": [
+            "GradingRuntimeRole8723BEBA",
+            "Arn"
+          ]
+        }
+      },
+      "Type": "AWS::BedrockAgentCore::Runtime"
+    },
+    "GradingRuntimeRole8723BEBA": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Condition": {
+                "ArnLike": {
+                  "aws:SourceArn": {
+                    "Fn::Join": [
+                      "",
+                      [
+                        "arn:",
+                        {
+                          "Ref": "AWS::Partition"
+                        },
+                        ":bedrock-agentcore:us-east-1:111111111111:*"
+                      ]
+                    ]
+                  }
+                },
+                "StringEquals": {
+                  "aws:SourceAccount": "111111111111"
+                }
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "bedrock-agentcore.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PermissionsBoundary": {
+          "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputRefRoleBoundary507E8DE008147A7C"
+        }
+      },
+      "Type": "AWS::IAM::Role"
+    },
+    "GradingRuntimeRoleDefaultPolicyEDB5D906": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:DescribeLogStreams",
+                "logs:CreateLogGroup"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":logs:us-east-1:111111111111:log-group:/aws/bedrock-agentcore/runtimes/*"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": "logs:PutResourcePolicy",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":logs:us-east-1:111111111111:log-group:/aws/bedrock-agentcore/runtimes/interview_coach_dev_grading-*"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": "logs:DescribeLogGroups",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":logs:us-east-1:111111111111:log-group:*"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":logs:us-east-1:111111111111:log-group:/aws/bedrock-agentcore/runtimes/*:log-stream:*"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": [
+                "xray:PutTraceSegments",
+                "xray:PutTelemetryRecords",
+                "xray:GetSamplingRules",
+                "xray:GetSamplingTargets"
+              ],
+              "Effect": "Allow",
+              "Resource": "*"
+            },
+            {
+              "Action": "cloudwatch:PutMetricData",
+              "Condition": {
+                "StringEquals": {
+                  "cloudwatch:namespace": "bedrock-agentcore"
+                }
+              },
+              "Effect": "Allow",
+              "Resource": "*"
+            },
+            {
+              "Action": [
+                "bedrock-agentcore:GetWorkloadAccessToken",
+                "bedrock-agentcore:GetWorkloadAccessTokenForJWT",
+                "bedrock-agentcore:GetWorkloadAccessTokenForUserId"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":bedrock-agentcore:us-east-1:111111111111:workload-identity-directory/default"
+                    ]
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":bedrock-agentcore:us-east-1:111111111111:workload-identity-directory/default/workload-identity/interview_coach_dev_grading-*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": "bedrock:InvokeModel",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":bedrock:us-east-1:111111111111:inference-profile/us.anthropic.claude-sonnet-4-5-20250929-v1:0"
+                    ]
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":bedrock:*::foundation-model/anthropic.claude-sonnet-4-5-20250929-v1:0"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": [
+                "sts:AssumeRole",
+                "sts:TagSession"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "GradingTenantRole93AA0EBA",
+                  "Arn"
+                ]
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "GradingRuntimeRoleDefaultPolicyEDB5D906",
+        "Roles": [
+          {
+            "Ref": "GradingRuntimeRole8723BEBA"
+          }
+        ]
+      },
+      "Type": "AWS::IAM::Policy"
+    },
+    "GradingTenantRole93AA0EBA": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "sts:AssumeRole",
+                "sts:TagSession"
+              ],
+              "Condition": {
+                "ForAllValues:StringEquals": {
+                  "aws:TagKeys": [
+                    "user_id"
+                  ]
+                },
+                "StringLike": {
+                  "aws:RequestTag/user_id": "?*"
+                }
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::GetAtt": [
+                    "GradingRuntimeRole8723BEBA",
+                    "Arn"
+                  ]
+                }
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PermissionsBoundary": {
+          "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputRefRoleBoundary507E8DE008147A7C"
+        }
+      },
+      "Type": "AWS::IAM::Role"
+    },
+    "GradingTenantRoleDefaultPolicyFB18A1F4": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "dynamodb:GetItem",
+              "Condition": {
+                "ForAllValues:StringEquals": {
+                  "dynamodb:LeadingKeys": [
+                    "${aws:PrincipalTag/user_id}"
+                  ]
+                }
+              },
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputFnGetAttSessionState49CFAFDDArnC71739A2"
+              }
+            },
+            {
+              "Action": "dynamodb:Query",
+              "Condition": {
+                "ForAllValues:StringEquals": {
+                  "dynamodb:LeadingKeys": [
+                    "${aws:PrincipalTag/user_id}"
+                  ]
+                }
+              },
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputFnGetAttGradingHistoryFBC2C85AArnE377F78E"
+              }
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttDataKey17AFBB84ArnCE2A1BC6"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "GradingTenantRoleDefaultPolicyFB18A1F4",
+        "Roles": [
+          {
+            "Ref": "GradingTenantRole93AA0EBA"
           }
         ]
       },
@@ -1101,6 +2247,375 @@
         }
       },
       "Type": "AWS::IAM::Role"
+    },
+    "TechnicalRuntime": {
+      "DependsOn": [
+        "TechnicalRuntimeRoleDefaultPolicy98EF6B7B",
+        "TechnicalRuntimeRoleCC294BEA"
+      ],
+      "Properties": {
+        "AgentRuntimeArtifact": {
+          "CodeConfiguration": {
+            "Code": {
+              "S3": {
+                "Bucket": "cdk-hnb659fds-assets-111111111111-us-east-1",
+                "Prefix": "ASSET.zip"
+              }
+            },
+            "EntryPoint": [
+              "main.py"
+            ],
+            "Runtime": "PYTHON_3_12"
+          }
+        },
+        "AgentRuntimeName": "interview_coach_dev_technical",
+        "Description": "Interview Coach technical agent (dev)",
+        "EnvironmentVariables": {
+          "KNOWLEDGE_BASE_ID": {
+            "Fn::ImportValue": "interview-coach-dev-knowledge:ExportsOutputFnGetAttKnowledgeBaseKnowledgeBaseIdFC83E473"
+          },
+          "SESSION_TABLE": {
+            "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefSessionState49CFAFDDAE48C4F7"
+          },
+          "TECHNICAL_MODEL_ID": "us.anthropic.claude-sonnet-4-5-20250929-v1:0",
+          "TENANT_ROLE_ARN": {
+            "Fn::GetAtt": [
+              "TechnicalTenantRole97970D91",
+              "Arn"
+            ]
+          }
+        },
+        "NetworkConfiguration": {
+          "NetworkMode": "PUBLIC"
+        },
+        "ProtocolConfiguration": "HTTP",
+        "RoleArn": {
+          "Fn::GetAtt": [
+            "TechnicalRuntimeRoleCC294BEA",
+            "Arn"
+          ]
+        }
+      },
+      "Type": "AWS::BedrockAgentCore::Runtime"
+    },
+    "TechnicalRuntimeRoleCC294BEA": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Condition": {
+                "ArnLike": {
+                  "aws:SourceArn": {
+                    "Fn::Join": [
+                      "",
+                      [
+                        "arn:",
+                        {
+                          "Ref": "AWS::Partition"
+                        },
+                        ":bedrock-agentcore:us-east-1:111111111111:*"
+                      ]
+                    ]
+                  }
+                },
+                "StringEquals": {
+                  "aws:SourceAccount": "111111111111"
+                }
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "bedrock-agentcore.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PermissionsBoundary": {
+          "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputRefRoleBoundary507E8DE008147A7C"
+        }
+      },
+      "Type": "AWS::IAM::Role"
+    },
+    "TechnicalRuntimeRoleDefaultPolicy98EF6B7B": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:DescribeLogStreams",
+                "logs:CreateLogGroup"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":logs:us-east-1:111111111111:log-group:/aws/bedrock-agentcore/runtimes/*"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": "logs:PutResourcePolicy",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":logs:us-east-1:111111111111:log-group:/aws/bedrock-agentcore/runtimes/interview_coach_dev_technical-*"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": "logs:DescribeLogGroups",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":logs:us-east-1:111111111111:log-group:*"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":logs:us-east-1:111111111111:log-group:/aws/bedrock-agentcore/runtimes/*:log-stream:*"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": [
+                "xray:PutTraceSegments",
+                "xray:PutTelemetryRecords",
+                "xray:GetSamplingRules",
+                "xray:GetSamplingTargets"
+              ],
+              "Effect": "Allow",
+              "Resource": "*"
+            },
+            {
+              "Action": "cloudwatch:PutMetricData",
+              "Condition": {
+                "StringEquals": {
+                  "cloudwatch:namespace": "bedrock-agentcore"
+                }
+              },
+              "Effect": "Allow",
+              "Resource": "*"
+            },
+            {
+              "Action": [
+                "bedrock-agentcore:GetWorkloadAccessToken",
+                "bedrock-agentcore:GetWorkloadAccessTokenForJWT",
+                "bedrock-agentcore:GetWorkloadAccessTokenForUserId"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":bedrock-agentcore:us-east-1:111111111111:workload-identity-directory/default"
+                    ]
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":bedrock-agentcore:us-east-1:111111111111:workload-identity-directory/default/workload-identity/interview_coach_dev_technical-*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": "bedrock:InvokeModel",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":bedrock:us-east-1:111111111111:inference-profile/us.anthropic.claude-sonnet-4-5-20250929-v1:0"
+                    ]
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":bedrock:*::foundation-model/anthropic.claude-sonnet-4-5-20250929-v1:0"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": [
+                "sts:AssumeRole",
+                "sts:TagSession"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "TechnicalTenantRole97970D91",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Action": "bedrock:Retrieve",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":bedrock:us-east-1:111111111111:knowledge-base/",
+                    {
+                      "Fn::ImportValue": "interview-coach-dev-knowledge:ExportsOutputFnGetAttKnowledgeBaseKnowledgeBaseIdFC83E473"
+                    }
+                  ]
+                ]
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "TechnicalRuntimeRoleDefaultPolicy98EF6B7B",
+        "Roles": [
+          {
+            "Ref": "TechnicalRuntimeRoleCC294BEA"
+          }
+        ]
+      },
+      "Type": "AWS::IAM::Policy"
+    },
+    "TechnicalTenantRole97970D91": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "sts:AssumeRole",
+                "sts:TagSession"
+              ],
+              "Condition": {
+                "ForAllValues:StringEquals": {
+                  "aws:TagKeys": [
+                    "user_id"
+                  ]
+                },
+                "StringLike": {
+                  "aws:RequestTag/user_id": "?*"
+                }
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::GetAtt": [
+                    "TechnicalRuntimeRoleCC294BEA",
+                    "Arn"
+                  ]
+                }
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PermissionsBoundary": {
+          "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputRefRoleBoundary507E8DE008147A7C"
+        }
+      },
+      "Type": "AWS::IAM::Role"
+    },
+    "TechnicalTenantRoleDefaultPolicy4BD680BD": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "dynamodb:GetItem",
+              "Condition": {
+                "ForAllValues:StringEquals": {
+                  "dynamodb:LeadingKeys": [
+                    "${aws:PrincipalTag/user_id}"
+                  ]
+                }
+              },
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputFnGetAttSessionState49CFAFDDArnC71739A2"
+              }
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttDataKey17AFBB84ArnCE2A1BC6"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "TechnicalTenantRoleDefaultPolicy4BD680BD",
+        "Roles": [
+          {
+            "Ref": "TechnicalTenantRole97970D91"
+          }
+        ]
+      },
+      "Type": "AWS::IAM::Policy"
     }
   },
   "Rules": {
