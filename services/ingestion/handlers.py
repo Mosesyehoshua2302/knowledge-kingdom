@@ -137,8 +137,11 @@ def index_refresh(event, context):
 def index_document(event, context):
     """SQS consumer. Each record body is an EventBridge 'Object Created' event for the documents bucket."""
     for record in event.get("Records", []):
-        detail = json.loads(record["body"]).get("detail", {})
-        key = detail.get("object", {}).get("key", "")
+        detail = json.loads(record["body"]).get("detail") or {}
+        key = (detail.get("object") or {}).get("key", "")
+        if (detail.get("bucket") or {}).get("name") != env("DOCS_BUCKET"):
+            log.info("indexed object: ignored")
+            continue
         received = int(record.get("attributes", {}).get("ApproximateReceiveCount", "1"))
         result = indexer.process_object(
             key, context.get_remaining_time_in_millis, last_attempt=received >= MAX_RECEIVES

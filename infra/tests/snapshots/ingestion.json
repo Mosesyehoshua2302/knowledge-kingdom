@@ -545,10 +545,9 @@
             "object": {
               "key": [
                 {
-                  "wildcard": "*/resume/v*/*"
-                },
-                {
-                  "wildcard": "*/jd/*/*"
+                  "anything-but": {
+                    "prefix": "chunks/"
+                  }
                 }
               ]
             }

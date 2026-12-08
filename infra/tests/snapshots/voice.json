@@ -138,7 +138,10 @@
             "object": {
               "key": [
                 {
-                  "wildcard": "*/audio/*/*/*"
+                  "suffix": ".webm"
+                },
+                {
+                  "suffix": ".wav"
                 }
               ]
             }

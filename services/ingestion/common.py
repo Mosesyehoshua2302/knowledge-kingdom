@@ -117,9 +117,8 @@ def jd_key(user_id: str, session_id: str, filename: str) -> str:
 def chunk_root(user_id: str, source_type: str, ref) -> str:
     """Folder for one resume version (`ref` = version) or one session's JD (`ref` = session_id).
 
-    `resume-v3` and `jd-{session_id}` are joined with '-' on purpose: the
-    upload event rule matches `*/resume/v*/*` and `*/jd/*/*`, and chunk keys
-    must not match it.
+    Chunk keys sit under `chunks/`, which the upload event rule leaves out, and
+    `parse_upload_key` refuses them too, so the indexer never indexes its own output.
     """
     if source_type == "resume":
         return f"{CHUNK_PREFIX}{user_id}/resume-v{ref}/"
@@ -138,11 +137,22 @@ _JD_KEY = re.compile(r"^(?P<user>[^/]+)/jd/(?P<session>[^/]+)/[^/]+$")
 
 
 def parse_upload_key(key: str) -> dict | None:
-    """Describe an uploaded document key, or return None for any other key."""
+    """Describe an uploaded document key, or return None for any other key.
+
+    Only `{user_id}/resume/v{n}/{file}` and `{user_id}/jd/{session_id}/{file}`
+    count. The event rule is broad on purpose (see infra/stacks/ingestion.py),
+    so this is the real filter: chunks, audio, transcripts and Polly files all
+    come back as None.
+    """
+    key = key if isinstance(key, str) else ""
     m = _RESUME_KEY.match(key)
-    if m:
+    if m and _valid_user(m["user"]):
         return {"kind": "resume", "user_id": m["user"], "version": int(m["version"])}
     m = _JD_KEY.match(key)
-    if m:
+    if m and _valid_user(m["user"]) and _ID.match(m["session"]):
         return {"kind": "jd", "user_id": m["user"], "session_id": m["session"]}
     return None
+
+
+def _valid_user(user_id: str) -> bool:
+    return bool(_USER_ID.match(user_id)) and user_id != CHUNK_PREFIX.rstrip("/")

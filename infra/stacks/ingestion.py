@@ -31,9 +31,11 @@ from .data import SESSION_HISTORY_INDEX
 SERVICE_DIR = Path(__file__).resolve().parents[2] / "services" / "ingestion"
 RUNTIME = lambda_.Runtime.PYTHON_3_12
 CHUNK_PREFIX = "chunks/"
-# Upload keys that start indexing. Chunk keys use `resume-v{n}` and
-# `jd-{session_id}`, so they never match these patterns.
-UPLOAD_PATTERNS = ["*/resume/v*/*", "*/jd/*/*"]
+# The upload rule sends every new object except chunk files to the queue. A
+# wildcard pattern like `*/resume/v*/*` was rejected as too complex on deploy,
+# so the exact layout check lives in `parse_upload_key`. Leaving out `chunks/`
+# here means the indexer's own writes can never come back to it.
+UPLOAD_KEY_FILTER = [{"anything-but": {"prefix": CHUNK_PREFIX}}]
 INDEXER_TIMEOUT = cdk.Duration.minutes(5)
 MAX_RECEIVES = 5  # matches MAX_RECEIVES in services/ingestion/handlers.py
 
@@ -326,7 +328,7 @@ class IngestionStack(cdk.Stack):
         )
         self.indexer.add_event_source(sources.SqsEventSource(self.queue, batch_size=1))
 
-        # S3 "Object Created" for resume and JD uploads only, never audio or chunks.
+        # S3 "Object Created" for anything but chunk files. The indexer ignores keys that are not a resume or JD upload.
         self.rule = events.Rule(
             self,
             "UploadCreated",
@@ -335,7 +337,7 @@ class IngestionStack(cdk.Stack):
                 detail_type=["Object Created"],
                 detail={
                     "bucket": {"name": [bucket.bucket_name]},
-                    "object": {"key": [{"wildcard": p} for p in UPLOAD_PATTERNS]},
+                    "object": {"key": UPLOAD_KEY_FILTER},
                 },
             ),
             targets=[targets.SqsQueue(self.queue)],

@@ -235,6 +235,21 @@ The bucket and distribution names are generated, so scope these by the `intervie
 
 **Not tested against AWS.** The OAC read path, the `/v1/*` pass-through with a real Cognito token, the CSP against the real hosted UI, Polly and S3 hosts, and S3 CORS on the presigned POST.
 
+## S3 event rules
+
+Both upload rules keep their EventBridge patterns simple, because only the real service checks pattern complexity. The first prod deploy failed on the ingestion rule (`*/resume/v*/*` and `*/jd/*/*`) with "Rule is too complex - try using fewer wildcard characters or fewer repeating character sequences after a wildcard character", and the voice rule (`*/audio/*/*/*`) had the same shape.
+
+What the docs say ([Comparison operators, "Wildcards and event pattern complexity"](https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-create-pattern-operators.html#eb-filtering-wildcard-matching-complexity)): wildcards work on event bus rules only, consecutive `*` are not allowed, and a rule that is too complex fails with `InvalidEventPatternException`. The page gives no number for the limit. It says to use fewer wildcards and fewer repeated character sequences after a wildcard. `prefix`, `suffix` and `anything-but` with a `prefix` are listed as supported on event buses.
+
+So the rules are now:
+
+- **Ingestion `UploadCreated`:** bucket name, and `object.key` is `anything-but` `prefix: "chunks/"`. The indexer writes only under `chunks/`, so its own writes never reach the queue. `parse_upload_key` in `services/ingestion/common.py` accepts only `{user_id}/resume/v{n}/{file}` and `{user_id}/jd/{session_id}/{file}` and ignores everything else (audio, Polly files, transcripts, bad keys) without touching S3 or the tables. The handler also ignores events from another bucket. The trade-off is that every recording, Polly file and transcript now costs one short indexer invocation.
+- **Voice `AudioUploaded`:** bucket name, and `object.key` ends in `.webm` or `.wav`, the two upload types. `parse_upload` already checks the exact `{user_id}/audio/{session_id}/{card_id}/{attempt_id}.{ext}` layout and the attempt record, and ends the run with `NothingToDo` for anything else. Polly files are `.mp3` and transcripts `.json`, so they never start a run.
+
+`infra/tests/test_event_patterns.py` checks every rule in every synthesized stack: only plain values and a short list of operators, and at most one `*` in any wildcard. A new operator needs a reason from the docs before it goes in that list.
+
+**Redeploying after the failure.** The ingestion stack failed on first creation, so it sits in `ROLLBACK_COMPLETE`. A stack in that state cannot be updated. CDK deletes it and creates it again on the next deploy, which is expected.
+
 ## Commands
 
 ```sh

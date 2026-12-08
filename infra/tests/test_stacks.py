@@ -231,22 +231,13 @@ def test_data_source_reads_only_chunks(templates):
     assert f'CHUNK_PREFIX = "{CHUNK_PREFIX}"' in SERVICE_COMMON.read_text()
 
 
-def test_upload_rule_skips_audio_and_chunks(templates):
-    from fnmatch import fnmatchcase
-
-    from stacks.ingestion import UPLOAD_PATTERNS
-
+def test_upload_rule_leaves_out_chunk_files(templates):
+    from stacks.ingestion import CHUNK_PREFIX, UPLOAD_KEY_FILTER
     rule = next(iter(resources(templates["ingestion"], "AWS::Events::Rule").values()))["Properties"]
-    assert rule["EventPattern"]["detail"]["object"]["key"] == [{"wildcard": p} for p in UPLOAD_PATTERNS]
-
-    def matches(key):
-        return any(fnmatchcase(key, p) for p in UPLOAD_PATTERNS)
-
-    assert matches("u1/resume/v3/cv.pdf")
-    assert matches("u1/jd/s1/jd.txt")
-    assert not matches("u1/audio/s1/c1/a.webm")
-    assert not matches("chunks/u1/resume-v3/experience/0/bullet/1.txt")
-    assert not matches("chunks/u1/jd-s1/requirements/0.txt.metadata.json")
+    key_filter = rule["EventPattern"]["detail"]["object"]["key"]
+    assert key_filter == UPLOAD_KEY_FILTER == [{"anything-but": {"prefix": CHUNK_PREFIX}}]
+    # The indexer writes only under the chunk prefix, so its own writes never reach the queue.
+    assert rule["EventPattern"]["detail"]["bucket"]["name"]
 
 
 def test_upload_routes_call_lambda(templates):
