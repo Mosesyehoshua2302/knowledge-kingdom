@@ -20,13 +20,11 @@ test("onboarding: upload a resume, paste a JD, then a tab becomes ready", async 
   ).toBeVisible();
   await expectAccessible(page);
 
-  await page
-    .getByLabel("Resume file")
-    .setInputFiles({
-      name: "resume.txt",
-      mimeType: "text/plain",
-      buffer: Buffer.from("Ten years of Go."),
-    });
+  await page.getByLabel("Resume file").setInputFiles({
+    name: "resume.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("Ten years of Go."),
+  });
   await page.getByRole("button", { name: "Upload resume" }).click();
   await expect(
     page.getByText("Resume uploaded. We are indexing it now."),
@@ -60,26 +58,22 @@ test("onboarding: upload a resume, paste a JD, then a tab becomes ready", async 
 
 test("onboarding: a JD can be uploaded as a file", async ({ page }) => {
   await openApp(page, "empty");
-  await page
-    .getByLabel("Resume file")
-    .setInputFiles({
-      name: "resume.txt",
-      mimeType: "text/plain",
-      buffer: Buffer.from("cv"),
-    });
+  await page.getByLabel("Resume file").setInputFiles({
+    name: "resume.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("cv"),
+  });
   await page.getByRole("button", { name: "Upload resume" }).click();
-  await page
-    .getByLabel("Or upload it as a file")
-    .setInputFiles({
-      name: "jd.txt",
-      mimeType: "text/plain",
-      buffer: Buffer.from("Data role"),
-    });
+  await page.getByLabel("Or upload it as a file").setInputFiles({
+    name: "jd.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("Data role"),
+  });
   await page.getByRole("button", { name: "Start session" }).click();
   await expect(page.getByText("Building your Technical tab")).toBeVisible();
 });
 
-test("tab states: ready, provisioning, failed with a disabled retry, and a tab_failed event", async ({
+test("tab states: ready, provisioning, failed with an enabled retry, and a tab_failed event", async ({
   page,
 }) => {
   await openApp(page);
@@ -95,7 +89,7 @@ test("tab states: ready, provisioning, failed with a disabled retry, and a tab_f
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Retry this tab" }),
-  ).toBeDisabled();
+  ).toBeEnabled();
   await expectAccessible(page);
 
   await page.evaluate(() => window.__mock!.markFailed("s-mixed", "company"));
@@ -119,6 +113,51 @@ test("tab states: ready, provisioning, failed with a disabled retry, and a tab_f
   await expect(page.locator("#card-prompt")).toHaveText(
     "Tell me about a time you disagreed with your lead.",
   );
+});
+
+test("retry: a failed tab shows the building state, then its cards when tab_ready arrives", async ({
+  page,
+}) => {
+  await openApp(page);
+  await chooseSession(page, "Platform Engineer");
+  await page.getByRole("tab", { name: /Experience/ }).click();
+  await expect(
+    page.getByText("The Experience tab could not be built"),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Retry this tab" }).click();
+  await expect(page.getByText("Building your Experience tab")).toBeVisible();
+  await expectAccessible(page);
+  await expect(page.locator("#card-prompt")).toBeVisible();
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Your Experience tab is ready." }),
+  ).toBeVisible();
+  // The other tabs were not touched.
+  await page.getByRole("tab", { name: /Behavioral/ }).click();
+  await expect(page.getByText("Building your Behavioral tab")).toBeVisible();
+});
+
+test("retry: a 409 says the tab is not failed any more, an error leaves the button usable", async ({
+  page,
+}) => {
+  await openApp(page);
+  await chooseSession(page, "Platform Engineer");
+  await page.getByRole("tab", { name: /Experience/ }).click();
+  await page.evaluate(() => window.__mock!.setNextRetry("error"));
+  await page.getByRole("button", { name: "Retry this tab" }).click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "internal error" }),
+  ).toBeVisible();
+  await expectAccessible(page);
+  await page.evaluate(() => window.__mock!.setNextRetry("conflict"));
+  await page.getByRole("button", { name: "Retry this tab" }).click();
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "That tab is not failed any more." }),
+  ).toBeVisible();
+  await expect(page.locator("#card-prompt")).toBeVisible();
 });
 
 test("Learning mode: hint, answer, feedback, and no criteria for an uncleared card", async ({
@@ -405,13 +444,11 @@ test("Results: a session with nothing answered reads as words, not a zero", asyn
   page,
 }) => {
   await openApp(page, "empty");
-  await page
-    .getByLabel("Resume file")
-    .setInputFiles({
-      name: "resume.txt",
-      mimeType: "text/plain",
-      buffer: Buffer.from("cv"),
-    });
+  await page.getByLabel("Resume file").setInputFiles({
+    name: "resume.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("cv"),
+  });
   await page.getByRole("button", { name: "Upload resume" }).click();
   await page.getByLabel("Paste the job description").fill("Go engineer.");
   await page.getByRole("button", { name: "Start session" }).click();

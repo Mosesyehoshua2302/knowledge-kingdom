@@ -174,7 +174,7 @@ def test_metadata_fields_stay_filterable(templates):
 # 7. API
 def test_rest_routes_use_cognito(templates):
     methods = resources(templates["api"], "AWS::ApiGateway::Method")
-    assert len(methods) == 10
+    assert len(methods) == 11
     for m in methods.values():
         assert m["Properties"]["AuthorizationType"] == "COGNITO_USER_POOLS"
     templates["api"].has_resource_properties("AWS::ApiGateway::Authorizer", {"Type": "COGNITO_USER_POOLS"})
@@ -252,10 +252,10 @@ def test_upload_rule_skips_audio_and_chunks(templates):
 def test_upload_routes_call_lambda(templates):
     methods = resources(templates["api"], "AWS::ApiGateway::Method").values()
     proxied = [m for m in methods if m["Properties"]["Integration"]["Type"] == "AWS_PROXY"]
-    # resume upload, create session, the mode change, the three voice routes (cards, answer, hint) and grade
-    assert len(proxied) == 7
+    # resume upload, create session, the mode change, the three voice routes (cards, answer, hint), retry and grade
+    assert len(proxied) == 8
     # those handlers plus delete_audio (no route yet) and the WebSocket authorizer, connect and disconnect
-    templates["api"].resource_count_is("AWS::Lambda::Function", 11)
+    templates["api"].resource_count_is("AWS::Lambda::Function", 12)
 
 
 def test_tenant_role_needs_user_id_tag(templates):

@@ -7,6 +7,7 @@ import type {
   HintResponse,
   Mode,
   ResumeResponse,
+  RetryTabResponse,
   SessionModeResponse,
   SessionSummary,
   Tab,
@@ -55,6 +56,8 @@ export interface Api {
   uploadRecording(ticket: AnswerTicket, file: Blob): Promise<void>;
   requestHint(sessionId: string, cardId: string): Promise<HintResponse>;
   setMode(sessionId: string, mode: Mode): Promise<SessionModeResponse>;
+  /** Rebuilds one failed tab. The tab_ready or tab_failed event finishes it. */
+  retryTab(sessionId: string, tab: Tab): Promise<RetryTabResponse>;
   /** Starts grading. The result arrives as a `grading_complete` event. */
   grade(sessionId: string): Promise<GradeStarted>;
 }
@@ -195,6 +198,10 @@ export function createApi(opts: ApiOptions): Api {
     },
     setMode(sessionId, mode) {
       return request("PATCH", `/sessions/${enc(sessionId)}`, { mode });
+    },
+    retryTab(sessionId, tab) {
+      // The route reads no body.
+      return request("POST", `/sessions/${enc(sessionId)}/tabs/${enc(tab)}/retry`);
     },
     grade(sessionId) {
       // The route reads no body.

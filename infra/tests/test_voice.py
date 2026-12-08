@@ -102,10 +102,10 @@ def test_audio_tag_matches_the_service():
 
 
 def test_answer_hint_and_cards_routes_call_lambda_and_no_route_was_added(templates):
-    assert len(ROUTES) == 10  # tech.md 2.4 has ten REST routes
+    assert len(ROUTES) == 11  # the ten from the first build plus the approved tab retry route
     methods = templates["api"].find_resources("AWS::ApiGateway::Method")
     proxied = [m for m in methods.values() if m["Properties"]["Integration"]["Type"] == "AWS_PROXY"]
-    assert len(proxied) == 7  # the grade route joined in spec 08
+    assert len(proxied) == 8  # the grade route joined in spec 08, then tab retry
     assert sum(1 for m in methods.values() if m["Properties"]["HttpMethod"] != "OPTIONS") == len(ROUTES)
 
 

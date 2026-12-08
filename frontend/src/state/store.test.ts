@@ -227,6 +227,51 @@ describe("app store", () => {
     expect(store.getState().mode).toBe("grill");
   });
 
+  it("retryTab moves only the started tabs to provisioning", async () => {
+    const api = fakeApi();
+    api.retryTab.mockResolvedValue({
+      session_id: "s1",
+      tabs: ["company", "behavioral"],
+      status: "provisioning",
+    });
+    const { store } = await opened(api);
+    await store.getState().retryTab("company");
+    const { tabs, retrying, retryError } = store.getState();
+    expect(api.retryTab).toHaveBeenCalledWith("s1", "company");
+    expect(tabs.company.status).toBe("provisioning");
+    expect(tabs.behavioral.status).toBe("provisioning");
+    expect(tabs.technical.status).toBe("ready");
+    expect(retrying.company).toBe(false);
+    expect(retryError.company).toBeNull();
+  });
+
+  it("retryTab on a 409 says so and reloads that tab", async () => {
+    const api = fakeApi();
+    api.retryTab.mockRejectedValue(
+      new ApiError(409, "only a failed tab can be retried"),
+    );
+    const { store } = await opened(api);
+    api.listCards.mockClear();
+    await store.getState().retryTab("technical");
+    expect(api.listCards).toHaveBeenCalledWith("s1", "technical", {
+      includeAudio: true,
+    });
+    expect(store.getState().toasts.at(-1)?.text).toMatch(/not failed any more/);
+    expect(store.getState().retryError.technical).toBeNull();
+    expect(store.getState().retrying.technical).toBe(false);
+  });
+
+  it("retryTab keeps the error and frees the button on other failures", async () => {
+    const api = fakeApi();
+    api.retryTab.mockRejectedValue(new ApiError(500, "internal error"));
+    const { store } = await opened(api);
+    await store.getState().retryTab("technical");
+    expect(store.getState().retryError.technical).toBe("internal error");
+    expect(store.getState().retrying.technical).toBe(false);
+    await store.getState().retryTab("technical");
+    expect(api.retryTab).toHaveBeenCalledTimes(2);
+  });
+
   it("switching sessions drops the old session's results", async () => {
     const { store } = await opened();
     store.setState({

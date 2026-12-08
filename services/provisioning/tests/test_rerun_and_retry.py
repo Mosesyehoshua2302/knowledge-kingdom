@@ -202,3 +202,60 @@ def test_real_specialists_only_see_their_own_brief(definition, deployed, monkeyp
     assert set(seen["experience_auditor"]) == {"verification_points", "covered_topics", "difficulty", "mode"}
     assert set(seen["company_researcher"]) == {"company", "covered_topics", "difficulty", "mode"}
     assert set(seen["behavioral"]) == {"competencies", "company_brief", "covered_topics", "difficulty", "mode"}
+
+
+# POST /sessions/{id}/tabs/{tab}/retry
+def retry_event(user="user-a", sid="s1", tab="technical", **extra):
+    event = {"pathParameters": {"id": sid, "tab": tab}, **extra}
+    if user is not None:
+        event["requestContext"] = {"authorizer": {"claims": {"sub": user}}}
+    return event
+
+
+def test_route_starts_a_run_for_the_failed_tab(sfn, seeded):
+    state.set_tab_status("user-a", "s1", "technical", "failed")
+    out = handlers.retry_tab_route(retry_event(), None)
+    assert out["statusCode"] == 202
+    assert json.loads(out["body"]) == {"session_id": "s1", "tabs": ["technical"], "status": "provisioning"}
+    payload = json.loads(sfn.started[0]["input"])
+    assert payload == {"user_id": "user-a", "session_id": "s1", "index_version": 1, "tabs": ["technical"]}
+
+
+def test_route_retries_behavioral_with_company(sfn, seeded):
+    state.set_tab_status("user-a", "s1", "company", "failed")
+    state.set_tab_status("user-a", "s1", "behavioral", "failed")
+    out = handlers.retry_tab_route(retry_event(tab="company"), None)
+    assert json.loads(out["body"])["tabs"] == ["company", "behavioral"]
+    assert json.loads(sfn.started[0]["input"])["tabs"] == ["company", "behavioral"]
+
+
+@pytest.mark.parametrize(
+    "event, code",
+    [
+        (retry_event(user="user-c"), 404),  # another user's session reads as missing
+        (retry_event(tab="salary"), 404),
+        (retry_event(sid="nope"), 404),
+        (retry_event(user=None), 401),
+    ],
+)
+def test_route_refuses_and_starts_nothing(sfn, seeded, event, code):
+    state.set_tab_status("user-a", "s1", "technical", "failed")
+    assert handlers.retry_tab_route(event, None)["statusCode"] == code
+    assert sfn.started == []
+
+
+@pytest.mark.parametrize("status", ["ready", "provisioning"])
+def test_route_conflicts_when_the_tab_is_not_failed(sfn, seeded, status):
+    state.set_tab_status("user-a", "s1", "technical", status)
+    assert handlers.retry_tab_route(retry_event(), None)["statusCode"] == 409
+    assert sfn.started == []
+
+
+def test_body_and_query_never_change_the_scope(sfn, seeded):
+    state.set_tab_status("user-a", "s1", "technical", "failed")
+    state.set_tab_status("user-a", "s1", "experience", "failed")
+    hostile = {"user_id": "user-b", "session_id": "s2", "tabs": ["experience"]}
+    event = retry_event(body=json.dumps(hostile), queryStringParameters=hostile)
+    assert handlers.retry_tab_route(event, None)["statusCode"] == 202
+    payload = json.loads(sfn.started[0]["input"])
+    assert (payload["user_id"], payload["session_id"], payload["tabs"]) == ("user-a", "s1", ["technical"])

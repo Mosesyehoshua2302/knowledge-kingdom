@@ -1,9 +1,7 @@
 """Re-run provisioning for one failed tab.
 
-This is an internal function, not a route. `tech.md` 2.4 has no retry path, so a
-public route such as POST /sessions/{id}/tabs/{tab}/retry needs the product
-owner's approval before the frontend uses it. Whatever calls this needs
-states:StartExecution on ProvisionSession and PROVISION_STATE_MACHINE_ARN set.
+`handlers.retry_tab_route` serves POST /sessions/{id}/tabs/{tab}/retry with this. It
+needs states:StartExecution on ProvisionSession and PROVISION_STATE_MACHINE_ARN set.
 """
 import json
 import time

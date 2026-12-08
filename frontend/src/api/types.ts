@@ -91,6 +91,13 @@ export interface CreateSessionResponse {
   status: "indexing";
 }
 
+/** 202 from POST /sessions/{id}/tabs/{tab}/retry. */
+export interface RetryTabResponse {
+  session_id: string;
+  tabs: Tab[];
+  status: "provisioning";
+}
+
 export interface SessionModeResponse {
   session_id: string;
   mode: Mode;

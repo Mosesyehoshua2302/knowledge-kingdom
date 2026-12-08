@@ -121,6 +121,10 @@ export interface AppState {
   grading: GradingState;
   /** A card to move keyboard focus to once its tab shows it (Results retry links). */
   focusCard: string | null;
+  /** Tabs whose retry request is in flight. */
+  retrying: Record<Tab, boolean>;
+  /** Why the last retry did not start, per tab. Cleared on the next try. */
+  retryError: Record<Tab, string | null>;
 }
 
 export interface AppActions {
@@ -137,6 +141,8 @@ export interface AppActions {
   submitAnswer(card: CardView, recording: Recording): Promise<void>;
   nextCard(tab: Tab, to?: string | null): void;
   startGrading(): Promise<void>;
+  /** Rebuild a failed tab. The tab_ready or tab_failed event finishes it. */
+  retryTab(tab: Tab): Promise<void>;
   /** Open the tab that holds this card and put the card on screen. */
   retryCard(cardId: string, domain: Tab): void;
   clearFocus(): void;
@@ -179,6 +185,8 @@ function initial(): AppState {
     error: null,
     grading: idleGrading(),
     focusCard: null,
+    retrying: perTab(() => false),
+    retryError: perTab(() => null),
   };
 }
 
@@ -433,6 +441,50 @@ export function createAppStore(api: Api): AppStore {
               message: messageOf(e, "Grading could not be started. Please try again."),
             },
           });
+        }
+      },
+
+      async retryTab(tab) {
+        const id = get().sessionId;
+        if (!id || get().retrying[tab]) return;
+        const flag = (busy: boolean, error: string | null = null) =>
+          set((s) => ({
+            retrying: { ...s.retrying, [tab]: busy },
+            retryError: { ...s.retryError, [tab]: error },
+          }));
+        flag(true);
+        try {
+          const started = await api.retryTab(id, tab);
+          if (!sessionIs(id)) return;
+          flag(false);
+          // Behavioral is rebuilt with Company when it failed too, so show every tab the server started.
+          const rebuilt = started.tabs.length > 0 ? started.tabs : [tab];
+          set((s) => ({
+            tabs: {
+              ...s.tabs,
+              ...Object.fromEntries(
+                rebuilt.map((t) => [
+                  t,
+                  { ...s.tabs[t], status: "provisioning" as const, error: null },
+                ]),
+              ),
+            },
+          }));
+        } catch (e) {
+          if (!sessionIs(id)) return;
+          if (e instanceof ApiError && e.status === 409) {
+            flag(false);
+            get().pushToast(
+              "info",
+              "That tab is not failed any more. Here is its current state.",
+            );
+            await get().refreshTab(tab);
+            return;
+          }
+          flag(
+            false,
+            messageOf(e, "The tab could not be retried. Please try again."),
+          );
         }
       },
 

@@ -91,6 +91,13 @@ export function fakeApi(
         session_id: id,
         mode,
       })),
+    retryTab: vi
+      .fn()
+      .mockImplementation(async (id: string, tab: Tab) => ({
+        session_id: id,
+        tabs: [tab],
+        status: "provisioning",
+      })),
     grade: vi
       .fn()
       .mockImplementation(async (id: string) => ({

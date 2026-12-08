@@ -8,7 +8,7 @@ import jwt
 
 from agents.shared import state, validate
 
-from . import aws, notify
+from . import aws, notify, retry
 from .common import ProvisionError, env, parse_json_body, response, user_id_from_event, valid_user_id
 
 log = logging.getLogger()
@@ -172,6 +172,24 @@ def patch_session(event, context):
         raise ProvisionError(404, "session not found")
     state.set_mode(user_id, session_id, mode)
     return response(200, {"session_id": session_id, "mode": mode})
+
+
+@_guard
+def retry_tab_route(event, context):
+    """POST /sessions/{id}/tabs/{tab}/retry. Rebuilds one failed tab of the caller's own session.
+
+    No body is read. The user comes from the verified token and the session and tab from the path.
+    """
+    user_id = user_id_from_event(event)
+    path = event.get("pathParameters") or {}
+    session_id = path.get("id")
+    tab = path.get("tab")
+    if tab not in state.TABS:
+        raise ProvisionError(404, "unknown tab")
+    if not isinstance(session_id, str) or not session_id.strip():
+        raise ProvisionError(404, "session not found")
+    out = retry.retry_tab(user_id, session_id, tab)
+    return response(202, {"session_id": session_id, "tabs": out["tabs"], "status": "provisioning"})
 
 
 def ws_connect(event, context=None):

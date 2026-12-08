@@ -66,6 +66,8 @@ export function createMockServer(scenario: string = "ready") {
         }));
   let nextOutcome: Outcome = "cleared";
   let nextGrade: "ok" | "fail" = "ok";
+  /** What the next retry request gets: started, "not failed any more" (409) or a server error. */
+  let nextRetry: "ok" | "conflict" | "error" = "ok";
   /** Every grade this mock has given, oldest first, like the user's GradingHistory. */
   const trend: TrendPoint[] = [];
   let counter = 0;
@@ -161,6 +163,19 @@ export function createMockServer(scenario: string = "ready") {
     emit({ type: "evaluation_ready", ...event });
   }
 
+  /** Put a tab's fixture cards in place and mark it ready. */
+  function buildTab(session: MockSession, tab: Tab) {
+    session.tab_status[tab] = "ready";
+    session.cards = session.cards.filter((c) => c.tab !== tab);
+    session.cards.push(
+      ...FIXTURE_CARDS[tab].map((c) => ({
+        ...c,
+        tab,
+        status: "not_started" as const,
+        hint_used: false,
+      })),
+    );
+  }
   function finishGrade(session: MockSession, gradedAt: string) {
     const base = {
       type: "grading_complete" as const,
@@ -460,6 +475,39 @@ export function createMockServer(scenario: string = "ready") {
       );
     }),
 
+    // Like retry_tab_route: 202 straight away, the tab is built later and `tab_ready` says so.
+    http.post(`${API}/sessions/:id/tabs/:tab/retry`, ({ params }) => {
+      const session = find(params.id);
+      const tab = params.tab;
+      if (!session)
+        return HttpResponse.json(
+          { error: "session not found" },
+          { status: 404 },
+        );
+      if (!isTab(tab))
+        return HttpResponse.json({ error: "unknown tab" }, { status: 404 });
+      const mode = nextRetry;
+      nextRetry = "ok";
+      if (mode === "error")
+        return HttpResponse.json({ error: "internal error" }, { status: 500 });
+      if (mode === "conflict" || session.tab_status[tab] !== "failed") {
+        // Somebody else already rebuilt it.
+        if (session.tab_status[tab] === "failed") buildTab(session, tab);
+        return HttpResponse.json(
+          { error: "only a failed tab can be retried" },
+          { status: 409 },
+        );
+      }
+      session.tab_status[tab] = "provisioning";
+      setTimeout(() => {
+        buildTab(session, tab);
+        emit({ type: "tab_ready", session_id: session.session_id, tab });
+      }, 600);
+      return HttpResponse.json(
+        { session_id: session.session_id, tabs: [tab], status: "provisioning" },
+        { status: 202 },
+      );
+    }),
     http.get(`${AUDIO}/:file`, () => {
       // Half a second of silence, so an <audio> element can load it.
       const bytes = new Uint8Array(44 + 8000);
@@ -494,20 +542,15 @@ export function createMockServer(scenario: string = "ready") {
     failNextGrade() {
       nextGrade = "fail";
     },
+    /** The next retry request answers 409 ("conflict") or 500 ("error"). */
+    setNextRetry(result: "ok" | "conflict" | "error") {
+      nextRetry = result;
+    },
     /** Finish building a tab: add its cards, set it ready and send `tab_ready`. */
     markReady(sessionId: string, tab: Tab) {
       const session = find(sessionId);
       if (!session) throw new Error(`no session ${sessionId}`);
-      session.tab_status[tab] = "ready";
-      session.cards = session.cards.filter((c) => c.tab !== tab);
-      session.cards.push(
-        ...FIXTURE_CARDS[tab].map((c) => ({
-          ...c,
-          tab,
-          status: "not_started" as const,
-          hint_used: false,
-        })),
-      );
+      buildTab(session, tab);
       emit({ type: "tab_ready", session_id: sessionId, tab });
     },
     markFailed(sessionId: string, tab: Tab) {
