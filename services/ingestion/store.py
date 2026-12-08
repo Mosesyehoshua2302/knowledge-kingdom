@@ -23,7 +23,7 @@ def _sessions():
 
 def _check(user_id: str, *more: str) -> None:
     for value in (user_id, *more):
-        if not value or not isinstance(value, str):
+        if not isinstance(value, str) or not value.strip():
             raise ValueError("user_id (and session_id where it applies) are required")
 
 

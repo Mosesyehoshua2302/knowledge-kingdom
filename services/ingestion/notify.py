@@ -12,7 +12,7 @@ log = logging.getLogger(__name__)
 
 def push(user_id: str, event_type: str, payload: dict | None = None) -> int:
     """Send `{type, ...payload}` to every open socket of the user. Returns how many were reached."""
-    if not user_id:
+    if not isinstance(user_id, str) or not user_id.strip():
         raise ValueError("user_id is required")
     table = aws.dynamodb().Table(env("CONNECTIONS_TABLE"))
     endpoint = env("WS_ENDPOINT")

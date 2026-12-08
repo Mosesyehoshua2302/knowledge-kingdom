@@ -7,8 +7,8 @@
 - [x] 5. Deletion workflow and `DELETE /profile`. _Req 7_
   - [x] 5.1 Completeness test: nothing remains under the user's prefixes or keys
 - [x] 6. Bedrock Guardrail definition in CDK and base-class integration. _Req 8, 9_
-- [ ] 7. API isolation test matrix. _Req 10, 11_
-- [ ] 8. State and retrieval isolation tests with two users. _Req 10, 11_
-- [ ] 9. `lint_user_scope.py` and CI hook. _Req 12_
-- [ ] 10. WebSocket cross-user event test. _Req 11_
+- [x] 7. API isolation test matrix. _Req 10, 11_
+- [x] 8. State and retrieval isolation tests with two users. _Req 10, 11_
+- [x] 9. `lint_user_scope.py` and CI hook. _Req 12_
+- [x] 10. WebSocket cross-user event test. _Req 11_
 - [ ] 11. Final pass: run full test suite, `cdk synth` and `cdk diff` only.
