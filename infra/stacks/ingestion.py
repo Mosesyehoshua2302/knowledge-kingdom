@@ -26,6 +26,7 @@ from constructs import Construct
 import iam_helpers
 from config import Config
 from nag import acknowledge
+from .data import SESSION_HISTORY_INDEX
 
 SERVICE_DIR = Path(__file__).resolve().parents[2] / "services" / "ingestion"
 RUNTIME = lambda_.Runtime.PYTHON_3_12
@@ -142,6 +143,26 @@ class IngestionApi(Construct):
         self.create_session = _function(stack, "CreateSessionFn", "create_session", self.handler_role, env, timeout)
         acknowledge(
             self.handler_role,
+            "AwsSolutions-IAM5",
+            "Only log writes, which end in ':*' because Lambda names the log streams.",
+        )
+        # GET /sessions: reads the history index for the caller's own user_id and nothing else.
+        self.list_role = iam_helpers.new_role(stack, "ListSessionsRole", principal, boundary)
+        list_tenant = iam_helpers.new_tenant_role(stack, "ListSessionsTenantRole", self.list_role, boundary)
+        iam_helpers.grant_tenant_table(
+            list_tenant, session_state, ["dynamodb:Query"], index_names=[SESSION_HISTORY_INDEX]
+        )
+        iam_helpers.grant_key(list_tenant, key, ["kms:Decrypt"])
+        self.list_sessions = _function(
+            stack,
+            "ListSessionsFn",
+            "list_sessions",
+            self.list_role,
+            {"SESSION_TABLE": session_state.table_name, "TENANT_ROLE_ARN": list_tenant.role_arn},
+            timeout,
+        )
+        acknowledge(
+            self.list_role,
             "AwsSolutions-IAM5",
             "Only log writes, which end in ':*' because Lambda names the log streams.",
         )

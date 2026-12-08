@@ -5,6 +5,10 @@ from . import aws
 from .common import env
 
 
+SESSION_HISTORY_INDEX = "user_id-last_active_at-index"
+SUMMARY_FIELDS = ("session_id", "job_title", "company", "mode", "last_active_at", "tab_status")
+
+
 def now() -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 
@@ -98,6 +102,27 @@ def put_session(user_id: str, session_id: str, item: dict) -> None:
 def get_session(user_id: str, session_id: str) -> dict:
     _check(user_id, session_id)
     return _sessions().get_item(Key={"user_id": user_id, "session_id": session_id}).get("Item", {})
+
+
+def list_sessions(user_id: str) -> list[dict]:
+    """The user's sessions, newest first, through the user_id + last_active_at index. Summary fields only."""
+    _check(user_id)
+    items, start = [], None
+    while True:
+        kwargs = {
+            "IndexName": SESSION_HISTORY_INDEX,
+            "KeyConditionExpression": "user_id = :u",
+            "ExpressionAttributeValues": {":u": user_id},
+            "ScanIndexForward": False,
+        }
+        if start:
+            kwargs["ExclusiveStartKey"] = start
+        page = _sessions().query(**kwargs)
+        items.extend(page.get("Items", []))
+        start = page.get("LastEvaluatedKey")
+        if not start:
+            break
+    return [{k: item[k] for k in SUMMARY_FIELDS if k in item} for item in items]
 
 
 def set_session_status(user_id: str, session_id: str, status: str, reason: str = "") -> None:

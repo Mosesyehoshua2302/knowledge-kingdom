@@ -110,6 +110,14 @@ def create_session(event, context):
     return response(202, {"session_id": session_id, "job_title": title, "company": company, "status": "indexing"})
 
 
+@_guard
+def list_sessions(event, context):
+    """GET /sessions. The caller's sessions, newest first. The user comes from the token only."""
+    user_id = user_id_from_event(event)
+    aws.use_tenant(user_id)
+    return response(200, {"sessions": store.list_sessions(user_id)})
+
+
 def index_document(event, context):
     """SQS consumer. Each record body is an EventBridge 'Object Created' event for the documents bucket."""
     for record in event.get("Records", []):

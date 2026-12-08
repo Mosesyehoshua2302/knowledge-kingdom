@@ -7,6 +7,7 @@ import {
   TAB_LABELS,
   TABS,
   type CardView,
+  type Difficulty,
   type EvaluationEvent,
   type Grade,
   type GradingCompleteEvent,
@@ -20,6 +21,8 @@ import {
 
 export interface TabData {
   status: TabStatus | null;
+  difficulty: Difficulty | null;
+  streak: number;
   cards: CardView[];
   loaded: boolean;
   error: string | null;
@@ -83,7 +86,8 @@ function loadGrade(sessionId: string): GradingState {
     const raw = sessionStorage.getItem(gradeKey(sessionId));
     if (!raw) return idleGrading();
     const saved = JSON.parse(raw) as SavedGrade;
-    if (!saved?.grade || typeof saved.graded_at !== "string") return idleGrading();
+    if (!saved?.grade || typeof saved.graded_at !== "string")
+      return idleGrading();
     return {
       status: "complete",
       gradedAt: saved.graded_at,
@@ -161,6 +165,8 @@ const perTab = <T>(make: () => T): Record<Tab, T> =>
   Object.fromEntries(TABS.map((t) => [t, make()])) as Record<Tab, T>;
 const emptyTab = (): TabData => ({
   status: null,
+  difficulty: null,
+  streak: 0,
   cards: [],
   loaded: false,
   error: null,
@@ -211,12 +217,21 @@ export function createAppStore(api: Api): AppStore {
       null;
     const onGradingComplete = (event: GradingCompleteEvent) => {
       if (event.status === "complete") {
-        saveGrade(event.session_id, { graded_at: event.graded_at, grade: event.grade, trend: event.trend });
+        saveGrade(event.session_id, {
+          graded_at: event.graded_at,
+          grade: event.grade,
+          trend: event.trend,
+        });
       }
       if (!sessionIs(event.session_id)) {
-        const found = get().sessions.find((s) => s.session_id === event.session_id);
-        const name = found ? `${found.job_title}${found.company ? ` at ${found.company}` : ""}` : "another session";
-        if (event.status === "complete") get().pushToast("info", `Your results for ${name} are ready.`);
+        const found = get().sessions.find(
+          (s) => s.session_id === event.session_id,
+        );
+        const name = found
+          ? `${found.job_title}${found.company ? ` at ${found.company}` : ""}`
+          : "another session";
+        if (event.status === "complete")
+          get().pushToast("info", `Your results for ${name} are ready.`);
         return;
       }
       // An older run finishing late must not replace a newer one.
@@ -224,11 +239,24 @@ export function createAppStore(api: Api): AppStore {
       if (current && event.graded_at < current) return;
       if (event.status === "complete") {
         set({
-          grading: { status: "complete", gradedAt: event.graded_at, grade: event.grade, trend: event.trend, message: null },
+          grading: {
+            status: "complete",
+            gradedAt: event.graded_at,
+            grade: event.grade,
+            trend: event.trend,
+            message: null,
+          },
         });
         get().pushToast("info", "Your results are ready.");
       } else {
-        set((s) => ({ grading: { ...s.grading, status: "failed", gradedAt: event.graded_at, message: event.message } }));
+        set((s) => ({
+          grading: {
+            ...s.grading,
+            status: "failed",
+            gradedAt: event.graded_at,
+            message: event.message,
+          },
+        }));
         get().pushToast("error", event.message);
       }
     };
@@ -298,6 +326,8 @@ export function createAppStore(api: Api): AppStore {
               ...s.tabs,
               [tab]: {
                 status: data.tab_status,
+                difficulty: data.difficulty ?? null,
+                streak: data.streak ?? 0,
                 cards: data.cards,
                 loaded: true,
                 error: null,
@@ -431,14 +461,19 @@ export function createAppStore(api: Api): AppStore {
         try {
           const started = await api.grade(id);
           if (!sessionIs(id)) return;
-          set((s) => ({ grading: { ...s.grading, gradedAt: started.graded_at } }));
+          set((s) => ({
+            grading: { ...s.grading, gradedAt: started.graded_at },
+          }));
         } catch (e) {
           if (!sessionIs(id)) return;
           set({
             grading: {
               ...previous,
               status: "failed",
-              message: messageOf(e, "Grading could not be started. Please try again."),
+              message: messageOf(
+                e,
+                "Grading could not be started. Please try again.",
+              ),
             },
           });
         }
@@ -465,7 +500,11 @@ export function createAppStore(api: Api): AppStore {
               ...Object.fromEntries(
                 rebuilt.map((t) => [
                   t,
-                  { ...s.tabs[t], status: "provisioning" as const, error: null },
+                  {
+                    ...s.tabs[t],
+                    status: "provisioning" as const,
+                    error: null,
+                  },
                 ]),
               ),
             },

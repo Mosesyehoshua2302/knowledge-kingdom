@@ -340,6 +340,8 @@ export function createMockServer(scenario: string = "ready") {
         tab,
         mode: session.mode,
         tab_status: session.tab_status[tab],
+        difficulty: "intermediate",
+        streak: 0,
         cards: session.cards
           .filter((c) => c.tab === tab)
           .map((c) => cardView(c, session.mode, withAudio)),

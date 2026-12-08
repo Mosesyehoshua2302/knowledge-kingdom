@@ -50,6 +50,9 @@ export interface CardsResponse {
   tab: Tab;
   mode: Mode;
   tab_status: TabStatus | null;
+  /** The tab's current level and cleared/failed streak. Lets a reloaded past session pick up where it left off. */
+  difficulty?: Difficulty | null;
+  streak?: number;
   cards: CardView[];
 }
 
@@ -104,8 +107,8 @@ export interface SessionModeResponse {
 }
 
 /**
- * One row of GET /sessions. The route is still a 501 stub, so this shape is the one the
- * frontend expects (see tech.md 2.1 SessionState). Confirm it when the route is built.
+ * One row of GET /sessions, newest first. Summary fields only: a past session reloads
+ * through the cards route, one tab at a time.
  */
 export interface SessionSummary {
   session_id: string;

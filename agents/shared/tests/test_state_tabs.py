@@ -89,6 +89,7 @@ def test_set_mode_leaves_cards_alone(tabs):
     state.set_mode("user-a", "s2", "grill")
     row = state.read_session("user-a", "s2")
     assert row["mode"] == "grill" and len(row["flashcards"]) == 1 and row["tab_status"]["technical"] == "ready"
+    assert row["last_active_at"]
     with pytest.raises(ValueError):
         state.set_mode("user-a", "s2", "easy")
 

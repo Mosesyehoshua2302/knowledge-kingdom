@@ -125,6 +125,7 @@ class ApiStack(cdk.Stack):
         integrations = {
             ("POST", "profile/resume"): apigw.LambdaIntegration(self.ingestion.resume_upload),
             ("POST", "sessions"): apigw.LambdaIntegration(self.ingestion.create_session),
+            ("GET", "sessions"): apigw.LambdaIntegration(self.ingestion.list_sessions),
             ("PATCH", "sessions/{id}"): apigw.LambdaIntegration(self.patch_session),
             ("GET", "sessions/{id}/tabs/{tab}/cards"): apigw.LambdaIntegration(self.voice.list_cards),
             ("POST", "sessions/{id}/cards/{card_id}/answer"): apigw.LambdaIntegration(self.voice.submit_answer),

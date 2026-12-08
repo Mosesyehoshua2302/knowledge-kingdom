@@ -63,10 +63,10 @@ def create_attempt(user_id: str, session_id: str, attempt_id: str, record: dict)
     try:
         table.update_item(
             Key=_key(user_id, session_id),
-            UpdateExpression="SET attempts.#a = :r",
+            UpdateExpression="SET attempts.#a = :r, last_active_at = :now",
             ConditionExpression=_ROW + " AND attribute_not_exists(attempts.#a)",
             ExpressionAttributeNames={"#a": attempt_id},
-            ExpressionAttributeValues={":r": {**record, "created_at": now(), "updated_at": now()}},
+            ExpressionAttributeValues={":r": {**record, "created_at": now(), "updated_at": now()}, ":now": now()},
         )
     except Exception as exc:
         if _lost_condition(exc):
@@ -157,12 +157,12 @@ def mark_hint_used(user_id: str, session_id: str, card_id: str) -> bool:
     try:
         state.table().update_item(
             Key=_key(user_id, session_id),
-            UpdateExpression=f"SET flashcards[{i}].hint_used = :t",
+            UpdateExpression=f"SET flashcards[{i}].hint_used = :t, last_active_at = :now",
             ConditionExpression=(
                 _ROW + f" AND flashcards[{i}].card_id = :c AND flashcards[{i}].#st IN (:ns, :ip) AND #m = :learning"
             ),
             ExpressionAttributeNames={"#st": "status", "#m": "mode"},
-            ExpressionAttributeValues={":t": True, ":c": card_id, ":ns": "not_started", ":ip": "in_progress", ":learning": "learning"},
+            ExpressionAttributeValues={":t": True, ":c": card_id, ":ns": "not_started", ":ip": "in_progress", ":learning": "learning", ":now": now()},
         )
     except Exception as exc:
         if _lost_condition(exc):

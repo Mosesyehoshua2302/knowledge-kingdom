@@ -252,10 +252,10 @@ def test_upload_rule_skips_audio_and_chunks(templates):
 def test_upload_routes_call_lambda(templates):
     methods = resources(templates["api"], "AWS::ApiGateway::Method").values()
     proxied = [m for m in methods if m["Properties"]["Integration"]["Type"] == "AWS_PROXY"]
-    # resume upload, create session, the mode change, the three voice routes (cards, answer, hint), retry and grade
-    assert len(proxied) == 8
+    # resume upload, create session, the mode change, the three voice routes (cards, answer, hint), retry, grade and the session list
+    assert len(proxied) == 9  # the session list joined in spec 09
     # those handlers plus delete_audio (no route yet) and the WebSocket authorizer, connect and disconnect
-    templates["api"].resource_count_is("AWS::Lambda::Function", 12)
+    templates["api"].resource_count_is("AWS::Lambda::Function", 13)
 
 
 def test_tenant_role_needs_user_id_tag(templates):

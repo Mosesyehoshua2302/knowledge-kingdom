@@ -174,6 +174,8 @@ def list_cards(event, context):
         "tab": tab,
         "mode": session.get("mode", "learning"),
         "tab_status": (session.get("tab_status") or {}).get(tab),
+        "difficulty": (session.get("difficulty") or {}).get(tab),
+        "streak": int((session.get("streak") or {}).get(tab, 0)),
         "cards": cards,
     }
     return response(200, body)

@@ -273,7 +273,8 @@ describe("app store", () => {
   });
 
   it("switching sessions drops the old session's results", async () => {
-    const { store } = await opened();
+    const api = fakeApi();
+    const { store } = await opened(api);
     store.setState({
       results: {
         c1: {
@@ -287,7 +288,31 @@ describe("app store", () => {
     });
     await store.getState().selectSession("s2");
     expect(store.getState().sessionId).toBe("s2");
+    expect(api.listCards).toHaveBeenCalledWith("s2", "technical", {
+      includeAudio: true,
+    });
     expect(store.getState().results).toEqual({});
     expect(store.getState().hints).toEqual({});
+  });
+
+  it("reloads a past session's mode, status, level and streak from the cards route", async () => {
+    const api = fakeApi();
+    api.listCards.mockImplementation((_id: string, tab: Tab) =>
+      Promise.resolve({
+        ...cardsResponse(tab, [makeCard("c1")], "grill", "in_progress"),
+        difficulty: "advanced",
+        streak: 1,
+      }),
+    );
+    const { store } = await opened(api);
+    const state = store.getState();
+    expect(state.mode).toBe("grill");
+    expect(state.tabs.technical).toMatchObject({
+      status: "in_progress",
+      difficulty: "advanced",
+      streak: 1,
+      loaded: true,
+    });
+    expect(state.tabs.technical.cards).toHaveLength(1);
   });
 });

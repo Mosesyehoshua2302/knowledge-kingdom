@@ -105,7 +105,7 @@ def test_answer_hint_and_cards_routes_call_lambda_and_no_route_was_added(templat
     assert len(ROUTES) == 11  # the ten from the first build plus the approved tab retry route
     methods = templates["api"].find_resources("AWS::ApiGateway::Method")
     proxied = [m for m in methods.values() if m["Properties"]["Integration"]["Type"] == "AWS_PROXY"]
-    assert len(proxied) == 8  # the grade route joined in spec 08, then tab retry
+    assert len(proxied) == 9  # the grade route joined in spec 08, then tab retry, then the session list in spec 09
     assert sum(1 for m in methods.values() if m["Properties"]["HttpMethod"] != "OPTIONS") == len(ROUTES)
 
 

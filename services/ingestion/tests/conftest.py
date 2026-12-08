@@ -126,6 +126,17 @@ def cloud(monkeypatch):
             AttributeDefinitions=[
                 {"AttributeName": "user_id", "AttributeType": S},
                 {"AttributeName": "session_id", "AttributeType": S},
+                {"AttributeName": "last_active_at", "AttributeType": S},
+            ],
+            GlobalSecondaryIndexes=[
+                {
+                    "IndexName": "user_id-last_active_at-index",
+                    "KeySchema": [
+                        {"AttributeName": "user_id", "KeyType": "HASH"},
+                        {"AttributeName": "last_active_at", "KeyType": "RANGE"},
+                    ],
+                    "Projection": {"ProjectionType": "ALL"},
+                }
             ],
             BillingMode="PAY_PER_REQUEST",
         )

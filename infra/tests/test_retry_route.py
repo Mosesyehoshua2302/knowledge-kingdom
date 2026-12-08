@@ -69,3 +69,22 @@ def test_retry_roles_have_the_boundary_and_no_new_exception(templates):
             found += 1
     assert found == 2
     assert not any(name.startswith("RetryTab") for name in tenancy.ROLE_EXCEPTIONS)
+
+
+def test_list_sessions_route_reads_only_the_history_index_for_the_caller(templates):
+    template = templates["api"]
+    fns = template.find_resources("AWS::Lambda::Function")
+    fn = next(f for lid, f in fns.items() if lid.startswith("ListSessionsFn"))
+    assert fn["Properties"]["Handler"] == "ingestion.handlers.list_sessions"
+    methods = [
+        m for m in template.find_resources("AWS::ApiGateway::Method").values()
+        if m["Properties"]["HttpMethod"] == "GET" and "ListSessionsFn" in json.dumps(m["Properties"]["Integration"])
+    ]
+    assert len(methods) == 1 and methods[0]["Properties"]["AuthorizationType"] == "COGNITO_USER_POOLS"
+    dynamo = [
+        s for s in _statements(template, "ListSessionsTenantRole")
+        if any(a.startswith("dynamodb:") for a in _as_list(s["Action"]))
+    ]
+    assert [_as_list(s["Action"]) for s in dynamo] == [["dynamodb:Query"]]
+    assert "${aws:PrincipalTag/user_id}" in json.dumps(dynamo[0]["Condition"])
+    assert "user_id-last_active_at-index" in json.dumps(dynamo[0]["Resource"])
