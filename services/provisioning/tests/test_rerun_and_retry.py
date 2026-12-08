@@ -1,21 +1,26 @@
-"""Idempotent provisioning, single-tab retry and the real Experience Auditor in ProvisionSession."""
+"""Idempotent provisioning, single-tab retry and the four real specialists in ProvisionSession."""
 import json
-from pathlib import Path
 
 import pytest
 
-from agents.experience_auditor import agent as experience
-from agents.profiler.local import StubKnowledgeBase, StubModel
-from agents.shared import retrieval, state
-from fixtures.builders import read
-from ingestion.split import split_resume
+from agents.shared import state
 from provisioning import aws, handlers, retry
 from provisioning.common import ProvisionError
 
 from .conftest import card
-from .test_state_machine import GAP, START, TABS, Specialists, definition, machine, row, seeded  # noqa: F401
+from .test_state_machine import (  # noqa: F401
+    REAL,
+    START,
+    TABS,
+    RealSpecialists,
+    Specialists,
+    definition,
+    deployed,
+    machine,
+    row,
+    seeded,
+)
 
-GOLDEN_CARDS = json.loads((Path(experience.__file__).parent / "tests" / "golden" / "cards.json").read_text())
 
 
 def card_ids(cloud, tab):
@@ -132,7 +137,7 @@ def test_retry_starts_a_run_for_one_failed_tab_and_it_builds_only_that_tab(defin
 
 
 def test_retrying_company_also_retries_a_failed_behavioral(definition, sfn, seeded):
-    machine(definition, Specialists(fail={"company"})).run(START)
+    machine(definition, Specialists(fail={"company", "behavioral"})).run(START)
     out = retry.retry_tab("user-a", "s1", "company")
     assert out["tabs"] == ["company", "behavioral"]
     machine(definition, Specialists()).run(json.loads(sfn.started[0]["input"]))
@@ -165,39 +170,35 @@ def test_retry_cannot_touch_another_users_session(sfn, seeded):
     assert sfn.started == []
 
 
-# The real Experience Auditor in the Experience branch
+# The four real specialists in ProvisionSession
+def test_rerun_after_a_real_failure_rebuilds_only_that_tab(definition, deployed):
+    machine(definition, RealSpecialists(fail={"experience"})).run(START)
+    assert row(deployed)["tab_status"]["experience"] == "failed"
+    others = {t: card_ids(deployed, t) for t in ("technical", "behavioral", "company")}
+    again = RealSpecialists()
+    machine(definition, again).run(START)
+    assert row(deployed)["tab_status"] == {t: "ready" for t in TABS}
+    assert {t: card_ids(deployed, t) for t in others} == others
+    assert card_ids(deployed, "experience")[0] == "exp-0001"
+    assert [a for a, _ in again.called if a != "router"] == ["experience_auditor"]
 
 
-def test_experience_branch_runs_the_real_auditor_and_other_tabs_fail_alone(definition, seeded, monkeypatch):
-    monkeypatch.setenv("KNOWLEDGE_BASE_ID", "KB")
-    monkeypatch.setattr(retrieval, "_client", lambda: StubKnowledgeBase(split_resume("user-a", 1, read("resume_basic.txt"))))
-    seeded["sessions"].update_item(
-        Key={"user_id": "user-a", "session_id": "s1"},
-        UpdateExpression="SET index_version = :v, gap_analysis.verification_points = :vp",
-        ExpressionAttributeValues={":v": 1, ":vp": GOLDEN_CARDS["brief"]["verification_points"]},
-    )
-    model = StubModel(json.dumps(GOLDEN_CARDS["model_output"]))
+def test_real_specialists_only_see_their_own_brief(definition, deployed, monkeypatch):
+    seen = {}
+    real = dict(REAL)
 
-    class Deployed(Specialists):
-        """Profiler, Router and Experience Auditor are deployed. The other three are not."""
+    class Recording:
+        def __init__(self, agent):
+            self.agent = agent
 
-        def invoke_agent(self, event):
-            agent, payload = event["agent"], event["payload"]
-            self.called.append((agent, payload.get("tab")))
-            if agent == "experience_auditor":
-                result = experience.handler(payload, model=model)
-            elif agent in ("router", "profiler"):
-                self.called.pop()
-                return super().invoke_agent(event)
-            else:
-                raise handlers.AgentNotDeployed(agent)
-            if "error" in result:
-                raise handlers.AgentError(result["error"])
-            return result
+        def handler(self, payload, model):
+            seen[self.agent] = payload["brief"]
+            return real[self.agent].handler(payload, model=model)
 
-    machine(definition, Deployed()).run(START)
-    item = row(seeded)
-    assert item["tab_status"] == {"experience": "ready", "technical": "failed", "behavioral": "failed", "company": "failed"}
-    cards = [c for c in item["flashcards"] if c["tab"] == "experience"]
-    assert len(cards) == 8 and cards[0]["card_id"] == "exp-0001"
-    assert "covered_topics" in json.loads(model.calls[0][1].split("BRIEF\n", 1)[1].split("\n\nCHUNKS", 1)[0])
+    for agent in real:
+        monkeypatch.setitem(REAL, agent, Recording(agent))
+    machine(definition, RealSpecialists()).run(START)
+    assert set(seen["technical"]) == {"critical_gaps", "covered_topics", "difficulty", "mode"}
+    assert set(seen["experience_auditor"]) == {"verification_points", "covered_topics", "difficulty", "mode"}
+    assert set(seen["company_researcher"]) == {"company", "covered_topics", "difficulty", "mode"}
+    assert set(seen["behavioral"]) == {"competencies", "company_brief", "covered_topics", "difficulty", "mode"}

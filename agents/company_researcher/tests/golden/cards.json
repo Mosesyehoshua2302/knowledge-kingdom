@@ -1,0 +1,174 @@
+{
+  "jd": "jd_backend.txt",
+  "brief": {
+    "company": "Northwind Health",
+    "covered_topics": [],
+    "difficulty": "intermediate",
+    "mode": "learning"
+  },
+  "brief_output": {
+    "mission": {
+      "text": "Help clinics schedule patients.",
+      "status": "sourced",
+      "source": "jd:s1:about:1",
+      "date": "2000-01-01"
+    },
+    "values": [],
+    "products": [
+      {
+        "text": "Scheduling software for clinics.",
+        "status": "sourced",
+        "source": "jd:s1:about:1",
+        "date": "2000-01-01"
+      }
+    ],
+    "recent_news": [
+      {
+        "text": null,
+        "status": "unknown",
+        "source": null,
+        "date": null
+      }
+    ],
+    "likely_themes": [
+      {
+        "text": "High availability on AWS.",
+        "status": "sourced",
+        "source": "jd:s1:responsibilities:1",
+        "date": "2000-01-01"
+      }
+    ]
+  },
+  "model_output": {
+    "cards": [
+      {
+        "card_id": "c1",
+        "card_type": "company",
+        "difficulty": "intermediate",
+        "prompt_content": "Why do you want to work at Northwind Health?",
+        "evaluation_criteria": [
+          "Names what the company does",
+          "Links it to their own goals",
+          "Gives a specific reason, not a general one"
+        ],
+        "hint": "Think about what the company actually does.",
+        "hint_used": false,
+        "context_pointer": "jd:s1:about:1",
+        "status": "not_started",
+        "parent_card_id": null
+      },
+      {
+        "card_id": "c2",
+        "card_type": "company",
+        "difficulty": "intermediate",
+        "prompt_content": "What do you understand about Northwind Health's customers and what they need from software?",
+        "evaluation_criteria": [
+          "Identifies clinics as the customer",
+          "Names the scheduling problem",
+          "Connects it to the role"
+        ],
+        "hint": "Think about what the company actually does.",
+        "hint_used": false,
+        "context_pointer": "jd:s1:about:0",
+        "status": "not_started",
+        "parent_card_id": null
+      },
+      {
+        "card_id": "c3",
+        "card_type": "company",
+        "difficulty": "intermediate",
+        "prompt_content": "How would you apply the company's focus on scheduling to your first ninety days?",
+        "evaluation_criteria": [
+          "Picks a concrete first area",
+          "Explains how they would learn the domain",
+          "Sets a measurable goal"
+        ],
+        "hint": "Think about what the company actually does.",
+        "hint_used": false,
+        "context_pointer": "jd:s1:responsibilities:0",
+        "status": "not_started",
+        "parent_card_id": null
+      },
+      {
+        "card_id": "c4",
+        "card_type": "company",
+        "difficulty": "intermediate",
+        "prompt_content": "Northwind runs on AWS with high availability. How does that shape the kind of engineer you would want to be here?",
+        "evaluation_criteria": [
+          "Mentions reliability as a priority",
+          "Gives an example of their own",
+          "Links it to patient or clinic impact"
+        ],
+        "hint": "Think about what the company actually does.",
+        "hint_used": false,
+        "context_pointer": "jd:s1:responsibilities:1",
+        "status": "not_started",
+        "parent_card_id": null
+      },
+      {
+        "card_id": "c5",
+        "card_type": "company",
+        "difficulty": "intermediate",
+        "prompt_content": "The JD prefers healthcare experience. How would you close that gap if you lack it?",
+        "evaluation_criteria": [
+          "Admits the gap honestly",
+          "Describes a plan to learn",
+          "Names a relevant transferable strength"
+        ],
+        "hint": "Think about what the company actually does.",
+        "hint_used": false,
+        "context_pointer": "jd:s1:requirements:3",
+        "status": "not_started",
+        "parent_card_id": null
+      },
+      {
+        "card_id": "c6",
+        "card_type": "company",
+        "difficulty": "intermediate",
+        "prompt_content": "What would you want to ask Northwind Health about how clinics use the product today?",
+        "evaluation_criteria": [
+          "Asks about real users",
+          "Shows curiosity about the problem",
+          "Avoids questions the JD already answers"
+        ],
+        "hint": "Think about what the company actually does.",
+        "hint_used": false,
+        "context_pointer": "jd:s1:about:1",
+        "status": "not_started",
+        "parent_card_id": null
+      },
+      {
+        "card_id": "c7",
+        "card_type": "company",
+        "difficulty": "intermediate",
+        "prompt_content": "What do you think is the hardest part of storing clinic schedules, and why does it matter to this company?",
+        "evaluation_criteria": [
+          "Names a real difficulty",
+          "Ties it to customer trust",
+          "Shows awareness of the domain"
+        ],
+        "hint": "Think about what the company actually does.",
+        "hint_used": false,
+        "context_pointer": "jd:s1:requirements:1",
+        "status": "not_started",
+        "parent_card_id": null
+      },
+      {
+        "card_id": "c8",
+        "card_type": "company",
+        "difficulty": "intermediate",
+        "prompt_content": "Where do you see yourself adding the most value to Northwind Health in the first year?",
+        "evaluation_criteria": [
+          "Names a specific area of impact",
+          "Backs it with past experience",
+          "Shows awareness of company priorities"
+        ],
+        "hint": "Think about what the company actually does.",
+        "hint_used": false,
+        "context_pointer": "jd:s1:responsibilities:0",
+        "status": "not_started",
+        "parent_card_id": null
+      }
+    ]
+  }
+}

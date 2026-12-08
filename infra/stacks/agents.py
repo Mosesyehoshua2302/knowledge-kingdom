@@ -50,6 +50,17 @@ AGENTS = [
         uses_knowledge_base=True,
         model_env="EXPERIENCE_MODEL_ID",
     ),
+    # The other three specialists read the session row (mode) and the session's JD. They write
+    # nothing either: WriteTab stores their cards and the company brief.
+    AgentSpec("technical", ("dynamodb:GetItem",), uses_model=True, uses_knowledge_base=True, model_env="TECHNICAL_MODEL_ID"),
+    AgentSpec("behavioral", ("dynamodb:GetItem",), uses_model=True, uses_knowledge_base=True, model_env="BEHAVIORAL_MODEL_ID"),
+    AgentSpec(
+        "company_researcher",
+        ("dynamodb:GetItem",),
+        uses_model=True,
+        uses_knowledge_base=True,
+        model_env="COMPANY_MODEL_ID",
+    ),
 ]
 
 

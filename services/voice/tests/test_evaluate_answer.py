@@ -12,10 +12,12 @@ import asl_runner
 from asl_runner import Runner, TaskError
 from provisioning import handlers as prov
 from voice import handlers, store
+from voice.common import OWNER
 from voice.tests.helpers import BUCKET, api_event, evaluation, follow_card, row, sent_to, set_mode
 
 SNAPSHOT = Path(__file__).resolve().parents[3] / "infra" / "tests" / "snapshots" / "voice.json"
 GOOD = {"content_type": "audio/webm", "size_bytes": 1000, "duration_seconds": 30}
+ALL_SPECIALISTS = tuple(OWNER.values())
 
 
 @pytest.fixture(scope="module")
@@ -24,9 +26,9 @@ def definition():
 
 
 class Specialist:
-    """Stands in for invoke_agent. Only the Experience Auditor is 'deployed'."""
+    """Stands in for invoke_agent. All four specialists are 'deployed' unless told otherwise."""
 
-    def __init__(self, outcome="cleared", deployed=("experience_auditor",)):
+    def __init__(self, outcome="cleared", deployed=ALL_SPECIALISTS):
         self.outcome = outcome
         self.deployed = set(deployed)
         self.calls = []
@@ -198,14 +200,34 @@ def test_oversized_object_is_rejected_without_transcribing(definition, cloud):
     assert cloud["transcribe"].started == []
 
 
-def test_specialist_not_deployed_is_a_clean_failed_attempt(definition, cloud):
+def _make_first_card(cloud, card_id, tab):
     cards = row(cloud)["flashcards"]
-    cards[0] = {**cards[0], "card_id": "tech-0001", "card_type": "technical", "tab": "technical"}
+    cards[0] = {**cards[0], "card_id": card_id, "card_type": tab, "tab": tab}
     cloud["sessions"].update_item(
         Key={"user_id": "user-a", "session_id": "s1"}, UpdateExpression="SET flashcards = :c", ExpressionAttributeValues={":c": cards}
     )
+
+
+@pytest.mark.parametrize("card_id, tab", [("tech-0001", "technical"), ("beh-0001", "behavioral"), ("co-0001", "company")])
+def test_every_card_type_reaches_its_deployed_specialist(definition, cloud, card_id, tab):
+    _make_first_card(cloud, card_id, tab)
+    specialist = Specialist("cleared")
+    attempt_id, event = upload(cloud, card_id=card_id)
+    machine(definition, specialist).run(event)
+    assert [c["agent"] for c in specialist.calls] == [OWNER[tab]]
+    item = row(cloud)
+    assert item["attempts"][attempt_id]["status"] == "applied"
+    assert item["flashcards"][0]["status"] == "cleared"
+
+
+def test_specialist_not_deployed_is_a_clean_failed_attempt(definition, cloud, monkeypatch):
+    # The Technical runtime ARN is missing from this deployment.
+    deployed = tuple(a for a in ALL_SPECIALISTS if a != "technical")
+    arns = {a: f"arn:aws:bedrock-agentcore:us-east-1:111111111111:runtime/{a}" for a in deployed}
+    monkeypatch.setenv("AGENT_RUNTIME_ARNS", json.dumps(arns))
+    _make_first_card(cloud, "tech-0001", "technical")
     attempt_id, event = upload(cloud, card_id="tech-0001")
-    machine(definition, Specialist()).run(event)  # no exception: the machine ends in a Succeed state
+    machine(definition, Specialist(deployed=deployed)).run(event)  # no exception: the machine ends in a Succeed state
     item = row(cloud)
     attempt = item["attempts"][attempt_id]
     assert attempt["status"] == "failed_evaluation" and attempt["reason"] == "specialist_unavailable"

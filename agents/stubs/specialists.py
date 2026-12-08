@@ -6,12 +6,14 @@ arrive with specs 05 and 08.
 PREFIX = {"technical": "tech", "behavioral": "beh", "experience": "exp", "company": "co"}
 CARD_COUNT = 8
 
+_UNKNOWN = {"text": None, "status": "unknown", "source": None, "date": None}
+_FACT = {"status": "sourced", "source": "jd:fixture:about:0", "date": "2025-01-01"}
 COMPANY_BRIEF = {
-    "mission": "Fixture mission.",
-    "values": ["Fixture value"],
-    "products": ["Fixture product"],
-    "recent_news": [],
-    "likely_themes": ["Fixture theme"],
+    "mission": {"text": "Fixture mission.", **_FACT},
+    "values": [{"text": "Fixture value", **_FACT}],
+    "products": [{"text": "Fixture product", **_FACT}],
+    "recent_news": [_UNKNOWN],
+    "likely_themes": [{"text": "Fixture theme", **_FACT}],
 }
 
 

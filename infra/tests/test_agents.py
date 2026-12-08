@@ -2,6 +2,9 @@
 import json
 import re
 
+import importlib.util
+from pathlib import Path
+
 import pytest
 
 import tenancy
@@ -10,6 +13,14 @@ from stacks.agents import AGENTS, ENTRY_POINT, RUNTIME, _asset_excludes, _pascal
 from stacks.security import BOUNDARY_ACTIONS
 
 NAMES = [spec.name for spec in AGENTS]
+REPO = Path(__file__).resolve().parents[2]
+SPECIALIST_ROLES = ("ExperienceAuditor", "Technical", "Behavioral", "CompanyResearcher")
+MODEL_ENVS = {
+    "experience_auditor": "EXPERIENCE_MODEL_ID",
+    "technical": "TECHNICAL_MODEL_ID",
+    "behavioral": "BEHAVIORAL_MODEL_ID",
+    "company_researcher": "COMPANY_MODEL_ID",
+}
 MODEL = "us.anthropic.claude-sonnet-4-5-20250929-v1:0"
 
 
@@ -37,9 +48,23 @@ def _policies(templates):
 
 def test_one_runtime_per_spec(templates):
     templates["agents"].resource_count_is("AWS::BedrockAgentCore::Runtime", len(AGENTS))
-    assert {"profiler", "router", "experience_auditor"} <= set(NAMES)
-    # The other specialists arrive in spec 08.
-    assert not {"technical", "behavioral", "company_researcher"} & set(NAMES)
+    assert set(NAMES) == {"profiler", "router", "experience_auditor", "technical", "behavioral", "company_researcher"}
+
+
+def _load(relative: str, name: str):
+    spec = importlib.util.spec_from_file_location(name, REPO / relative)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_every_card_owner_and_provisioning_specialist_is_deployed():
+    from stacks.provisioning import SPECIALISTS
+
+    owner = _load("services/voice/common.py", "voice_common").OWNER
+    assert set(owner) == set(SPECIALISTS) == {"technical", "behavioral", "experience", "company"}
+    assert set(owner.values()) <= set(NAMES)
+    assert set(SPECIALISTS.values()) <= set(NAMES)
 
 
 @pytest.mark.parametrize("name", NAMES)
@@ -96,15 +121,19 @@ def test_only_model_agents_can_call_the_model_and_kb(templates):
     actions = {}
     for _, owner, stmt in _policies(templates):
         actions.setdefault(owner, set()).update(_as_list(stmt["Action"]))
-    for name in ("Profiler", "ExperienceAuditor"):
+    for name in ("Profiler", *SPECIALIST_ROLES):
         granted = next(a for r, a in actions.items() if r.startswith(f"{name}RuntimeRole"))
         assert {"bedrock:InvokeModel", "bedrock:Retrieve"} <= granted
     router = next(a for r, a in actions.items() if r.startswith("RouterRuntimeRole"))
     assert not any(a.startswith("bedrock:") for a in router)
-def test_experience_auditor_can_only_read_session_state(templates):
+@pytest.mark.parametrize("role", SPECIALIST_ROLES)
+def test_specialists_can_only_read_session_state(templates, role):
+    seen = False
     for _, owner, stmt in _policies(templates):
-        if owner.startswith("ExperienceAuditorTenantRole") and any(a.startswith("dynamodb:") for a in _as_list(stmt["Action"])):
+        if owner.startswith(f"{role}TenantRole") and any(a.startswith("dynamodb:") for a in _as_list(stmt["Action"])):
+            seen = True
             assert _as_list(stmt["Action"]) == ["dynamodb:GetItem"]
+    assert seen
 
 
 def test_model_grant_names_the_model(templates):
@@ -153,9 +182,10 @@ def test_env_vars(templates, name):
     if name == "profiler":
         assert env["PROFILER_MODEL_ID"] == MODEL
         assert "KNOWLEDGE_BASE_ID" in env
-    elif name == "experience_auditor":
-        assert env["EXPERIENCE_MODEL_ID"] == MODEL
+    elif name in MODEL_ENVS:
+        assert env[MODEL_ENVS[name]] == MODEL
         assert "KNOWLEDGE_BASE_ID" in env and "PROFILER_MODEL_ID" not in env
+        assert not {v for k, v in MODEL_ENVS.items() if k != name} & set(env)
     else:
         assert "PROFILER_MODEL_ID" not in env and "KNOWLEDGE_BASE_ID" not in env
 
