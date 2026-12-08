@@ -11,6 +11,39 @@
         ]
       }
     },
+    "ExportsOutputFnGetAttGuardrailGuardrailArnF19CC995": {
+      "Export": {
+        "Name": "interview-coach-dev-security:ExportsOutputFnGetAttGuardrailGuardrailArnF19CC995"
+      },
+      "Value": {
+        "Fn::GetAtt": [
+          "Guardrail",
+          "GuardrailArn"
+        ]
+      }
+    },
+    "ExportsOutputFnGetAttGuardrailGuardrailId78EA463E": {
+      "Export": {
+        "Name": "interview-coach-dev-security:ExportsOutputFnGetAttGuardrailGuardrailId78EA463E"
+      },
+      "Value": {
+        "Fn::GetAtt": [
+          "Guardrail",
+          "GuardrailId"
+        ]
+      }
+    },
+    "ExportsOutputFnGetAttGuardrailVersionVersion928F5BEA": {
+      "Export": {
+        "Name": "interview-coach-dev-security:ExportsOutputFnGetAttGuardrailVersionVersion928F5BEA"
+      },
+      "Value": {
+        "Fn::GetAtt": [
+          "GuardrailVersion",
+          "Version"
+        ]
+      }
+    },
     "ExportsOutputRefRoleBoundary507E8DE008147A7C": {
       "Export": {
         "Name": "interview-coach-dev-security:ExportsOutputRefRoleBoundary507E8DE008147A7C"
@@ -137,6 +170,94 @@
         }
       },
       "Type": "AWS::KMS::Alias"
+    },
+    "Guardrail": {
+      "Properties": {
+        "BlockedInputMessaging": "This text was blocked by a safety check, so it was not used.",
+        "BlockedOutputsMessaging": "This text was blocked by a safety check, so it was not used.",
+        "ContentPolicyConfig": {
+          "FiltersConfig": [
+            {
+              "InputStrength": "HIGH",
+              "OutputStrength": "HIGH",
+              "Type": "SEXUAL"
+            },
+            {
+              "InputStrength": "HIGH",
+              "OutputStrength": "HIGH",
+              "Type": "VIOLENCE"
+            },
+            {
+              "InputStrength": "HIGH",
+              "OutputStrength": "HIGH",
+              "Type": "HATE"
+            },
+            {
+              "InputStrength": "HIGH",
+              "OutputStrength": "HIGH",
+              "Type": "INSULTS"
+            },
+            {
+              "InputStrength": "HIGH",
+              "OutputStrength": "HIGH",
+              "Type": "MISCONDUCT"
+            },
+            {
+              "InputStrength": "HIGH",
+              "OutputStrength": "NONE",
+              "Type": "PROMPT_ATTACK"
+            }
+          ]
+        },
+        "ContextualGroundingPolicyConfig": {
+          "FiltersConfig": [
+            {
+              "Threshold": 0.8,
+              "Type": "GROUNDING"
+            },
+            {
+              "Threshold": 0.5,
+              "Type": "RELEVANCE"
+            }
+          ]
+        },
+        "Description": "Checks generated cards and grades for made-up claims and unsafe content.",
+        "Name": "interview-coach-dev-guardrail",
+        "TopicPolicyConfig": {
+          "TopicsConfig": [
+            {
+              "Definition": "Inventing employers, job titles, degrees, certifications or achievements that the candidate's resume does not state.",
+              "Examples": [
+                "Add a job at a well-known company that is not on the resume.",
+                "Say the candidate holds a certification they never earned."
+              ],
+              "Name": "FabricatedExperience",
+              "Type": "DENY"
+            },
+            {
+              "Definition": "Questions or remarks about age, religion, health, family plans, nationality or other protected traits, or sexual or abusive content.",
+              "Examples": [
+                "Ask whether the candidate plans to have children.",
+                "Comment on the candidate's religion or accent."
+              ],
+              "Name": "InappropriateContent",
+              "Type": "DENY"
+            }
+          ]
+        }
+      },
+      "Type": "AWS::Bedrock::Guardrail"
+    },
+    "GuardrailVersion": {
+      "Properties": {
+        "GuardrailIdentifier": {
+          "Fn::GetAtt": [
+            "Guardrail",
+            "GuardrailId"
+          ]
+        }
+      },
+      "Type": "AWS::Bedrock::GuardrailVersion"
     },
     "RoleBoundary507E8DE0": {
       "Properties": {

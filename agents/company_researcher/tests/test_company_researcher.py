@@ -2,6 +2,7 @@
 import copy
 import inspect
 import json
+import logging
 import re
 from pathlib import Path
 
@@ -15,6 +16,7 @@ from agents.profiler.local import StubKnowledgeBase, StubModel
 from agents.shared import retrieval, state
 from agents.shared.jd_tools import JDTools
 from agents.shared.validate import SchemaError, validate
+from fixtures import guardrail as guardrail_stub
 from fixtures.builders import read
 from ingestion.split import split_jd
 
@@ -322,3 +324,32 @@ def test_answer_quality_gives_the_expected_outcome(session, quality):
     validate("evaluation_result", result)
     assert result["outcome"] == case["expected"]
     assert case["transcript"] in model.calls[0][1]
+
+
+# Guardrail (spec 09 task 6)
+
+
+def test_guardrail_checks_every_card_against_this_users_chunks(session, monkeypatch):
+    stub = guardrail_stub.install(monkeypatch)
+    out = generate(StubModel(json.dumps(brief_output()), json.dumps(cards_output())))
+    assert len(stub.calls) == len(out["cards"])
+    other = {c.text for c in split_jd("user-b", SESSION, 1, read("jd_labeled.txt"))} - {
+        c.text for c in split_jd(USER, SESSION, 1, read("jd_backend.txt"))
+    }
+    assert not any(t in g for t in other for g in stub.grounding())
+
+
+def test_guardrail_block_regenerates_the_cards_once(session, monkeypatch):
+    guardrail_stub.install(monkeypatch, block=[1])
+    model = StubModel(json.dumps(brief_output()), json.dumps(cards_output()), json.dumps(cards_output()))
+    out = generate(model)
+    assert out["cards"] and len(model.calls) == 3
+
+
+def test_guardrail_block_twice_fails_the_tab_without_logging_text(session, monkeypatch, caplog):
+    guardrail_stub.install(monkeypatch, block=[1, 2])
+    caplog.set_level(logging.DEBUG, logger="agents")
+    out = generate(StubModel(json.dumps(brief_output()), json.dumps(cards_output()), json.dumps(cards_output())))
+    assert "blocked" in out["error"]
+    assert guardrail_stub.GUARDRAIL_ID in caplog.text and "co-0001" in caplog.text
+    assert cards_output()["cards"][0]["prompt_content"] not in caplog.text

@@ -1,6 +1,7 @@
 """Spec 05 tasks 6-8: prompt text, scoped tools, entrypoint and fixture runs."""
 import inspect
 import json
+import logging
 import re
 from pathlib import Path
 
@@ -13,6 +14,7 @@ from agents.experience_auditor.tools import Context, ExperienceTools
 from agents.profiler.local import StubKnowledgeBase, StubModel
 from agents.shared import retrieval, state
 from agents.shared.validate import validate
+from fixtures import guardrail as guardrail_stub
 from fixtures.builders import read
 from ingestion.split import split_resume
 
@@ -202,3 +204,36 @@ def test_stored_card_with_tab_tag_can_be_evaluated(session):
         model=StubModel(json.dumps(case["model_output"])),
     )
     assert result["outcome"] == "cleared"
+
+
+# Guardrail (spec 09 task 6)
+
+
+def _output():
+    return json.dumps(golden("cards")["model_output"])
+
+
+def test_guardrail_grounds_cards_on_this_users_resume_version(session, monkeypatch):
+    stub = guardrail_stub.install(monkeypatch)
+    out = generate(StubModel(_output()))
+    assert len(stub.calls) == len(out["cards"])
+    grounding = stub.grounding()[0]
+    mine = {c.text for c in split_resume(USER, 1, read("resume_basic.txt"))}
+    others = split_resume("user-b", 1, read("resume_no_headings.txt")) + split_resume(USER, 2, read("resume_no_headings.txt"))
+    assert all(c.text in mine or c.text not in grounding for c in others)
+
+
+def test_guardrail_block_regenerates_once(session, monkeypatch):
+    guardrail_stub.install(monkeypatch, block=[1])
+    model = StubModel(_output(), _output())
+    assert 8 <= len(generate(model)["cards"]) <= 12
+    assert len(model.calls) == 2
+
+
+def test_guardrail_block_twice_fails_the_tab_without_logging_text(session, monkeypatch, caplog):
+    guardrail_stub.install(monkeypatch, block=[1, 2])
+    caplog.set_level(logging.DEBUG, logger="agents")
+    out = generate(StubModel(_output(), _output()))
+    assert "blocked" in out["error"]
+    assert guardrail_stub.GUARDRAIL_ID in caplog.text and "exp-0001" in caplog.text
+    assert golden("cards")["model_output"]["cards"][0]["prompt_content"] not in caplog.text

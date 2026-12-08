@@ -29,6 +29,11 @@ class Config:
     # Where the web app is served, e.g. "https://d111111abcdef8.cloudfront.net". Empty until the
     # hosting stack has been deployed once and its domain is known.
     web_origin: str = ""
+    # Guardrail thresholds, strict by default. A higher grounding threshold means generated text must be
+    # better supported by the retrieved chunks. Filter strength is NONE, LOW, MEDIUM or HIGH.
+    guardrail_grounding_threshold: float = 0.8
+    guardrail_relevance_threshold: float = 0.5
+    guardrail_filter_strength: str = "HIGH"
 
     @property
     def prefix(self) -> str:
@@ -78,6 +83,13 @@ def load_config(scope: Construct) -> Config:
     web_origin = str(ctx("web_origin", "") or "").strip().rstrip("/").lower()
     if web_origin and not _ORIGIN.match(web_origin):
         raise ValueError("context 'web_origin' must look like https://d111111abcdef8.cloudfront.net")
+    grounding = float(ctx("guardrail_grounding_threshold", 0.8))
+    relevance = float(ctx("guardrail_relevance_threshold", 0.5))
+    strength = str(ctx("guardrail_filter_strength", "HIGH")).upper()
+    if not (0 <= grounding < 1 and 0 <= relevance < 1):
+        raise ValueError("guardrail thresholds must be at least 0 and below 1")
+    if strength not in ("NONE", "LOW", "MEDIUM", "HIGH"):
+        raise ValueError("context 'guardrail_filter_strength' must be NONE, LOW, MEDIUM or HIGH")
     return Config(
         env_name=env_name,
         model_id=model_id,
@@ -91,4 +103,7 @@ def load_config(scope: Construct) -> Config:
         saml_providers=list(ctx("saml_providers", [])),
         provision_on_index=_flag(ctx("provision_on_index", False)),
         web_origin=web_origin,
+        guardrail_grounding_threshold=grounding,
+        guardrail_relevance_threshold=relevance,
+        guardrail_filter_strength=strength,
     )

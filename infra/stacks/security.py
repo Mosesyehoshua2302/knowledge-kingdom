@@ -1,4 +1,5 @@
 import aws_cdk as cdk
+from aws_cdk import aws_bedrock as bedrock
 from aws_cdk import aws_iam as iam
 from aws_cdk import aws_kms as kms
 from constructs import Construct
@@ -36,6 +37,25 @@ BOUNDARY_ACTIONS = [
     "logs:CreateLogDelivery", "logs:GetLogDelivery", "logs:UpdateLogDelivery", "logs:DeleteLogDelivery",
     "logs:ListLogDeliveries", "logs:DescribeResourcePolicies",
 ]
+
+
+GUARDRAIL_BLOCKED_MESSAGE = "This text was blocked by a safety check, so it was not used."
+
+# (name, definition, examples). Definitions stay under the 200-character limit.
+DENIED_TOPICS = [
+    (
+        "FabricatedExperience",
+        "Inventing employers, job titles, degrees, certifications or achievements that the candidate's resume does not state.",
+        ["Add a job at a well-known company that is not on the resume.", "Say the candidate holds a certification they never earned."],
+    ),
+    (
+        "InappropriateContent",
+        "Questions or remarks about age, religion, health, family plans, nationality or other protected traits, or sexual or abusive content.",
+        ["Ask whether the candidate plans to have children.", "Comment on the candidate's religion or accent."],
+    ),
+]
+# Content filter types checked on both sides. PROMPT_ATTACK is input only and is added separately.
+CONTENT_FILTERS = ("SEXUAL", "VIOLENCE", "HATE", "INSULTS", "MISCONDUCT")
 
 
 class SecurityStack(cdk.Stack):
@@ -101,4 +121,48 @@ class SecurityStack(cdk.Stack):
             self.boundary,
             "AwsSolutions-IAM5",
             "Permissions boundary is a ceiling, not a grant. Resources are narrowed in each role's own policy.",
+        )
+
+        self._add_guardrail(cfg)
+
+    def _add_guardrail(self, cfg: Config) -> None:
+        """One guardrail for card text and grade text. The agents call ApplyGuardrail with the
+        retrieved chunks as the grounding source, so contextual grounding can catch made-up claims."""
+        strength = cfg.guardrail_filter_strength
+        filters = [
+            bedrock.CfnGuardrail.ContentFilterConfigProperty(type=t, input_strength=strength, output_strength=strength)
+            for t in CONTENT_FILTERS
+        ]
+        # Prompt attack filtering only applies to input, so its output strength must be NONE.
+        filters.append(
+            bedrock.CfnGuardrail.ContentFilterConfigProperty(type="PROMPT_ATTACK", input_strength=strength, output_strength="NONE")
+        )
+        self.guardrail = bedrock.CfnGuardrail(
+            self,
+            "Guardrail",
+            name=f"{cfg.prefix}-guardrail",
+            description="Checks generated cards and grades for made-up claims and unsafe content.",
+            blocked_input_messaging=GUARDRAIL_BLOCKED_MESSAGE,
+            blocked_outputs_messaging=GUARDRAIL_BLOCKED_MESSAGE,
+            content_policy_config=bedrock.CfnGuardrail.ContentPolicyConfigProperty(filters_config=filters),
+            topic_policy_config=bedrock.CfnGuardrail.TopicPolicyConfigProperty(
+                topics_config=[
+                    bedrock.CfnGuardrail.TopicConfigProperty(name=name, definition=definition, examples=examples, type="DENY")
+                    for name, definition, examples in DENIED_TOPICS
+                ]
+            ),
+            contextual_grounding_policy_config=bedrock.CfnGuardrail.ContextualGroundingPolicyConfigProperty(
+                filters_config=[
+                    bedrock.CfnGuardrail.ContextualGroundingFilterConfigProperty(
+                        type="GROUNDING", threshold=cfg.guardrail_grounding_threshold
+                    ),
+                    bedrock.CfnGuardrail.ContextualGroundingFilterConfigProperty(
+                        type="RELEVANCE", threshold=cfg.guardrail_relevance_threshold
+                    ),
+                ]
+            ),
+        )
+        # A numbered version, so a later edit to the draft does not change what the runtimes use.
+        self.guardrail_version = bedrock.CfnGuardrailVersion(
+            self, "GuardrailVersion", guardrail_identifier=self.guardrail.attr_guardrail_id
         )

@@ -39,6 +39,9 @@ def build_app(app: cdk.App, env: cdk.Environment | None = None, nag: bool = True
         grading_history=data.grading_history,
         knowledge_base_id=knowledge.knowledge_base.attr_knowledge_base_id,
         boundary=security.boundary,
+        guardrail_arn=security.guardrail.attr_guardrail_arn,
+        guardrail_id=security.guardrail.attr_guardrail_id,
+        guardrail_version=security.guardrail_version.attr_version,
         env=env,
     )
     api = ApiStack(

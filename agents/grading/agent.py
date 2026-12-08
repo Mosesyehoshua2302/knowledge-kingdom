@@ -11,16 +11,18 @@ returns `{"grade": {...}}` or `{"error": ...}`. It writes nothing: the
 WriteGrade step stores the grade.
 """
 import json
+import logging
 from decimal import Decimal
 from pathlib import Path
 
-from agents.shared import state, validate
+from agents.shared import guardrail, state, validate
 from agents.shared.model import BedrockModel
 
 from .feedback import attach_deferred_feedback
 from .scoring import DOMAINS, answered_cards, compute_scores, latest_applied
 
 PROMPT = (Path(__file__).parent / "prompt.txt").read_text().rstrip("\n")
+log = logging.getLogger(__name__)
 MODEL_ENV = "GRADING_MODEL_ID"
 HISTORY_LIMIT = 5
 
@@ -38,6 +40,14 @@ improvement_plan, comparison, deferred_feedback.
 
 class GradingError(Exception):
     """The model could not produce a grade that matches the computed numbers."""
+
+
+def written_text(grade: dict) -> str:
+    """The model-written parts of a grade: rationale, comparison summary and the plan."""
+    parts = [grade.get("rationale") or "", (grade.get("comparison") or {}).get("summary") or ""]
+    for w in (grade.get("improvement_plan") or {}).get("weaknesses") or []:
+        parts += [w.get("weakness") or "", w.get("practice") or ""]
+    return "\n".join(parts)
 
 
 def _plain(value):
@@ -133,6 +143,7 @@ def run_grade(user_id: str, session_id: str, session: dict, previous: list[dict]
     card_ids = {c.get("card_id") for c in session.get("flashcards") or []}
     user = _render(session_id, mode, session, scores, comparison, previous)
     problems: list[str] = []
+    blocked = False
     for attempt in range(2):
         prompt = user if not problems else user + "\n\nYour last answer had these problems. Fix them and reply again:\n- " + "\n- ".join(problems)
         raw = model.complete(PROMPT, prompt)
@@ -142,10 +153,19 @@ def run_grade(user_id: str, session_id: str, session: dict, previous: list[dict]
             problems = [str(exc)]
             continue
         problems = check_grade(grade, session_id, mode, scores, comparison, card_ids)
+        blocked = False
+        if not problems:
+            verdict = guardrail.apply(written_text(grade), [user])
+            if not verdict.allowed:
+                log.warning("guardrail blocked grade guardrail_id=%s", verdict.guardrail_id)
+                blocked = True
+                problems = ["a content check blocked the rationale or plan; rewrite them using only facts from the session history"]
         if not problems:
             # Deferred feedback comes from stored evaluations, never from the model.
             grade = {**grade, "deferred_feedback": attach_deferred_feedback(session)}
             return validate.validate("grade", grade)
+    if blocked:
+        raise GradingError("the grade text was blocked by the content check twice")
     raise GradingError("the model's grade did not match the computed scores: " + "; ".join(problems))
 
 

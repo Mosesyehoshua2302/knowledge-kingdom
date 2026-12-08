@@ -39,6 +39,8 @@ class AgentSpec:
     model_env: str = "PROFILER_MODEL_ID"
     # Actions on the user's own GradingHistory rows, through the tenant role. Empty means no access.
     grading_actions: tuple[str, ...] = ()
+    # Checks the text it writes with the guardrail (bedrock:ApplyGuardrail on that guardrail only).
+    uses_guardrail: bool = False
 
 
 AGENTS = [
@@ -51,17 +53,33 @@ AGENTS = [
         uses_model=True,
         uses_knowledge_base=True,
         model_env="EXPERIENCE_MODEL_ID",
+        uses_guardrail=True,
     ),
     # The other three specialists read the session row (mode) and the session's JD. They write
     # nothing either: WriteTab stores their cards and the company brief.
-    AgentSpec("technical", ("dynamodb:GetItem",), uses_model=True, uses_knowledge_base=True, model_env="TECHNICAL_MODEL_ID"),
-    AgentSpec("behavioral", ("dynamodb:GetItem",), uses_model=True, uses_knowledge_base=True, model_env="BEHAVIORAL_MODEL_ID"),
+    AgentSpec(
+        "technical",
+        ("dynamodb:GetItem",),
+        uses_model=True,
+        uses_knowledge_base=True,
+        model_env="TECHNICAL_MODEL_ID",
+        uses_guardrail=True,
+    ),
+    AgentSpec(
+        "behavioral",
+        ("dynamodb:GetItem",),
+        uses_model=True,
+        uses_knowledge_base=True,
+        model_env="BEHAVIORAL_MODEL_ID",
+        uses_guardrail=True,
+    ),
     AgentSpec(
         "company_researcher",
         ("dynamodb:GetItem",),
         uses_model=True,
         uses_knowledge_base=True,
         model_env="COMPANY_MODEL_ID",
+        uses_guardrail=True,
     ),
     # Reads the session row and the user's last grades. It writes nothing: WriteGrade stores the grade.
     AgentSpec(
@@ -70,6 +88,7 @@ AGENTS = [
         uses_model=True,
         model_env="GRADING_MODEL_ID",
         grading_actions=("dynamodb:Query",),
+        uses_guardrail=True,
     ),
 ]
 
@@ -100,12 +119,16 @@ class AgentsStack(cdk.Stack):
         grading_history: dynamodb.ITable,
         knowledge_base_id: str,
         boundary: iam.IManagedPolicy,
+        guardrail_arn: str,
+        guardrail_id: str,
+        guardrail_version: str,
         **kwargs,
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
         self.runtimes: dict[str, agentcore.CfnRuntime] = {}
         self.execution_roles: dict[str, iam.Role] = {}
         self.tenant_roles: dict[str, iam.Role] = {}
+        self._guardrail = (guardrail_arn, guardrail_id, guardrail_version)
 
         for spec in AGENTS:
             self._add_agent(cfg, spec, key, session_state, grading_history, knowledge_base_id, boundary)
@@ -149,6 +172,11 @@ class AgentsStack(cdk.Stack):
             env["KNOWLEDGE_BASE_ID"] = knowledge_base_id
         if spec.uses_model:
             env[spec.model_env] = cfg.model_id
+        if spec.uses_guardrail:
+            arn, guardrail_id, version = self._guardrail
+            role.add_to_principal_policy(iam.PolicyStatement(actions=["bedrock:ApplyGuardrail"], resources=[arn]))
+            env["GUARDRAIL_ID"] = guardrail_id
+            env["GUARDRAIL_VERSION"] = version
 
         runtime = agentcore.CfnRuntime(
             self,
