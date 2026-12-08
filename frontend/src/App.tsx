@@ -167,7 +167,7 @@ function Shell({ api, user, auth, store }: { api: Api; user: AuthUser; auth: Aut
             <TabBar />
             <div role="tabpanel" id={panelId} aria-labelledby={tabId(active)} tabIndex={0} className="panel-body" key={`${sessionId}-${active}`}>
               {active === "results" ? (
-                <Results api={api} sessionId={sessionId} />
+                <Results />
               ) : (
                 <>
                   <h2 className="page-title">{TAB_LABELS[active]}</h2>

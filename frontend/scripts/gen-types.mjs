@@ -11,7 +11,13 @@ const schemaDir = resolve(here, "../../agents/shared/schemas");
 const outFile = resolve(here, "../src/api/generated/schemas.ts");
 const check = process.argv.includes("--check");
 
-const NAMES = ["flashcard", "evaluation_result", "cards", "gap_analysis"];
+const NAMES = [
+  "flashcard",
+  "evaluation_result",
+  "cards",
+  "gap_analysis",
+  "grade",
+];
 const ID_PREFIX = "https://interview-coach.local/schemas/";
 
 // The schemas refer to each other by their $id. Resolve those to the local files.
@@ -37,7 +43,10 @@ for (const name of NAMES) {
     cwd: schemaDir,
     additionalProperties: false,
     // Flashcard is declared once, from its own schema. The schemas that refer to it reuse that name.
-    declareExternallyReferenced: name === "flashcard" || name === "gap_analysis",
+    declareExternallyReferenced:
+      name === "flashcard" || name === "gap_analysis" || name === "grade",
+    // A plain array for "at most three weaknesses" instead of a union of tuples.
+    ...(name === "grade" ? { maxItems: -1 } : {}),
     $refOptions: { resolve: { interview: resolver } },
     style: { singleQuote: false, printWidth: 100 },
   });

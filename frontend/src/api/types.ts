@@ -1,7 +1,9 @@
 // What the API sends to the browser. Shapes follow services/voice/views.py (cards, hints,
 // evaluation events), services/ingestion/handlers.py (uploads) and services/provisioning
 // (tab events). Enums come from the generated schema types so they cannot drift.
-import type { EvaluationResult, Flashcard } from "./generated/schemas";
+import type { EvaluationResult, Flashcard, Grade } from "./generated/schemas";
+
+export type { Grade };
 
 export type Tab = Flashcard["card_type"];
 export type Difficulty = Flashcard["difficulty"];
@@ -144,13 +146,50 @@ export interface EvaluationFailedEvent {
   message: string;
 }
 
+/** 202 from POST /sessions/{id}/grade. The result arrives later as `grading_complete`. */
+export interface GradeStarted {
+  session_id: string;
+  status: "grading";
+  graded_at: string;
+}
+
+/** One point of the readiness trend. Oldest first in the event. */
+export interface TrendPoint {
+  graded_at: string;
+  session_id: string;
+  readiness_score: number | null;
+}
+
+/**
+ * Sent when a GradeSession run ends. This is the only way the app receives a grade:
+ * the REST API has no route to read grades back.
+ */
+export type GradingCompleteEvent =
+  | {
+      type: "grading_complete";
+      session_id: string;
+      graded_at: string;
+      status: "complete";
+      /** Deferred feedback entries are cut to 300 characters in the event. */
+      grade: Grade;
+      trend: TrendPoint[];
+    }
+  | {
+      type: "grading_complete";
+      session_id: string;
+      graded_at: string;
+      status: "failed";
+      message: string;
+    };
+
 export type ServerEvent =
   | { type: "tab_ready"; session_id: string; tab: Tab }
   | { type: "tab_failed"; session_id: string; tab: Tab }
   | (EvaluationEvent & { type: "evaluation_ready" })
   | (EvaluationFailedEvent & { type: "evaluation_failed" })
   | { type: "reindex_ready"; version: number }
-  | { type: "index_failed"; source_type: "resume" | "jd"; session_id?: string };
+  | { type: "index_failed"; source_type: "resume" | "jd"; session_id?: string }
+  | GradingCompleteEvent;
 
 export function isTab(value: unknown): value is Tab {
   return (

@@ -22,7 +22,36 @@ export interface Notifier {
   stop(): void;
 }
 
-const KNOWN = new Set(["tab_ready", "tab_failed", "evaluation_ready", "evaluation_failed", "reindex_ready", "index_failed"]);
+const KNOWN = new Set([
+  "tab_ready",
+  "tab_failed",
+  "evaluation_ready",
+  "evaluation_failed",
+  "reindex_ready",
+  "index_failed",
+  "grading_complete",
+]);
+
+function isGradingComplete(event: Record<string, unknown>): boolean {
+  if (
+    typeof event.session_id !== "string" ||
+    typeof event.graded_at !== "string"
+  )
+    return false;
+  if (event.status === "failed") return typeof event.message === "string";
+  if (event.status !== "complete") return false;
+  const grade = event.grade as Record<string, unknown> | null | undefined;
+  return (
+    !!grade &&
+    typeof grade === "object" &&
+    typeof grade.domain_scores === "object" &&
+    grade.domain_scores !== null &&
+    typeof grade.improvement_plan === "object" &&
+    grade.improvement_plan !== null &&
+    Array.isArray(grade.deferred_feedback) &&
+    Array.isArray(event.trend)
+  );
+}
 
 /** Accepts a raw message and returns an event the app knows how to handle, or null. */
 export function parseEvent(data: unknown): ServerEvent | null {
@@ -34,10 +63,27 @@ export function parseEvent(data: unknown): ServerEvent | null {
     return null;
   }
   if (!value || typeof value !== "object") return null;
-  const event = value as { type?: unknown; tab?: unknown; session_id?: unknown; card_id?: unknown };
+  const event = value as {
+    type?: unknown;
+    tab?: unknown;
+    session_id?: unknown;
+    card_id?: unknown;
+  };
   if (typeof event.type !== "string" || !KNOWN.has(event.type)) return null;
-  if ((event.type === "tab_ready" || event.type === "tab_failed") && (!isTab(event.tab) || typeof event.session_id !== "string")) return null;
-  if ((event.type === "evaluation_ready" || event.type === "evaluation_failed") && (typeof event.session_id !== "string" || typeof event.card_id !== "string")) {
+  if (
+    event.type === "grading_complete" &&
+    !isGradingComplete(value as Record<string, unknown>)
+  )
+    return null;
+  if (
+    (event.type === "tab_ready" || event.type === "tab_failed") &&
+    (!isTab(event.tab) || typeof event.session_id !== "string")
+  )
+    return null;
+  if (
+    (event.type === "evaluation_ready" || event.type === "evaluation_failed") &&
+    (typeof event.session_id !== "string" || typeof event.card_id !== "string")
+  ) {
     return null;
   }
   return value as ServerEvent;
@@ -45,7 +91,8 @@ export function parseEvent(data: unknown): ServerEvent | null {
 
 export function createNotifier(opts: NotifierOptions): Notifier {
   const Impl = opts.WebSocketImpl ?? WebSocket;
-  const backoff = opts.backoff ?? ((n: number) => Math.min(30_000, 1000 * 2 ** (n - 1)));
+  const backoff =
+    opts.backoff ?? ((n: number) => Math.min(30_000, 1000 * 2 ** (n - 1)));
   let socket: WebSocket | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let attempts = 0;

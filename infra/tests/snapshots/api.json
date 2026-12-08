@@ -939,6 +939,159 @@
       },
       "Type": "AWS::ApiGatewayV2::Route"
     },
+    "GradeStartRoleDefaultPolicy1D77617A": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "sts:AssumeRole",
+                "sts:TagSession"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "GradeStartTenantRole44D9063C",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Action": "states:StartExecution",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":states:us-east-1:111111111111:stateMachine:interview-coach-dev-GradeSession"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "StartGradeFnLogsF1CAE504",
+                  "Arn"
+                ]
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "GradeStartRoleDefaultPolicy1D77617A",
+        "Roles": [
+          {
+            "Ref": "GradeStartRoleE4BC01B1"
+          }
+        ]
+      },
+      "Type": "AWS::IAM::Policy"
+    },
+    "GradeStartRoleE4BC01B1": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PermissionsBoundary": {
+          "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputRefRoleBoundary507E8DE008147A7C"
+        }
+      },
+      "Type": "AWS::IAM::Role"
+    },
+    "GradeStartTenantRole44D9063C": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "sts:AssumeRole",
+                "sts:TagSession"
+              ],
+              "Condition": {
+                "ForAllValues:StringEquals": {
+                  "aws:TagKeys": [
+                    "user_id"
+                  ]
+                },
+                "StringLike": {
+                  "aws:RequestTag/user_id": "?*"
+                }
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::GetAtt": [
+                    "GradeStartRoleE4BC01B1",
+                    "Arn"
+                  ]
+                }
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PermissionsBoundary": {
+          "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputRefRoleBoundary507E8DE008147A7C"
+        }
+      },
+      "Type": "AWS::IAM::Role"
+    },
+    "GradeStartTenantRoleDefaultPolicy07D79016": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "dynamodb:GetItem",
+              "Condition": {
+                "ForAllValues:StringEquals": {
+                  "dynamodb:LeadingKeys": [
+                    "${aws:PrincipalTag/user_id}"
+                  ]
+                }
+              },
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputFnGetAttSessionState49CFAFDDArnC71739A2"
+              }
+            },
+            {
+              "Action": "kms:Decrypt",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttDataKey17AFBB84ArnCE2A1BC6"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "GradeStartTenantRoleDefaultPolicy07D79016",
+        "Roles": [
+          {
+            "Ref": "GradeStartTenantRole44D9063C"
+          }
+        ]
+      },
+      "Type": "AWS::IAM::Policy"
+    },
     "HintFnC897E312": {
       "DependsOn": [
         "HintRoleDefaultPolicy5681F7FF",
@@ -1260,7 +1413,7 @@
       "Type": "AWS::IAM::Role",
       "UpdateReplacePolicy": "Retain"
     },
-    "RestApiDeployment180EC503bcd19011eb26b5f308a0abaf3971f020": {
+    "RestApiDeployment180EC5035e94b4d169a1f1c64bdb8a28fbd36525": {
       "DependsOn": [
         "RestApiprofileDELETED7017E23",
         "RestApiprofile3FCEAD9F",
@@ -1313,7 +1466,7 @@
           "Format": "{\"requestId\":\"$context.requestId\",\"ip\":\"$context.identity.sourceIp\",\"requestTime\":\"$context.requestTime\",\"httpMethod\":\"$context.httpMethod\",\"resourcePath\":\"$context.resourcePath\",\"status\":\"$context.status\",\"protocol\":\"$context.protocol\",\"responseLength\":\"$context.responseLength\"}"
         },
         "DeploymentId": {
-          "Ref": "RestApiDeployment180EC503bcd19011eb26b5f308a0abaf3971f020"
+          "Ref": "RestApiDeployment180EC5035e94b4d169a1f1c64bdb8a28fbd36525"
         },
         "MethodSettings": [
           {
@@ -2060,24 +2213,28 @@
         },
         "HttpMethod": "POST",
         "Integration": {
-          "IntegrationResponses": [
-            {
-              "ResponseTemplates": {
-                "application/json": "{\"message\": \"not implemented\"}"
-              },
-              "StatusCode": "501"
-            }
-          ],
-          "RequestTemplates": {
-            "application/json": "{\"statusCode\": 501}"
-          },
-          "Type": "MOCK"
-        },
-        "MethodResponses": [
-          {
-            "StatusCode": "501"
+          "IntegrationHttpMethod": "POST",
+          "Type": "AWS_PROXY",
+          "Uri": {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition"
+                },
+                ":apigateway:us-east-1:lambda:path/2015-03-31/functions/",
+                {
+                  "Fn::GetAtt": [
+                    "StartGradeFn95DB7FD0",
+                    "Arn"
+                  ]
+                },
+                "/invocations"
+              ]
+            ]
           }
-        ],
+        },
         "RequestValidatorId": {
           "Ref": "RestApiValidator91FA1047"
         },
@@ -2089,6 +2246,68 @@
         }
       },
       "Type": "AWS::ApiGateway::Method"
+    },
+    "RestApisessionsidgradePOSTApiPermissionTestinterviewcoachdevapiRestApiCB3C5CD5POSTsessionsidgrade70450EF3": {
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "StartGradeFn95DB7FD0",
+            "Arn"
+          ]
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition"
+              },
+              ":execute-api:us-east-1:111111111111:",
+              {
+                "Ref": "RestApi0C43BF4B"
+              },
+              "/test-invoke-stage/POST/sessions/*/grade"
+            ]
+          ]
+        }
+      },
+      "Type": "AWS::Lambda::Permission"
+    },
+    "RestApisessionsidgradePOSTApiPermissioninterviewcoachdevapiRestApiCB3C5CD5POSTsessionsidgrade18E61E90": {
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "StartGradeFn95DB7FD0",
+            "Arn"
+          ]
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition"
+              },
+              ":execute-api:us-east-1:111111111111:",
+              {
+                "Ref": "RestApi0C43BF4B"
+              },
+              "/",
+              {
+                "Ref": "RestApiDeploymentStagev1FE0EB7F7"
+              },
+              "/POST/sessions/*/grade"
+            ]
+          ]
+        }
+      },
+      "Type": "AWS::Lambda::Permission"
     },
     "RestApisessionsidindexrefreshA6CC9A57": {
       "Properties": {
@@ -2480,6 +2699,70 @@
         ]
       },
       "Type": "AWS::IAM::Policy"
+    },
+    "StartGradeFn95DB7FD0": {
+      "DependsOn": [
+        "GradeStartRoleDefaultPolicy1D77617A",
+        "GradeStartRoleE4BC01B1"
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64"
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-111111111111-us-east-1",
+          "S3Key": "ASSET.zip"
+        },
+        "Environment": {
+          "Variables": {
+            "GRADE_STATE_MACHINE_ARN": {
+              "Fn::Join": [
+                "",
+                [
+                  "arn:",
+                  {
+                    "Ref": "AWS::Partition"
+                  },
+                  ":states:us-east-1:111111111111:stateMachine:interview-coach-dev-GradeSession"
+                ]
+              ]
+            },
+            "SESSION_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefSessionState49CFAFDDAE48C4F7"
+            },
+            "TENANT_ROLE_ARN": {
+              "Fn::GetAtt": [
+                "GradeStartTenantRole44D9063C",
+                "Arn"
+              ]
+            }
+          }
+        },
+        "Handler": "grading.handlers.start_grade",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "StartGradeFnLogsF1CAE504"
+          }
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "GradeStartRoleE4BC01B1",
+            "Arn"
+          ]
+        },
+        "Runtime": "python3.12",
+        "Timeout": 30
+      },
+      "Type": "AWS::Lambda::Function"
+    },
+    "StartGradeFnLogsF1CAE504": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "RetentionInDays": 30
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Retain"
     },
     "UploadHandlerRole52E7C436": {
       "Properties": {

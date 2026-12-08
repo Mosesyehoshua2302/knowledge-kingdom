@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import type { CardView as Card, Tab } from "../api/types";
 import { useApp } from "../state/StoreContext";
 import type { RecorderDeps } from "../audio/useRecorder";
@@ -8,9 +9,21 @@ import { ProgressBar } from "./ProgressBar";
 import { Recorder } from "./Recorder";
 import { progressOf } from "../state/cards";
 
-const DIFFICULTY = { basic: "Basic", intermediate: "Intermediate", advanced: "Advanced" } as const;
+const DIFFICULTY = {
+  basic: "Basic",
+  intermediate: "Intermediate",
+  advanced: "Advanced",
+} as const;
 
-export function CardView({ tab, card, recorderDeps }: { tab: Tab; card: Card; recorderDeps?: RecorderDeps }) {
+export function CardView({
+  tab,
+  card,
+  recorderDeps,
+}: {
+  tab: Tab;
+  card: Card;
+  recorderDeps?: RecorderDeps;
+}) {
   const mode = useApp((s) => s.mode);
   const cards = useApp((s) => s.tabs[tab].cards);
   const pendingMap = useApp((s) => s.pending);
@@ -21,6 +34,16 @@ export function CardView({ tab, card, recorderDeps }: { tab: Tab; card: Card; re
   const hint = useApp((s) => s.requestHint);
   const next = useApp((s) => s.nextCard);
   const refresh = useApp((s) => s.refreshTab);
+  const focusCard = useApp((s) => s.focusCard);
+  const clearFocus = useApp((s) => s.clearFocus);
+  const ref = useRef<HTMLElement>(null);
+
+  // A retry link on Results sends the user here. Move focus to the card so they land on it.
+  useEffect(() => {
+    if (focusCard !== card.card_id) return;
+    ref.current?.focus();
+    clearFocus();
+  }, [focusCard, card.card_id, clearFocus]);
 
   const waiting = card.card_id in pendingMap;
   const open = card.status === "not_started" || card.status === "in_progress";
@@ -30,25 +53,57 @@ export function CardView({ tab, card, recorderDeps }: { tab: Tab; card: Card; re
   const showNext = mode === "learning" && !!evaluated && !waiting;
 
   return (
-    <article className="card" aria-labelledby="card-prompt" data-card-id={card.card_id}>
+    <article
+      ref={ref}
+      tabIndex={-1}
+      className="card"
+      aria-labelledby="card-prompt"
+      data-card-id={card.card_id}
+    >
       <header className="card-head">
         <span className="chip">{DIFFICULTY[card.difficulty]}</span>
-        <ProgressBar done={progress.done} total={progress.total} label="Progress in this tab" />
+        <ProgressBar
+          done={progress.done}
+          total={progress.total}
+          label="Progress in this tab"
+        />
       </header>
       <p id="card-prompt" className="prompt">
         {card.prompt_content}
       </p>
       <div className="button-row">
-        <AudioButton url={card.prompt_audio_url} label="Play the question" onFailed={() => void refresh(tab)} />
+        <AudioButton
+          url={card.prompt_audio_url}
+          label="Play the question"
+          onFailed={() => void refresh(tab)}
+        />
       </div>
-      <HintButton card={card} mode={mode} hintText={hintText} onRequest={() => hint(card)} />
+      <HintButton
+        card={card}
+        mode={mode}
+        hintText={hintText}
+        onRequest={() => hint(card)}
+      />
       {open && !showNext ? (
-        <Recorder busy={waiting} onSubmit={(recording) => submit(card, recording)} deps={recorderDeps} />
+        <Recorder
+          busy={waiting}
+          onSubmit={(recording) => submit(card, recording)}
+          deps={recorderDeps}
+        />
       ) : null}
-      <FeedbackPanel mode={mode} result={result} failure={failure} waiting={waiting} />
+      <FeedbackPanel
+        mode={mode}
+        result={result}
+        failure={failure}
+        waiting={waiting}
+      />
       {showNext ? (
         <div className="button-row">
-          <button type="button" className="btn btn-primary" onClick={() => next(tab, followUp)}>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => next(tab, followUp)}
+          >
             {followUp ? "Go to the follow-up" : "Next card"}
           </button>
         </div>

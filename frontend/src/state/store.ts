@@ -8,11 +8,14 @@ import {
   TABS,
   type CardView,
   type EvaluationEvent,
+  type Grade,
+  type GradingCompleteEvent,
   type Mode,
   type ServerEvent,
   type SessionSummary,
   type Tab,
   type TabStatus,
+  type TrendPoint,
 } from "../api/types";
 
 export interface TabData {
@@ -36,6 +39,63 @@ export interface Recording {
 
 export type ActiveTab = Tab | "results";
 
+export type GradingStatus = "idle" | "grading" | "complete" | "failed";
+
+export interface GradingState {
+  status: GradingStatus;
+  /** The run the screen is waiting for, or the one it shows. */
+  gradedAt: string | null;
+  grade: Grade | null;
+  trend: TrendPoint[];
+  message: string | null;
+}
+
+const idleGrading = (): GradingState => ({
+  status: "idle",
+  gradedAt: null,
+  grade: null,
+  trend: [],
+  message: null,
+});
+
+// The last complete grade per session lives in sessionStorage. The REST API has no route
+// to read grades back, so without it a reload would lose the result. sessionStorage (not
+// localStorage) because a grade holds feedback about the user's own answers: it should end
+// with the browser tab and never be left behind on a shared computer.
+const gradeKey = (sessionId: string) => `ic.grade.${sessionId}`;
+
+interface SavedGrade {
+  graded_at: string;
+  grade: Grade;
+  trend: TrendPoint[];
+}
+
+function saveGrade(sessionId: string, saved: SavedGrade) {
+  try {
+    sessionStorage.setItem(gradeKey(sessionId), JSON.stringify(saved));
+  } catch {
+    // Storage full or blocked: the grade still shows until the page is reloaded.
+  }
+}
+
+function loadGrade(sessionId: string): GradingState {
+  try {
+    const raw = sessionStorage.getItem(gradeKey(sessionId));
+    if (!raw) return idleGrading();
+    const saved = JSON.parse(raw) as SavedGrade;
+    if (!saved?.grade || typeof saved.graded_at !== "string") return idleGrading();
+    return {
+      status: "complete",
+      gradedAt: saved.graded_at,
+      grade: saved.grade,
+      trend: Array.isArray(saved.trend) ? saved.trend : [],
+      message: null,
+    };
+  } catch {
+    return idleGrading();
+  }
+}
+
 export interface AppState {
   sessions: SessionSummary[];
   sessionsLoaded: boolean;
@@ -58,6 +118,9 @@ export interface AppState {
   /** True while the onboarding page is wanted even though sessions exist. */
   onboarding: boolean;
   error: string | null;
+  grading: GradingState;
+  /** A card to move keyboard focus to once its tab shows it (Results retry links). */
+  focusCard: string | null;
 }
 
 export interface AppActions {
@@ -73,6 +136,10 @@ export interface AppActions {
   requestHint(card: CardView): Promise<void>;
   submitAnswer(card: CardView, recording: Recording): Promise<void>;
   nextCard(tab: Tab, to?: string | null): void;
+  startGrading(): Promise<void>;
+  /** Open the tab that holds this card and put the card on screen. */
+  retryCard(cardId: string, domain: Tab): void;
+  clearFocus(): void;
   handleEvent(event: ServerEvent): void;
   pushToast(kind: Toast["kind"], text: string): void;
   dismissToast(id: number): void;
@@ -110,6 +177,8 @@ function initial(): AppState {
     toasts: [],
     onboarding: false,
     error: null,
+    grading: idleGrading(),
+    focusCard: null,
   };
 }
 
@@ -132,6 +201,29 @@ export function createAppStore(api: Api): AppStore {
     const findTab = (cardId: string): Tab | null =>
       TABS.find((t) => get().tabs[t].cards.some((c) => c.card_id === cardId)) ??
       null;
+    const onGradingComplete = (event: GradingCompleteEvent) => {
+      if (event.status === "complete") {
+        saveGrade(event.session_id, { graded_at: event.graded_at, grade: event.grade, trend: event.trend });
+      }
+      if (!sessionIs(event.session_id)) {
+        const found = get().sessions.find((s) => s.session_id === event.session_id);
+        const name = found ? `${found.job_title}${found.company ? ` at ${found.company}` : ""}` : "another session";
+        if (event.status === "complete") get().pushToast("info", `Your results for ${name} are ready.`);
+        return;
+      }
+      // An older run finishing late must not replace a newer one.
+      const current = get().grading.gradedAt;
+      if (current && event.graded_at < current) return;
+      if (event.status === "complete") {
+        set({
+          grading: { status: "complete", gradedAt: event.graded_at, grade: event.grade, trend: event.trend, message: null },
+        });
+        get().pushToast("info", "Your results are ready.");
+      } else {
+        set((s) => ({ grading: { ...s.grading, status: "failed", gradedAt: event.graded_at, message: event.message } }));
+        get().pushToast("error", event.message);
+      }
+    };
     const dropPending = (cardId: string) =>
       set((s) => {
         const { [cardId]: _gone, ...rest } = s.pending;
@@ -162,6 +254,7 @@ export function createAppStore(api: Api): AppStore {
           sessionsLoaded: true,
           toasts: get().toasts,
           sessionId: id,
+          grading: loadGrade(id),
         });
         await get().refreshAll();
       },
@@ -322,6 +415,46 @@ export function createAppStore(api: Api): AppStore {
         }));
       },
 
+      async startGrading() {
+        const id = get().sessionId;
+        if (!id || get().grading.status === "grading") return;
+        const previous = get().grading;
+        set({ grading: { ...previous, status: "grading", message: null } });
+        try {
+          const started = await api.grade(id);
+          if (!sessionIs(id)) return;
+          set((s) => ({ grading: { ...s.grading, gradedAt: started.graded_at } }));
+        } catch (e) {
+          if (!sessionIs(id)) return;
+          set({
+            grading: {
+              ...previous,
+              status: "failed",
+              message: messageOf(e, "Grading could not be started. Please try again."),
+            },
+          });
+        }
+      },
+
+      retryCard(cardId, domain) {
+        const tab = findTab(cardId);
+        if (!tab) {
+          // The card is not in the loaded tab data, so open its tab and let the user pick.
+          set({ activeTab: domain, focusCard: null });
+          return;
+        }
+        set((s) => ({
+          activeTab: tab,
+          viewing: { ...s.viewing, [tab]: cardId },
+          recorded: { ...s.recorded, [tab]: false },
+          focusCard: cardId,
+        }));
+      },
+
+      clearFocus() {
+        set({ focusCard: null });
+      },
+
       handleEvent(event) {
         const state = get();
         const sessionTitle = (id: string) => {
@@ -383,6 +516,10 @@ export function createAppStore(api: Api): AppStore {
                 ? "We could not index your resume. Please upload it again."
                 : "We could not index that job description. Please add it again.",
             );
+            return;
+          }
+          case "grading_complete": {
+            onGradingComplete(event);
             return;
           }
           case "reindex_ready":

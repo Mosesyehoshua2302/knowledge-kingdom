@@ -5,16 +5,20 @@ import type {
   CardView,
   CardStatus,
   EvaluationEvent,
+  Grade,
   Mode,
   ServerEvent,
   Tab,
   TabStatus,
+  TrendPoint,
 } from "../api/types";
 import { TABS, isTab } from "../api/types";
 import {
   FIXTURE_CARDS,
+  FIXTURE_GRADES,
   FIXTURE_SESSIONS,
   FOLLOW_UP,
+  NULL_GRADE,
   type FixtureCard,
   type FixtureSession,
 } from "./fixtures";
@@ -61,6 +65,9 @@ export function createMockServer(scenario: string = "ready") {
           attempts: {},
         }));
   let nextOutcome: Outcome = "cleared";
+  let nextGrade: "ok" | "fail" = "ok";
+  /** Every grade this mock has given, oldest first, like the user's GradingHistory. */
+  const trend: TrendPoint[] = [];
   let counter = 0;
   let resumeUploaded = false;
 
@@ -152,6 +159,60 @@ export function createMockServer(scenario: string = "ready") {
       };
     }
     emit({ type: "evaluation_ready", ...event });
+  }
+
+  function finishGrade(session: MockSession, gradedAt: string) {
+    const base = {
+      type: "grading_complete" as const,
+      session_id: session.session_id,
+      graded_at: gradedAt,
+    };
+    if (nextGrade === "fail") {
+      nextGrade = "ok";
+      emit({
+        ...base,
+        status: "failed",
+        message: "We could not build your grade this time. Please try again.",
+      });
+      return;
+    }
+    const { summary, ...fixture } = FIXTURE_GRADES[session.session_id] ?? {
+      ...NULL_GRADE,
+      mode: session.mode,
+    };
+    const previous = [...trend]
+      .reverse()
+      .find((p) => p.readiness_score !== null);
+    const delta =
+      previous &&
+      fixture.readiness_score !== null &&
+      previous.readiness_score !== null
+        ? fixture.readiness_score - previous.readiness_score
+        : null;
+    const grade: Grade = {
+      ...fixture,
+      session_id: session.session_id,
+      mode: session.mode,
+      comparison: {
+        previous_count: Math.min(5, trend.length),
+        change:
+          delta === null
+            ? "first_grade"
+            : delta > 0
+              ? "improved"
+              : delta < 0
+                ? "declined"
+                : "unchanged",
+        delta,
+        summary,
+      },
+    };
+    trend.push({
+      graded_at: gradedAt,
+      session_id: session.session_id,
+      readiness_score: grade.readiness_score,
+    });
+    emit({ ...base, status: "complete", grade, trend: trend.slice(-10) });
   }
 
   const handlers = [
@@ -379,9 +440,25 @@ export function createMockServer(scenario: string = "ready") {
       });
     }),
 
-    http.post(`${API}/sessions/:id/grade`, () =>
-      HttpResponse.json({ message: "not implemented" }, { status: 501 }),
-    ),
+    // Like start_grade: 202 straight away, the result later as a `grading_complete` event.
+    http.post(`${API}/sessions/:id/grade`, ({ params }) => {
+      const session = find(params.id);
+      if (!session)
+        return HttpResponse.json(
+          { error: "session not found" },
+          { status: 404 },
+        );
+      const gradedAt = new Date(Date.now() + ++counter).toISOString();
+      setTimeout(() => finishGrade(session, gradedAt), 800);
+      return HttpResponse.json(
+        {
+          session_id: session.session_id,
+          status: "grading",
+          graded_at: gradedAt,
+        },
+        { status: 202 },
+      );
+    }),
 
     http.get(`${AUDIO}/:file`, () => {
       // Half a second of silence, so an <audio> element can load it.
@@ -412,6 +489,10 @@ export function createMockServer(scenario: string = "ready") {
     emit,
     setNextOutcome(outcome: Outcome) {
       nextOutcome = outcome;
+    },
+    /** The next grading run fails and sends `grading_complete` with status `failed`. */
+    failNextGrade() {
+      nextGrade = "fail";
     },
     /** Finish building a tab: add its cards, set it ready and send `tab_ready`. */
     markReady(sessionId: string, tab: Tab) {

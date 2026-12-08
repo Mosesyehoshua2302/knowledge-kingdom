@@ -14,6 +14,7 @@ import iam_helpers
 from config import Config
 from nag import acknowledge
 
+from .grading import GradingApi
 from .ingestion import IngestionApi
 from .provisioning import provisioning_function
 from .voice import VoiceApi
@@ -81,6 +82,8 @@ class ApiStack(cdk.Stack):
         self.voice = VoiceApi(
             self, "Voice", key=key, bucket=bucket, user_profile=user_profile, session_state=session_state, boundary=boundary
         )
+        # POST /sessions/{id}/grade: starts GradeSession for the caller's own session.
+        self.grading = GradingApi(self, "Grading", cfg=cfg, key=key, session_state=session_state, boundary=boundary)
         # PATCH /sessions/{id}: change the mode. Assumes a tenant role per request, like the upload handlers.
         patch_role = iam_helpers.new_role(self, "SessionPatchRole", iam.ServicePrincipal("lambda.amazonaws.com"), boundary)
         patch_tenant = iam_helpers.new_tenant_role(self, "SessionPatchTenantRole", patch_role, boundary)
@@ -103,6 +106,7 @@ class ApiStack(cdk.Stack):
             ("GET", "sessions/{id}/tabs/{tab}/cards"): apigw.LambdaIntegration(self.voice.list_cards),
             ("POST", "sessions/{id}/cards/{card_id}/answer"): apigw.LambdaIntegration(self.voice.submit_answer),
             ("POST", "sessions/{id}/cards/{card_id}/hint"): apigw.LambdaIntegration(self.voice.request_hint),
+            ("POST", "sessions/{id}/grade"): apigw.LambdaIntegration(self.grading.start_grade),
         }
 
         # WebSocket connections, one row per open socket.

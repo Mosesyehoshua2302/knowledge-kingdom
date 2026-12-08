@@ -4,19 +4,20 @@ CDK app (Python) for every shared AWS resource: KMS, Cognito, DynamoDB, S3, the 
 
 ## Stacks
 
-| Stack                                | What it holds                                                                                                                                                                                                                                                                                    |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `interview-coach-<env>-security`     | KMS key with rotation and alias, permissions boundary for app roles                                                                                                                                                                                                                              |
-| `interview-coach-<env>-identity`     | Cognito user pool, web client, Google/OIDC/SAML providers from config, hosted domain                                                                                                                                                                                                             |
-| `interview-coach-<env>-data`         | `UserProfile`, `SessionState` (+ `user_id-last_active_at-index`), `GradingHistory`                                                                                                                                                                                                               |
-| `interview-coach-<env>-storage`      | Documents bucket for resumes, JDs, audio and Knowledge Base chunk files. EventBridge delivery is on                                                                                                                                                                                              |
-| `interview-coach-<env>-knowledge`    | S3 Vectors bucket and index, Knowledge Base, S3 data source (`chunks/` only, no Bedrock chunking), model ID parameters                                                                                                                                                                           |
-| `interview-coach-<env>-agents`       | One AgentCore Runtime per agent (Profiler, Router, the four specialists and Grading), each with its own execution role and tenant role                                                                                                                                                                    |
-| `interview-coach-<env>-api`          | REST API with Cognito authorizer, WebSocket API for notifications, `Connections` table. `POST /profile/resume`, `POST /sessions` and `PATCH /sessions/{id}` call Lambdas; other routes are 501 stubs. The WebSocket `$connect` route checks the Cognito token (`?token=`) in a Lambda authorizer |
-| `interview-coach-<env>-provisioning` | `ProvisionSession` state machine and its three Lambdas (`invoke_agent`, `mark_tab`, `write_tab`)                                                                                                                                                                                                 |
-| `interview-coach-<env>-voice`        | `EvaluateAnswer` state machine, its step Lambdas and the audio upload rule (spec 06)                                                                                                                                                                                                             |
-| `interview-coach-<env>-ingestion`    | Upload event rule, queue and DLQ, indexer and cleanup Lambdas. The indexer starts `ProvisionSession` once a JD is indexed                                                                                                                                                                        |
-| `interview-coach-<env>-hosting`      | Web app (spec 07): private S3 bucket, CloudFront with Origin Access Control, `/v1/*` passed through to the REST API, security headers, and the outputs the deploy workflow writes into `config.json`                                                                                              |
+| Stack                                | What it holds                                                                                                                                                                                                                                                                                                                                                   |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `interview-coach-<env>-security`     | KMS key with rotation and alias, permissions boundary for app roles                                                                                                                                                                                                                                                                                             |
+| `interview-coach-<env>-identity`     | Cognito user pool, web client, Google/OIDC/SAML providers from config, hosted domain                                                                                                                                                                                                                                                                            |
+| `interview-coach-<env>-data`         | `UserProfile`, `SessionState` (+ `user_id-last_active_at-index`), `GradingHistory`                                                                                                                                                                                                                                                                              |
+| `interview-coach-<env>-storage`      | Documents bucket for resumes, JDs, audio and Knowledge Base chunk files. EventBridge delivery is on                                                                                                                                                                                                                                                             |
+| `interview-coach-<env>-knowledge`    | S3 Vectors bucket and index, Knowledge Base, S3 data source (`chunks/` only, no Bedrock chunking), model ID parameters                                                                                                                                                                                                                                          |
+| `interview-coach-<env>-agents`       | One AgentCore Runtime per agent (Profiler, Router, the four specialists and Grading), each with its own execution role and tenant role                                                                                                                                                                                                                          |
+| `interview-coach-<env>-api`          | REST API with Cognito authorizer, WebSocket API for notifications, `Connections` table. `POST /profile/resume`, `POST /sessions`, `PATCH /sessions/{id}`, the card, answer and hint routes and `POST /sessions/{id}/grade` call Lambdas; other routes are 501 stubs. The WebSocket `$connect` route checks the Cognito token (`?token=`) in a Lambda authorizer |
+| `interview-coach-<env>-provisioning` | `ProvisionSession` state machine and its three Lambdas (`invoke_agent`, `mark_tab`, `write_tab`)                                                                                                                                                                                                                                                                |
+| `interview-coach-<env>-voice`        | `EvaluateAnswer` state machine, its step Lambdas and the audio upload rule (spec 06)                                                                                                                                                                                                                                                                            |
+| `interview-coach-<env>-grading`      | `GradeSession` state machine and its `write_grade` and `fail_grade` Lambdas (spec 08)                                                                                                                                                                                                                                                                           |
+| `interview-coach-<env>-ingestion`    | Upload event rule, queue and DLQ, indexer and cleanup Lambdas. The indexer starts `ProvisionSession` once a JD is indexed                                                                                                                                                                                                                                       |
+| `interview-coach-<env>-hosting`      | Web app (spec 07): private S3 bucket, CloudFront with Origin Access Control, `/v1/*` passed through to the REST API, security headers, and the outputs the deploy workflow writes into `config.json`                                                                                                                                                            |
 
 Stacks get resources through constructor arguments. CDK creates the cross-stack exports itself; none are named by hand.
 
@@ -113,14 +114,14 @@ AwsSolutions checks run on every synth and fail it on any finding. Acknowledged 
 
 **What a deploy does today.** The Profiler, the Router, all four specialists and the Grading Agent are deployed:
 
-| Agent                | Model id env          | Knowledge Base | `SessionState` (tenant role)       |
-| -------------------- | --------------------- | -------------- | ---------------------------------- |
-| `profiler`           | `PROFILER_MODEL_ID`   | Retrieve       | GetItem, UpdateItem                |
-| `router`             | none                  | none           | GetItem, UpdateItem                |
-| `experience_auditor` | `EXPERIENCE_MODEL_ID` | Retrieve       | GetItem                            |
-| `technical`          | `TECHNICAL_MODEL_ID`  | Retrieve       | GetItem                            |
-| `behavioral`         | `BEHAVIORAL_MODEL_ID` | Retrieve       | GetItem                            |
-| `company_researcher` | `COMPANY_MODEL_ID`    | Retrieve       | GetItem                            |
+| Agent                | Model id env          | Knowledge Base | `SessionState` (tenant role)             |
+| -------------------- | --------------------- | -------------- | ---------------------------------------- |
+| `profiler`           | `PROFILER_MODEL_ID`   | Retrieve       | GetItem, UpdateItem                      |
+| `router`             | none                  | none           | GetItem, UpdateItem                      |
+| `experience_auditor` | `EXPERIENCE_MODEL_ID` | Retrieve       | GetItem                                  |
+| `technical`          | `TECHNICAL_MODEL_ID`  | Retrieve       | GetItem                                  |
+| `behavioral`         | `BEHAVIORAL_MODEL_ID` | Retrieve       | GetItem                                  |
+| `company_researcher` | `COMPANY_MODEL_ID`    | Retrieve       | GetItem                                  |
 | `grading`            | `GRADING_MODEL_ID`    | none           | GetItem (plus Query on `GradingHistory`) |
 
 The Grading Agent has no Retrieve and no write grants. It reads the session row and queries the user's own `GradingHistory` rows (env `GRADING_TABLE`) through its tenant role, and the `WriteGrade` step stores the grade. Every model env holds the same `model_id` context value. The specialists write nothing themselves: `WriteTab` stores their cards and, for Company, the brief after checking it against `company_brief.schema.json`. The Company Researcher has no web search in v1 (null provider), so its news items are always `unknown`. A failed tab marks only itself `failed` (with a `tab_failed` notification) and its branch goes on, so when Company fails, Behavioral still runs on the competencies with `company_brief_missing`. If `invoke_agent` finds no runtime for a specialist it raises `AgentNotDeployed` and that tab fails the same way.
@@ -153,6 +154,32 @@ The `interview-coach-<env>-voice` stack holds `EvaluateAnswer` and its step Lamb
 **Polling, not Transcribe events.** Transcribe does publish `Transcribe Job State Change` events, but the Transcribe guide says EventBridge events are emitted on a best-effort basis, and waiting on one would need a task token store or a second state machine. A short polling loop is simpler, has a hard upper bound and is easy to test with the ASL runner.
 
 **Not tested against AWS.** Presigned POST with the `tagging` field against the `DenyUntaggedAudio` policy; Transcribe reading SSE-KMS audio and writing KMS-encrypted output with the caller's role (including any write-check file it puts in the output location); Polly neural voices in the deploy region; the cross-stack `invoke_agent` reference.
+
+## Grading (spec 08)
+
+`POST /sessions/{id}/grade` runs `start_grade` (in the API stack as `GradingApi`, with its own handler role and tenant role). It reads the session through the tenant role, so a missing session or another user's session is a 404. Then it starts `GradeSession` with `{user_id, session_id, graded_at}` and returns `202 {session_id, status: "grading", graded_at}`. No body is read. `user_id` is the Cognito `sub`. The handler builds the state machine ARN from its fixed name (`interview-coach-<env>-GradeSession`) because the API stack is built before the grading stack, and an import would make a cycle. Grading a session with nothing answered is allowed and gives null scores.
+
+**Flow.** `GradeAgent` (the provisioning stack's `invoke_agent` with agent `grading` and only `user_id` and `session_id` from the execution input), then `WriteGrade`, then `Done`. Every task has a retry on throttling and Lambda service errors, a `Catch` to `FailGrade` and a timeout. `WriteGrade` validates the grade against `grade.schema.json` and puts it into `GradingHistory` with `attribute_not_exists(graded_at)`. `graded_at` comes from the execution input, so a retried step writes nothing new. Execution data stays out of the KMS-encrypted log group because grades hold feedback about the user's answers. `GradeRole` is a listed exception in `tenancy.py`.
+
+**`grading_complete` event.** Sent to the grading user's sockets only:
+
+```json
+{
+  "type": "grading_complete",
+  "session_id": "s1",
+  "graded_at": "2026-03-01T10:00:00.000001Z",
+  "status": "complete | failed",
+  "grade": {
+    "...": "the GradingHistory item without user_id; deferred_feedback entries cut to 300 characters"
+  },
+  "trend": [{ "graded_at": "...", "session_id": "...", "readiness_score": 72 }],
+  "message": "only when failed"
+}
+```
+
+`trend` holds up to 10 of the user's grades, oldest first, including this one. A failed run sends only `status: "failed"` and a plain `message`, never the error. The REST API has no route to read grades back, so this event is the only way the web app gets a grade. A test checks the event for a 60-card session stays under 30 KB (the API Gateway WebSocket frame limit is 32 KB).
+
+**Not tested against AWS.** The fixed-name state machine ARN in the start role, the cross-stack `invoke_agent` reference, and log delivery to the KMS-encrypted log group.
 
 ## Web app hosting (spec 07)
 

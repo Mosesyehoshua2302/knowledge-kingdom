@@ -6,6 +6,7 @@ from config import load_config
 from .agents import AgentsStack
 from .api import ApiStack
 from .data import DataStack
+from .grading import GradingStack
 from .hosting import HostingStack
 from .identity import IdentityStack
 from .ingestion import IngestionStack
@@ -80,6 +81,19 @@ def build_app(app: cdk.App, env: cdk.Environment | None = None, nag: bool = True
         boundary=security.boundary,
         env=env,
     )
+    grading = GradingStack(
+        app,
+        f"{name}-grading",
+        cfg=cfg,
+        key=security.key,
+        grading_history=data.grading_history,
+        connections=api.connections,
+        ws_api_id=api.ws_api.ref,
+        ws_stage=api.ws_stage.stage_name,
+        invoke_agent=provisioning.invoke_agent,
+        boundary=security.boundary,
+        env=env,
+    )
     ingestion = IngestionStack(
         app,
         f"{name}-ingestion",
@@ -122,6 +136,7 @@ def build_app(app: cdk.App, env: cdk.Environment | None = None, nag: bool = True
         "provisioning": provisioning,
         "ingestion": ingestion,
         "voice": voice,
+        "grading": grading,
         "hosting": hosting,
     }
     if nag:
