@@ -394,7 +394,7 @@ test("Results: grade a Learning session, read the result and jump to a card to r
   );
   await expect(page.locator('[data-card-id="tech-0002"]')).toBeFocused();
 
-  // A reload keeps the last grade for this browser tab.
+  // A reload reads the stored grade back from the grades route.
   await page.reload();
   await page.getByRole("tab", { name: "Results" }).click();
   await expect(page.locator(".dial-number")).toHaveText("72");
@@ -437,6 +437,35 @@ test("Results: Grill feedback is held for Results and a failed run says so plain
     "We could not build your grade this time. Please try again.",
   );
   await expect(page.locator(".dial-number")).toHaveText("58");
+  await expectAccessible(page);
+});
+
+test("Results: a grade whose event never came shows after a reload, with shortened feedback marked", async ({
+  page,
+}) => {
+  await openApp(page);
+  await chooseSession(page, "Data Engineer");
+  await page.getByRole("tab", { name: "Results" }).click();
+  await page.evaluate(() => window.__mock!.dropNextGradeEvent());
+  await page.getByRole("button", { name: "Get my readiness score" }).click();
+  await expect(page.getByRole("button", { name: "Grading…" })).toBeDisabled();
+  await page.waitForFunction(() => window.__mock!.storedGrades() === 1);
+  await expect(page.getByRole("button", { name: "Grading…" })).toBeDisabled();
+
+  await page.reload();
+  await chooseSession(page, "Data Engineer");
+  await page.getByRole("tab", { name: "Results" }).click();
+  await expect(page.locator(".dial-number")).toHaveText("58");
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Your results are ready." })
+      .first(),
+  ).toBeVisible();
+  const deferred = page.getByRole("region", { name: "Deferred feedback" });
+  await expect(deferred.getByText("Shortened")).toHaveCount(1);
+  await expect(deferred).toContainText("You described the happy path well");
+  await expect(deferred).not.toContainText("before a customer does");
   await expectAccessible(page);
 });
 

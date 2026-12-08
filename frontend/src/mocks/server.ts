@@ -6,6 +6,7 @@ import type {
   CardStatus,
   EvaluationEvent,
   Grade,
+  GradePayload,
   Mode,
   ServerEvent,
   Tab,
@@ -54,6 +55,22 @@ function seedCards(status: Record<Tab, TabStatus | null>): StoredCard[] {
   );
 }
 
+const FEEDBACK_CHARS = 300;
+const GRADES_KEY = "ic.mock.grades";
+
+type StoredGrade = GradePayload & { graded_at: string };
+
+function readSavedGrades(): { stored: StoredGrade[]; trend: TrendPoint[] } {
+  try {
+    const raw = globalThis.sessionStorage?.getItem(GRADES_KEY);
+    const data = raw ? JSON.parse(raw) : null;
+    if (Array.isArray(data?.stored) && Array.isArray(data?.trend)) return data;
+  } catch {
+    // Bad or missing data: start empty.
+  }
+  return { stored: [], trend: [] };
+}
+
 export function createMockServer(scenario: string = "ready") {
   const sessions: MockSession[] =
     scenario === "empty"
@@ -68,8 +85,21 @@ export function createMockServer(scenario: string = "ready") {
   let nextGrade: "ok" | "fail" = "ok";
   /** What the next retry request gets: started, "not failed any more" (409) or a server error. */
   let nextRetry: "ok" | "conflict" | "error" = "ok";
+  /** When set, the next grade is stored but its event is never sent, like a dropped socket. */
+  let dropGradeEvent = false;
+  // The user's GradingHistory, oldest first. Kept in sessionStorage so it survives a page
+  // reload in the mock build, the way the real table does.
+  const saved = readSavedGrades();
+  const stored: StoredGrade[] = saved.stored;
   /** Every grade this mock has given, oldest first, like the user's GradingHistory. */
-  const trend: TrendPoint[] = [];
+  const trend: TrendPoint[] = saved.trend;
+  const saveGrades = () => {
+    try {
+      sessionStorage.setItem(GRADES_KEY, JSON.stringify({ stored, trend }));
+    } catch {
+      // No storage (tests in Node): grades last as long as this mock does.
+    }
+  };
   let counter = 0;
   let resumeUploaded = false;
 
@@ -227,7 +257,31 @@ export function createMockServer(scenario: string = "ready") {
       session_id: session.session_id,
       readiness_score: grade.readiness_score,
     });
-    emit({ ...base, status: "complete", grade, trend: trend.slice(-10) });
+    // Like _event_grade: long deferred feedback is cut to 300 characters and marked.
+    const payload: GradePayload = {
+      ...grade,
+      deferred_feedback: grade.deferred_feedback.map((f) =>
+        f.feedback.length > FEEDBACK_CHARS
+          ? {
+              ...f,
+              feedback: f.feedback.slice(0, FEEDBACK_CHARS),
+              truncated: true,
+            }
+          : f,
+      ),
+    };
+    stored.push({ ...payload, graded_at: gradedAt });
+    saveGrades();
+    if (dropGradeEvent) {
+      dropGradeEvent = false;
+      return;
+    }
+    emit({
+      ...base,
+      status: "complete",
+      grade: payload,
+      trend: trend.slice(-10),
+    });
   }
 
   const handlers = [
@@ -477,6 +531,23 @@ export function createMockServer(scenario: string = "ready") {
       );
     }),
 
+    // Like list_grades: this session's grades newest first, and the user's trend.
+    http.get(`${API}/sessions/:id/grades`, ({ params }) => {
+      const session = find(params.id);
+      if (!session)
+        return HttpResponse.json(
+          { error: "session not found" },
+          { status: 404 },
+        );
+      return HttpResponse.json({
+        session_id: session.session_id,
+        grades: stored
+          .filter((g) => g.session_id === session.session_id)
+          .reverse(),
+        trend: trend.slice(-10),
+      });
+    }),
+
     // Like retry_tab_route: 202 straight away, the tab is built later and `tab_ready` says so.
     http.post(`${API}/sessions/:id/tabs/:tab/retry`, ({ params }) => {
       const session = find(params.id);
@@ -544,6 +615,12 @@ export function createMockServer(scenario: string = "ready") {
     failNextGrade() {
       nextGrade = "fail";
     },
+    /** The next grade is stored but no `grading_complete` event is sent. */
+    dropNextGradeEvent() {
+      dropGradeEvent = true;
+    },
+    /** How many grades are stored, for waiting on a run that sends no event. */
+    storedGrades: () => stored.length,
     /** The next retry request answers 409 ("conflict") or 500 ("error"). */
     setNextRetry(result: "ok" | "conflict" | "error") {
       nextRetry = result;

@@ -1,10 +1,21 @@
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Grade, GradingCompleteEvent, TrendPoint } from "../api/types";
+import type {
+  Grade,
+  GradePayload,
+  GradesResponse,
+  GradingCompleteEvent,
+  TrendPoint,
+} from "../api/types";
 import { parseEvent } from "../state/notifier";
 import { StoreProvider } from "../state/StoreContext";
-import { createAppStore, type AppStore } from "../state/store";
+import {
+  createAppStore,
+  STALLED_MESSAGE,
+  type AppStore,
+  type GradeTiming,
+} from "../state/store";
 import { cardsResponse, fakeApi, makeCard } from "../test/fakes";
 import { Practice } from "./Practice";
 import { Results } from "./Results";
@@ -50,7 +61,7 @@ const point = (
 ): TrendPoint => ({ graded_at, session_id: "s1", readiness_score });
 
 function complete(
-  g: Grade = grade(),
+  g: GradePayload = grade(),
   trend: TrendPoint[] = [point("2026-02-01T00:00:00Z", 66), point(AT, 72)],
   graded_at = AT,
 ): GradingCompleteEvent {
@@ -64,8 +75,20 @@ function complete(
   };
 }
 
-async function opened(api = fakeApi()) {
-  const store = createAppStore(api);
+/** What GET /sessions/{id}/grades returns after one run. */
+function stored(g: GradePayload = grade(), graded_at = AT): GradesResponse {
+  return {
+    session_id: "s1",
+    grades: [{ ...g, graded_at }],
+    trend: [point("2026-02-01T00:00:00Z", 66), point(graded_at, 72)],
+  };
+}
+
+// Short waits so the poll fallback runs in real time in a test.
+const FAST = { waitMs: 20, pollMs: 20, maxPolls: 2 };
+
+async function opened(api = fakeApi(), timing?: GradeTiming) {
+  const store = createAppStore(api, timing);
   await store.getState().loadSessions();
   await store.getState().selectSession("s1");
   return { api, store };
@@ -155,27 +178,66 @@ describe("grading in the store", () => {
     expect(store.getState().grading.grade?.readiness_score).toBe(80);
   });
 
-  it("keeps the last grade in sessionStorage, never localStorage, and reloads it with the session", async () => {
-    const { store } = await opened();
+  it("loads the stored grade when the session opens, with no event, and keeps nothing in the browser", async () => {
+    const api = fakeApi({ getGrades: vi.fn().mockResolvedValue(stored()) });
+    const { store } = await opened(api);
+    expect(api.getGrades).toHaveBeenCalledWith("s1");
+    expect(store.getState().grading).toMatchObject({
+      status: "complete",
+      gradedAt: AT,
+      grade: { readiness_score: 72 },
+    });
+    expect(store.getState().grading.trend).toHaveLength(2);
+    expect(Object.keys(sessionStorage)).toEqual([]);
+    expect(Object.keys(localStorage)).toEqual([]);
+  });
+
+  it("refetches the grades when the event arrives and when Results opens", async () => {
+    const api = fakeApi();
+    const { store } = await opened(api);
+    expect(api.getGrades).toHaveBeenCalledTimes(1);
     store.getState().handleEvent(complete());
-    expect(sessionStorage.getItem("ic.grade.s1")).toContain(
-      '"readiness_score":72',
-    );
-    expect(
-      Object.keys(localStorage).filter((k) => k.startsWith("ic.grade")),
-    ).toEqual([]);
-    const again = await opened();
-    expect(again.store.getState().grading).toMatchObject({
+    expect(api.getGrades).toHaveBeenCalledTimes(2);
+    store.getState().setActiveTab("results");
+    expect(api.getGrades).toHaveBeenCalledTimes(3);
+  });
+
+  it("an older stored grade does not end the wait for a newer run", async () => {
+    const api = fakeApi({
+      grade: vi.fn().mockResolvedValue({
+        session_id: "s1",
+        status: "grading",
+        graded_at: "2026-03-05T00:00:00Z",
+      }),
+    });
+    const { store } = await opened(api);
+    await store.getState().startGrading();
+    api.getGrades.mockResolvedValue(stored());
+    await store.getState().loadGrades();
+    expect(store.getState().grading).toMatchObject({
+      status: "grading",
+      gradedAt: "2026-03-05T00:00:00Z",
+      grade: { readiness_score: 72 },
+    });
+  });
+
+  it("a failed grades load keeps what is on screen", async () => {
+    const api = fakeApi({
+      getGrades: vi.fn().mockRejectedValue(new Error("offline")),
+    });
+    const { store } = await opened(api);
+    store.getState().handleEvent(complete());
+    await store.getState().loadGrades();
+    expect(store.getState().grading).toMatchObject({
       status: "complete",
       grade: { readiness_score: 72 },
     });
   });
 
-  it("a grade for another session is stored and announced but not shown", async () => {
+  it("a grade for another session is announced but not shown", async () => {
     const { store } = await opened();
     store.getState().handleEvent({ ...complete(), session_id: "s9" });
     expect(store.getState().grading.status).toBe("idle");
-    expect(sessionStorage.getItem("ic.grade.s9")).not.toBeNull();
     expect(store.getState().toasts.at(-1)?.text).toBe(
       "Your results for another session are ready.",
     );
@@ -377,6 +439,101 @@ describe("Results view", () => {
       document.querySelector('[data-card-id="c2"]'),
     );
     expect(store.getState().focusCard).toBeNull();
+  });
+
+  it("shows the stored grade after a reload with no event", async () => {
+    const api = fakeApi({ getGrades: vi.fn().mockResolvedValue(stored()) });
+    const { store } = await opened(api);
+    show(store);
+    expect(
+      screen.getByText("72", { selector: ".dial-number" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Your results are ready.",
+    );
+    expect(
+      screen.getByRole("button", { name: "Grade again" }),
+    ).toBeInTheDocument();
+  });
+
+  it("a missed event is picked up by the poll and leaves Grading…", async () => {
+    const api = fakeApi();
+    const { store } = await opened(api, FAST);
+    show(store);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Get my readiness score" }),
+    );
+    expect(screen.getByRole("button", { name: "Grading…" })).toBeDisabled();
+    // The run lands in the table but its event never arrives.
+    api.getGrades.mockResolvedValue(stored());
+    expect(
+      await screen.findByText("72", { selector: ".dial-number" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Your results are ready.",
+    );
+    expect(screen.queryByRole("button", { name: "Grading…" })).toBeNull();
+  });
+
+  it("stops polling after a while with a plain message and a check again button", async () => {
+    const api = fakeApi();
+    const { store } = await opened(api, FAST);
+    show(store);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Get my readiness score" }),
+    );
+    const again = await screen.findByRole("button", { name: "Check again" });
+    expect(screen.getByRole("status")).toHaveTextContent(STALLED_MESSAGE);
+    expect(
+      screen.getByRole("button", { name: "Get my readiness score" }),
+    ).toBeEnabled();
+    const calls = api.getGrades.mock.calls.length;
+    api.getGrades.mockResolvedValue(stored());
+    await userEvent.click(again);
+    expect(api.getGrades).toHaveBeenCalledTimes(calls + 1);
+    expect(
+      await screen.findByText("72", { selector: ".dial-number" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Check again" })).toBeNull();
+  });
+
+  it("the event ends the wait before any poll", async () => {
+    const api = fakeApi();
+    const { store } = await opened(api, {
+      waitMs: 50,
+      pollMs: 50,
+      maxPolls: 1,
+    });
+    await store.getState().startGrading();
+    store.getState().handleEvent(complete());
+    const calls = api.getGrades.mock.calls.length;
+    await new Promise((r) => setTimeout(r, 120));
+    expect(api.getGrades).toHaveBeenCalledTimes(calls);
+    expect(store.getState().grading.status).toBe("complete");
+  });
+
+  it("marks Grill feedback that was cut as shortened", async () => {
+    const { store } = await opened();
+    const cut = "x".repeat(300);
+    store.getState().handleEvent(
+      complete({
+        ...grade({ mode: "grill" }),
+        deferred_feedback: [
+          {
+            card_id: "c1",
+            domain: "technical",
+            feedback: cut,
+            truncated: true,
+          },
+          { card_id: "c2", domain: "technical", feedback: "Short and whole." },
+        ],
+      }),
+    );
+    show(store);
+    const section = screen.getByRole("region", { name: "Deferred feedback" });
+    const [first, second] = within(section).getAllByRole("listitem");
+    expect(within(first!).getByText("Shortened")).toBeInTheDocument();
+    expect(within(second!).queryByText("Shortened")).toBeNull();
   });
 
   it("shows a failed run's message as an alert", async () => {

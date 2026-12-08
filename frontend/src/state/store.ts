@@ -9,7 +9,8 @@ import {
   type CardView,
   type Difficulty,
   type EvaluationEvent,
-  type Grade,
+  type GradePayload,
+  type GradesResponse,
   type GradingCompleteEvent,
   type Mode,
   type ServerEvent,
@@ -42,13 +43,15 @@ export interface Recording {
 
 export type ActiveTab = Tab | "results";
 
-export type GradingStatus = "idle" | "grading" | "complete" | "failed";
+/** `stalled`: the run started but no grade arrived by event or poll in time. It may still come. */
+export type GradingStatus =
+  "idle" | "grading" | "complete" | "failed" | "stalled";
 
 export interface GradingState {
   status: GradingStatus;
   /** The run the screen is waiting for, or the one it shows. */
   gradedAt: string | null;
-  grade: Grade | null;
+  grade: GradePayload | null;
   trend: TrendPoint[];
   message: string | null;
 }
@@ -61,44 +64,23 @@ const idleGrading = (): GradingState => ({
   message: null,
 });
 
-// The last complete grade per session lives in sessionStorage. The REST API has no route
-// to read grades back, so without it a reload would lose the result. sessionStorage (not
-// localStorage) because a grade holds feedback about the user's own answers: it should end
-// with the browser tab and never be left behind on a shared computer.
-const gradeKey = (sessionId: string) => `ic.grade.${sessionId}`;
+export const STALLED_MESSAGE =
+  "Your grade is taking longer than usual. It may still be on its way. Check again in a minute.";
 
-interface SavedGrade {
-  graded_at: string;
-  grade: Grade;
-  trend: TrendPoint[];
+/** How long to wait for the grading_complete event before polling the grades route, and how often to poll. */
+export interface GradeTiming {
+  waitMs: number;
+  pollMs: number;
+  maxPolls: number;
 }
 
-function saveGrade(sessionId: string, saved: SavedGrade) {
-  try {
-    sessionStorage.setItem(gradeKey(sessionId), JSON.stringify(saved));
-  } catch {
-    // Storage full or blocked: the grade still shows until the page is reloaded.
-  }
-}
-
-function loadGrade(sessionId: string): GradingState {
-  try {
-    const raw = sessionStorage.getItem(gradeKey(sessionId));
-    if (!raw) return idleGrading();
-    const saved = JSON.parse(raw) as SavedGrade;
-    if (!saved?.grade || typeof saved.graded_at !== "string")
-      return idleGrading();
-    return {
-      status: "complete",
-      gradedAt: saved.graded_at,
-      grade: saved.grade,
-      trend: Array.isArray(saved.trend) ? saved.trend : [],
-      message: null,
-    };
-  } catch {
-    return idleGrading();
-  }
-}
+// A grade usually lands in under a minute. After 90 seconds without the event, poll every
+// 10 seconds for another minute, then stop and let the user check again.
+export const DEFAULT_GRADE_TIMING: GradeTiming = {
+  waitMs: 90_000,
+  pollMs: 10_000,
+  maxPolls: 6,
+};
 
 export interface AppState {
   sessions: SessionSummary[];
@@ -145,6 +127,8 @@ export interface AppActions {
   submitAnswer(card: CardView, recording: Recording): Promise<void>;
   nextCard(tab: Tab, to?: string | null): void;
   startGrading(): Promise<void>;
+  /** Read the session's stored grades. Shows the newest unless a newer run is still on its way. */
+  loadGrades(): Promise<void>;
   /** Rebuild a failed tab. The tab_ready or tab_failed event finishes it. */
   retryTab(tab: Tab): Promise<void>;
   /** Open the tab that holds this card and put the card on screen. */
@@ -205,8 +189,16 @@ export function messageOf(
   return fallback;
 }
 
-export function createAppStore(api: Api): AppStore {
+export function createAppStore(
+  api: Api,
+  timing: GradeTiming = DEFAULT_GRADE_TIMING,
+): AppStore {
   let toastId = 0;
+  let gradeTimer: ReturnType<typeof setTimeout> | null = null;
+  const stopWatching = () => {
+    if (gradeTimer) clearTimeout(gradeTimer);
+    gradeTimer = null;
+  };
   /** An attempt whose upload failed can be tried again under the same id. */
   const retryAttempt = new Map<string, string>();
 
@@ -215,14 +207,59 @@ export function createAppStore(api: Api): AppStore {
     const findTab = (cardId: string): Tab | null =>
       TABS.find((t) => get().tabs[t].cards.some((c) => c.card_id === cardId)) ??
       null;
+    const applyGrades = (data: GradesResponse) =>
+      set((s) => {
+        const g = s.grading;
+        const latest = data.grades[0];
+        if (!latest) return {};
+        const waitingForNewer =
+          (g.status === "grading" && !g.gradedAt) ||
+          (!!g.gradedAt && latest.graded_at < g.gradedAt);
+        if (waitingForNewer) {
+          // A newer run is on its way, or it failed. Keep that status and show the last stored grade.
+          if (g.status === "complete") return {};
+          return { grading: { ...g, grade: latest, trend: data.trend } };
+        }
+        return {
+          grading: {
+            status: "complete",
+            gradedAt: latest.graded_at,
+            grade: latest,
+            trend: data.trend,
+            message: null,
+          },
+        };
+      });
+    // After the wait, poll the grades route in case the event was missed. Stops when the
+    // run lands, the session changes or another run starts.
+    const watchGrade = (id: string, gradedAt: string) => {
+      stopWatching();
+      let polls = 0;
+      const stillWaiting = () =>
+        sessionIs(id) &&
+        get().grading.status === "grading" &&
+        get().grading.gradedAt === gradedAt;
+      const tick = async () => {
+        gradeTimer = null;
+        if (!stillWaiting()) return;
+        await get().loadGrades();
+        if (!stillWaiting()) return;
+        polls += 1;
+        if (polls >= timing.maxPolls) {
+          set((s) => ({
+            grading: {
+              ...s.grading,
+              status: "stalled",
+              message: STALLED_MESSAGE,
+            },
+          }));
+          return;
+        }
+        gradeTimer = setTimeout(() => void tick(), timing.pollMs);
+      };
+      gradeTimer = setTimeout(() => void tick(), timing.waitMs);
+    };
     const onGradingComplete = (event: GradingCompleteEvent) => {
-      if (event.status === "complete") {
-        saveGrade(event.session_id, {
-          graded_at: event.graded_at,
-          grade: event.grade,
-          trend: event.trend,
-        });
-      }
       if (!sessionIs(event.session_id)) {
         const found = get().sessions.find(
           (s) => s.session_id === event.session_id,
@@ -248,7 +285,11 @@ export function createAppStore(api: Api): AppStore {
           },
         });
         get().pushToast("info", "Your results are ready.");
+        stopWatching();
+        // The event is a notification. The stored grades are the source of truth.
+        void get().loadGrades();
       } else {
+        stopWatching();
         set((s) => ({
           grading: {
             ...s.grading,
@@ -290,9 +331,9 @@ export function createAppStore(api: Api): AppStore {
           sessionsLoaded: true,
           toasts: get().toasts,
           sessionId: id,
-          grading: loadGrade(id),
         });
-        await get().refreshAll();
+        stopWatching();
+        await Promise.all([get().refreshAll(), get().loadGrades()]);
       },
 
       startOnboarding() {
@@ -312,6 +353,7 @@ export function createAppStore(api: Api): AppStore {
 
       setActiveTab(tab) {
         set({ activeTab: tab });
+        if (tab === "results") void get().loadGrades();
       },
 
       async refreshTab(tab) {
@@ -464,6 +506,7 @@ export function createAppStore(api: Api): AppStore {
           set((s) => ({
             grading: { ...s.grading, gradedAt: started.graded_at },
           }));
+          watchGrade(id, started.graded_at);
         } catch (e) {
           if (!sessionIs(id)) return;
           set({
@@ -476,6 +519,18 @@ export function createAppStore(api: Api): AppStore {
               ),
             },
           });
+        }
+      },
+
+      async loadGrades() {
+        const id = get().sessionId;
+        if (!id) return;
+        try {
+          const data = await api.getGrades(id);
+          if (!sessionIs(id)) return;
+          applyGrades(data);
+        } catch {
+          // Offline or a server error: keep what is on screen. The poll or the next open tries again.
         }
       },
 

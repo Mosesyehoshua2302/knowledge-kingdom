@@ -86,6 +86,28 @@ def test_start_role_can_only_start_grade_session_and_its_tenant_reads_one_row(te
     assert "dynamodb:LeadingKeys" in json.dumps(dynamo[0]["Condition"])
 
 
+def test_grades_route_calls_list_grades(templates):
+    methods = templates["api"].find_resources("AWS::ApiGateway::Method")
+    gets = [m for m in methods.values() if m["Properties"]["HttpMethod"] == "GET" and m["Properties"]["Integration"]["Type"] == "AWS_PROXY"]
+    assert any("ListGradesFn" in json.dumps(m["Properties"]["Integration"]["Uri"]) for m in gets)
+    fn = next(
+        r for lid, r in templates["api"].find_resources("AWS::Lambda::Function").items() if lid.startswith("ListGradesFn")
+    )
+    assert fn["Properties"]["Handler"] == "grading.handlers.list_grades"
+    assert set(fn["Properties"]["Environment"]["Variables"]) == {"SESSION_TABLE", "GRADING_TABLE", "TENANT_ROLE_ARN"}
+
+
+def test_list_grades_role_reads_only_through_its_tenant_role(templates):
+    actions = {a for s in _statements(templates["api"], "ListGradesRole") for a in _as_list(s["Action"])}
+    assert not any(a.startswith(("dynamodb:", "states:")) for a in actions)
+    tenant = _statements(templates["api"], "ListGradesTenantRole")
+    dynamo = [s for s in tenant if any(a.startswith("dynamodb:") for a in _as_list(s["Action"]))]
+    assert sorted(_as_list(s["Action"])[0] for s in dynamo) == ["dynamodb:GetItem", "dynamodb:Query"]
+    assert all(len(_as_list(s["Action"])) == 1 and "dynamodb:LeadingKeys" in json.dumps(s["Condition"]) for s in dynamo)
+    query = next(s for s in dynamo if _as_list(s["Action"]) == ["dynamodb:Query"])
+    assert "GradingHistory" in json.dumps(query["Resource"])
+
+
 def test_grade_role_is_a_listed_exception_and_fits_the_boundary(templates):
     assert tenancy.ROLE_EXCEPTIONS["GradeRole"].strip()
     actions = {a for s in _statements(templates["grading"], "GradeRole") for a in _as_list(s["Action"])}
@@ -96,7 +118,7 @@ def test_grade_role_is_a_listed_exception_and_fits_the_boundary(templates):
 
 
 def test_every_grading_role_has_the_boundary(templates):
-    for name, prefixes in (("grading", ("GradeRole", "GradeMachineRole")), ("api", ("GradeStartRole", "GradeStartTenantRole"))):
+    for name, prefixes in (("grading", ("GradeRole", "GradeMachineRole")), ("api", ("GradeStartRole", "GradeStartTenantRole", "ListGradesRole", "ListGradesTenantRole"))):
         found = 0
         for lid, res in templates[name].find_resources("AWS::IAM::Role").items():
             if lid.startswith(prefixes):

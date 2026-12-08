@@ -875,6 +875,13 @@ fieldset.mode-toggle:disabled {
   font-style: italic;
 }
 
+/* Same pair as .deferred-prompt (cream-muted on plum), so the contrast test already covers it. */
+.deferred-cut {
+  color: var(--cream-muted);
+  font-size: var(--step--1);
+  white-space: nowrap;
+}
+
 .trend {
   display: block;
   width: 100%;

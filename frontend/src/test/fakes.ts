@@ -41,24 +41,20 @@ export function fakeApi(
     uploadResume: vi
       .fn()
       .mockResolvedValue({ resume_version: 1, status: "indexing" }),
-    createSession: vi
-      .fn()
-      .mockResolvedValue({
-        session_id: "s2",
-        job_title: "Dev",
-        company: "Co",
-        status: "indexing",
-      }),
-    listSessions: vi
-      .fn()
-      .mockResolvedValue([
-        {
-          session_id: "s1",
-          job_title: "Backend Engineer",
-          company: "Acme",
-          last_active_at: "2026-03-02T00:00:00Z",
-        },
-      ]),
+    createSession: vi.fn().mockResolvedValue({
+      session_id: "s2",
+      job_title: "Dev",
+      company: "Co",
+      status: "indexing",
+    }),
+    listSessions: vi.fn().mockResolvedValue([
+      {
+        session_id: "s1",
+        job_title: "Backend Engineer",
+        company: "Acme",
+        last_active_at: "2026-03-02T00:00:00Z",
+      },
+    ]),
     listCards: vi
       .fn()
       .mockImplementation(async (_id: string, tab: Tab) =>
@@ -78,33 +74,30 @@ export function fakeApi(
       limits: { max_bytes: 10485760, max_seconds: 180 },
     }),
     uploadRecording: vi.fn().mockResolvedValue(undefined),
-    requestHint: vi
-      .fn()
-      .mockResolvedValue({
-        card_id: "c1",
-        hint: "Think about keys.",
-        hint_used: true,
-      }),
-    setMode: vi
-      .fn()
-      .mockImplementation(async (id: string, mode: Mode) => ({
-        session_id: id,
-        mode,
-      })),
-    retryTab: vi
-      .fn()
-      .mockImplementation(async (id: string, tab: Tab) => ({
-        session_id: id,
-        tabs: [tab],
-        status: "provisioning",
-      })),
-    grade: vi
-      .fn()
-      .mockImplementation(async (id: string) => ({
-        session_id: id,
-        status: "grading",
-        graded_at: "2026-03-01T10:00:00.000001Z",
-      })),
+    requestHint: vi.fn().mockResolvedValue({
+      card_id: "c1",
+      hint: "Think about keys.",
+      hint_used: true,
+    }),
+    setMode: vi.fn().mockImplementation(async (id: string, mode: Mode) => ({
+      session_id: id,
+      mode,
+    })),
+    retryTab: vi.fn().mockImplementation(async (id: string, tab: Tab) => ({
+      session_id: id,
+      tabs: [tab],
+      status: "provisioning",
+    })),
+    grade: vi.fn().mockImplementation(async (id: string) => ({
+      session_id: id,
+      status: "grading",
+      graded_at: "2026-03-01T10:00:00.000001Z",
+    })),
+    getGrades: vi.fn().mockImplementation(async (id: string) => ({
+      session_id: id,
+      grades: [],
+      trend: [],
+    })),
     ...over,
   };
   return api as never;

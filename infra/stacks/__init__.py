@@ -50,6 +50,7 @@ def build_app(app: cdk.App, env: cdk.Environment | None = None, nag: bool = True
         bucket=storage.bucket,
         user_profile=data.user_profile,
         session_state=data.session_state,
+        grading_history=data.grading_history,
         boundary=security.boundary,
         env=env,
     )

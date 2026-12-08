@@ -259,3 +259,28 @@ def test_body_and_query_never_change_the_scope(sfn, seeded):
     assert handlers.retry_tab_route(event, None)["statusCode"] == 202
     payload = json.loads(sfn.started[0]["input"])
     assert (payload["user_id"], payload["session_id"], payload["tabs"]) == ("user-a", "s1", ["technical"])
+
+
+def test_route_conflicts_when_the_run_already_exists(sfn, seeded, monkeypatch):
+    from botocore.exceptions import ClientError
+
+    def taken(**kwargs):
+        raise ClientError({"Error": {"Code": "ExecutionAlreadyExists", "Message": "taken"}}, "StartExecution")
+
+    monkeypatch.setattr(sfn, "start_execution", taken)
+    state.set_tab_status("user-a", "s1", "technical", "failed")
+    out = handlers.retry_tab_route(retry_event(), None)
+    assert out["statusCode"] == 409
+    assert json.loads(out["body"]) == {"error": "only a failed tab can be retried"}
+
+
+def test_route_other_start_errors_are_a_plain_500(sfn, seeded, monkeypatch):
+    from botocore.exceptions import ClientError
+
+    def broken(**kwargs):
+        raise ClientError({"Error": {"Code": "AccessDeniedException", "Message": "secret internals"}}, "StartExecution")
+
+    monkeypatch.setattr(sfn, "start_execution", broken)
+    state.set_tab_status("user-a", "s1", "technical", "failed")
+    out = handlers.retry_tab_route(retry_event(), None)
+    assert out["statusCode"] == 500 and "secret" not in out["body"]

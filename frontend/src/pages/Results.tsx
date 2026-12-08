@@ -1,4 +1,9 @@
-import { TABS, TAB_LABELS, type Grade, type TrendPoint } from "../api/types";
+import {
+  TABS,
+  TAB_LABELS,
+  type GradePayload as Grade,
+  type TrendPoint,
+} from "../api/types";
 import { useApp } from "../state/StoreContext";
 import type { GradingState } from "../state/store";
 
@@ -6,7 +11,9 @@ import type { GradingState } from "../state/store";
 export function Results() {
   const grading = useApp((s) => s.grading);
   const start = useApp((s) => s.startGrading);
+  const reload = useApp((s) => s.loadGrades);
   const busy = grading.status === "grading";
+  const stalled = grading.status === "stalled";
 
   return (
     <div className="results">
@@ -28,6 +35,11 @@ export function Results() {
               ? "Grade again"
               : "Get my readiness score"}
         </button>
+        {stalled ? (
+          <button type="button" className="btn" onClick={() => void reload()}>
+            Check again
+          </button>
+        ) : null}
       </div>
       <p role="status" className="results-status">
         {statusText(grading)}
@@ -49,6 +61,10 @@ function statusText(g: GradingState): string {
     return "Grading your session. This usually takes under a minute, and you can keep practicing meanwhile.";
   if (g.status === "complete") return "Your results are ready.";
   if (g.status === "failed" && g.grade) return "Showing your last results.";
+  if (g.status === "stalled")
+    return g.grade
+      ? `${g.message ?? ""} Showing your last results meanwhile.`.trim()
+      : (g.message ?? "");
   return "";
 }
 
@@ -320,7 +336,15 @@ function Deferred({ items }: { items: Grade["deferred_feedback"] }) {
             {promptOf(f.card_id) ? (
               <p className="deferred-prompt">{promptOf(f.card_id)}</p>
             ) : null}
-            <p>{f.feedback}</p>
+            <p>
+              {f.feedback}
+              {f.truncated ? (
+                <>
+                  {"… "}
+                  <span className="deferred-cut">Shortened</span>
+                </>
+              ) : null}
+            </p>
           </li>
         ))}
       </ul>

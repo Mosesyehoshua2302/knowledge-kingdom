@@ -279,6 +279,13 @@ export const FIXTURE_GRADES: Record<
         feedback:
           "Good situation, but the action was the team's, not yours. Say what you did.",
       },
+      {
+        // Longer than 300 characters, so the event and the grades route cut it and mark it truncated.
+        card_id: "tech-0002",
+        domain: "technical",
+        feedback:
+          "You described the happy path well, but the question was about failure. Walk through what happens when the queue consumer dies halfway through a batch: which messages are seen again, how the handler knows it already did the work, and what the user sees while that happens. Then say how you would test it, and which metric would tell you it is going wrong in production before a customer does.",
+      },
     ],
     summary: "A first grade under Grill conditions.",
   },

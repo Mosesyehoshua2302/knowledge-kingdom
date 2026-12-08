@@ -103,7 +103,7 @@ The Results tab is a debrief, laid out as a column of plum-deep wells on the plu
 - **Trend.** An SVG line of readiness over time in sand with a dashed 50 guide, readable with one point. A visually hidden table carries the same numbers for screen readers.
 - **Deferred feedback.** Only when the grade carries it (Grill mode). It appears on Results and nowhere else.
 
-The entrance is the same staggered rise as cards, inside the reduced-motion query. The last complete grade per session is kept in sessionStorage so a reload keeps it; it ends with the browser tab.
+The entrance is the same staggered rise as cards, inside the reduced-motion query. Results reads the session's grades from `GET /sessions/{id}/grades` when the session opens, when the Results tab opens and when a `grading_complete` event arrives, so a reload shows the last grade and nothing is kept in the browser. If no event comes 90 seconds after a run starts, the page polls every 10 seconds for a minute, then stops and says in the status line that the grade is taking longer than usual, with a "Check again" button. Grill feedback that was cut to 300 characters ends with a small "Shortened" note in cream-muted.
 
 ## What we leave out on purpose
 

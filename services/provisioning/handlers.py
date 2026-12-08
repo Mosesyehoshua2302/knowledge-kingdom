@@ -188,7 +188,13 @@ def retry_tab_route(event, context):
         raise ProvisionError(404, "unknown tab")
     if not isinstance(session_id, str) or not session_id.strip():
         raise ProvisionError(404, "session not found")
-    out = retry.retry_tab(user_id, session_id, tab)
+    try:
+        out = retry.retry_tab(user_id, session_id, tab)
+    except Exception as exc:
+        # Two retries in the same second share an execution name. The second one is a conflict, not a 500.
+        if getattr(exc, "response", {}).get("Error", {}).get("Code") != "ExecutionAlreadyExists":
+            raise
+        raise ProvisionError(409, "only a failed tab can be retried") from exc
     return response(202, {"session_id": session_id, "tabs": out["tabs"], "status": "provisioning"})
 
 

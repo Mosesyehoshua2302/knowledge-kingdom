@@ -170,9 +170,28 @@ export interface TrendPoint {
   readiness_score: number | null;
 }
 
+/** A deferred feedback entry as sent to the browser. `truncated` is set when it was cut to 300 characters. */
+export type DeferredFeedback = Grade["deferred_feedback"][number] & {
+  truncated?: boolean;
+};
+
+/** A grade as the event and the grades route send it: the stored grade, with long feedback cut. */
+export type GradePayload = Omit<Grade, "deferred_feedback"> & {
+  deferred_feedback: DeferredFeedback[];
+};
+
+/** 200 from GET /sessions/{id}/grades. */
+export interface GradesResponse {
+  session_id: string;
+  /** This session's grades, newest first. */
+  grades: (GradePayload & { graded_at: string })[];
+  /** Up to 10 of the user's grades across sessions, oldest first. */
+  trend: TrendPoint[];
+}
+
 /**
- * Sent when a GradeSession run ends. This is the only way the app receives a grade:
- * the REST API has no route to read grades back.
+ * Sent when a GradeSession run ends. It is a notification: the app reads the stored
+ * grades back from GET /sessions/{id}/grades.
  */
 export type GradingCompleteEvent =
   | {
@@ -181,7 +200,7 @@ export type GradingCompleteEvent =
       graded_at: string;
       status: "complete";
       /** Deferred feedback entries are cut to 300 characters in the event. */
-      grade: Grade;
+      grade: GradePayload;
       trend: TrendPoint[];
     }
   | {

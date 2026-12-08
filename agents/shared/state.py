@@ -62,6 +62,11 @@ def table():
     return _table()
 
 
+def grading_table():
+    """The GradingHistory table (env GRADING_TABLE), under the current tenant credentials."""
+    return _resource().Table(os.environ["GRADING_TABLE"])
+
+
 def read_session(user_id: str, session_id: str) -> dict:
     """Return the session row, or {} when it does not exist for this user."""
     _check(user_id, session_id)

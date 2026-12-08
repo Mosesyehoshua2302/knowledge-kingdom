@@ -4,6 +4,7 @@ import type {
   CardsResponse,
   CreateSessionResponse,
   GradeStarted,
+  GradesResponse,
   HintResponse,
   Mode,
   ResumeResponse,
@@ -60,6 +61,8 @@ export interface Api {
   retryTab(sessionId: string, tab: Tab): Promise<RetryTabResponse>;
   /** Starts grading. The result arrives as a `grading_complete` event. */
   grade(sessionId: string): Promise<GradeStarted>;
+  /** The session's stored grades, newest first, and the trend. */
+  getGrades(sessionId: string): Promise<GradesResponse>;
 }
 
 /** Base64 of a file for the JSON upload routes, without building one huge string argument list. */
@@ -201,11 +204,17 @@ export function createApi(opts: ApiOptions): Api {
     },
     retryTab(sessionId, tab) {
       // The route reads no body.
-      return request("POST", `/sessions/${enc(sessionId)}/tabs/${enc(tab)}/retry`);
+      return request(
+        "POST",
+        `/sessions/${enc(sessionId)}/tabs/${enc(tab)}/retry`,
+      );
     },
     grade(sessionId) {
       // The route reads no body.
       return request("POST", `/sessions/${enc(sessionId)}/grade`);
+    },
+    getGrades(sessionId) {
+      return request("GET", `/sessions/${enc(sessionId)}/grades`);
     },
   };
 }
