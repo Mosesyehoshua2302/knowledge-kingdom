@@ -71,6 +71,10 @@
                   {
                     "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttCompanyResearcherRuntimeAgentRuntimeArn289EDCD4"
                   },
+                  "\",\"grading\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttGradingRuntimeAgentRuntimeArn5EC731F1"
+                  },
                   "\"}"
                 ]
               ]
@@ -168,6 +172,10 @@
                   {
                     "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttCompanyResearcherRuntimeAgentRuntimeArn289EDCD4"
                   },
+                  "\",\"grading\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttGradingRuntimeAgentRuntimeArn5EC731F1"
+                  },
                   "\"}"
                 ]
               ]
@@ -264,6 +272,10 @@
                   "\",\"company_researcher\":\"",
                   {
                     "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttCompanyResearcherRuntimeAgentRuntimeArn289EDCD4"
+                  },
+                  "\",\"grading\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttGradingRuntimeAgentRuntimeArn5EC731F1"
                   },
                   "\"}"
                 ]
@@ -573,6 +585,9 @@
                   "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttCompanyResearcherRuntimeAgentRuntimeArn289EDCD4"
                 },
                 {
+                  "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttGradingRuntimeAgentRuntimeArn5EC731F1"
+                },
+                {
                   "Fn::Join": [
                     "",
                     [
@@ -633,6 +648,17 @@
                     [
                       {
                         "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttCompanyResearcherRuntimeAgentRuntimeArn289EDCD4"
+                      },
+                      "/runtime-endpoint/*"
+                    ]
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttGradingRuntimeAgentRuntimeArn5EC731F1"
                       },
                       "/runtime-endpoint/*"
                     ]
@@ -955,6 +981,10 @@
                   "\",\"company_researcher\":\"",
                   {
                     "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttCompanyResearcherRuntimeAgentRuntimeArn289EDCD4"
+                  },
+                  "\",\"grading\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttGradingRuntimeAgentRuntimeArn5EC731F1"
                   },
                   "\"}"
                 ]

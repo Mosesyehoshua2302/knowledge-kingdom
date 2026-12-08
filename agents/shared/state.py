@@ -67,6 +67,20 @@ def read_session(user_id: str, session_id: str) -> dict:
     return _table().get_item(Key={"user_id": user_id, "session_id": session_id}).get("Item", {})
 
 
+def read_recent_grades(user_id: str, limit: int = 5) -> list[dict]:
+    """The user's latest grades, newest first. Queries GradingHistory (env GRADING_TABLE) on user_id only."""
+    if not isinstance(user_id, str) or not user_id.strip():
+        raise ValueError("user_id is required")
+    from boto3.dynamodb.conditions import Key
+
+    out = _resource().Table(os.environ["GRADING_TABLE"]).query(
+        KeyConditionExpression=Key("user_id").eq(user_id),
+        ScanIndexForward=False,
+        Limit=limit,
+    )
+    return out.get("Items", [])
+
+
 def write_gap_analysis(user_id: str, session_id: str, payload: dict) -> None:
     """Store a valid gap analysis on the user's own session row.
 

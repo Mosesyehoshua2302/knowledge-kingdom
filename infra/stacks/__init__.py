@@ -34,6 +34,7 @@ def build_app(app: cdk.App, env: cdk.Environment | None = None, nag: bool = True
         cfg=cfg,
         key=security.key,
         session_state=data.session_state,
+        grading_history=data.grading_history,
         knowledge_base_id=knowledge.knowledge_base.attr_knowledge_base_id,
         boundary=security.boundary,
         env=env,

@@ -1,5 +1,16 @@
 {
   "Outputs": {
+    "ExportsOutputFnGetAttGradingHistoryFBC2C85AArnE377F78E": {
+      "Export": {
+        "Name": "interview-coach-dev-data:ExportsOutputFnGetAttGradingHistoryFBC2C85AArnE377F78E"
+      },
+      "Value": {
+        "Fn::GetAtt": [
+          "GradingHistoryFBC2C85A",
+          "Arn"
+        ]
+      }
+    },
     "ExportsOutputFnGetAttSessionState49CFAFDDArnC71739A2": {
       "Export": {
         "Name": "interview-coach-dev-data:ExportsOutputFnGetAttSessionState49CFAFDDArnC71739A2"
@@ -20,6 +31,14 @@
           "UserProfile6AC1DA0B",
           "Arn"
         ]
+      }
+    },
+    "ExportsOutputRefGradingHistoryFBC2C85A71892BA5": {
+      "Export": {
+        "Name": "interview-coach-dev-data:ExportsOutputRefGradingHistoryFBC2C85A71892BA5"
+      },
+      "Value": {
+        "Ref": "GradingHistoryFBC2C85A"
       }
     },
     "ExportsOutputRefSessionState49CFAFDDAE48C4F7": {

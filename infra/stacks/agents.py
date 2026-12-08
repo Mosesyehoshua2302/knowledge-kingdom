@@ -37,6 +37,8 @@ class AgentSpec:
     uses_knowledge_base: bool = False
     # Environment variable the agent reads its Bedrock model id from.
     model_env: str = "PROFILER_MODEL_ID"
+    # Actions on the user's own GradingHistory rows, through the tenant role. Empty means no access.
+    grading_actions: tuple[str, ...] = ()
 
 
 AGENTS = [
@@ -60,6 +62,14 @@ AGENTS = [
         uses_model=True,
         uses_knowledge_base=True,
         model_env="COMPANY_MODEL_ID",
+    ),
+    # Reads the session row and the user's last grades. It writes nothing: WriteGrade stores the grade.
+    AgentSpec(
+        "grading",
+        ("dynamodb:GetItem",),
+        uses_model=True,
+        model_env="GRADING_MODEL_ID",
+        grading_actions=("dynamodb:Query",),
     ),
 ]
 
@@ -87,6 +97,7 @@ class AgentsStack(cdk.Stack):
         cfg: Config,
         key: kms.IKey,
         session_state: dynamodb.ITable,
+        grading_history: dynamodb.ITable,
         knowledge_base_id: str,
         boundary: iam.IManagedPolicy,
         **kwargs,
@@ -97,11 +108,11 @@ class AgentsStack(cdk.Stack):
         self.tenant_roles: dict[str, iam.Role] = {}
 
         for spec in AGENTS:
-            self._add_agent(cfg, spec, key, session_state, knowledge_base_id, boundary)
+            self._add_agent(cfg, spec, key, session_state, grading_history, knowledge_base_id, boundary)
 
         self.runtime_arns = {name: rt.attr_agent_runtime_arn for name, rt in self.runtimes.items()}
 
-    def _add_agent(self, cfg, spec, key, session_state, knowledge_base_id, boundary) -> None:
+    def _add_agent(self, cfg, spec, key, session_state, grading_history, knowledge_base_id, boundary) -> None:
         pascal = _pascal(spec.name)
         name = runtime_name(cfg, spec)
 
@@ -120,6 +131,8 @@ class AgentsStack(cdk.Stack):
         role = self._execution_role(cfg, spec, name, pascal, boundary)
         tenant = iam_helpers.new_tenant_role(self, f"{pascal}TenantRole", role, boundary)
         iam_helpers.grant_tenant_table(tenant, session_state, list(spec.session_actions))
+        if spec.grading_actions:
+            iam_helpers.grant_tenant_table(tenant, grading_history, list(spec.grading_actions))
         iam_helpers.grant_key(tenant, key, ["kms:Decrypt", "kms:GenerateDataKey"])
         if spec.uses_knowledge_base:
             role.add_to_principal_policy(
@@ -130,6 +143,8 @@ class AgentsStack(cdk.Stack):
             )
 
         env = {"SESSION_TABLE": session_state.table_name, "TENANT_ROLE_ARN": tenant.role_arn}
+        if spec.grading_actions:
+            env["GRADING_TABLE"] = grading_history.table_name
         if spec.uses_knowledge_base:
             env["KNOWLEDGE_BASE_ID"] = knowledge_base_id
         if spec.uses_model:

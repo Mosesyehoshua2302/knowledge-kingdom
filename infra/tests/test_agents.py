@@ -48,7 +48,7 @@ def _policies(templates):
 
 def test_one_runtime_per_spec(templates):
     templates["agents"].resource_count_is("AWS::BedrockAgentCore::Runtime", len(AGENTS))
-    assert set(NAMES) == {"profiler", "router", "experience_auditor", "technical", "behavioral", "company_researcher"}
+    assert set(NAMES) == {"profiler", "router", "experience_auditor", "technical", "behavioral", "company_researcher", "grading"}
 
 
 def _load(relative: str, name: str):
@@ -136,6 +136,24 @@ def test_specialists_can_only_read_session_state(templates, role):
     assert seen
 
 
+def test_grading_can_call_the_model_but_not_retrieve(templates):
+    actions = {a for _, owner, stmt in _policies(templates) if owner.startswith("GradingRuntimeRole") for a in _as_list(stmt["Action"])}
+    assert "bedrock:InvokeModel" in actions
+    assert "bedrock:Retrieve" not in actions
+    assert not any(a.startswith("dynamodb:") for a in actions)
+
+
+def test_grading_reads_session_and_queries_grades_only(templates):
+    tables = {}
+    for _, owner, stmt in _policies(templates):
+        if owner.startswith("GradingTenantRole") and any(a.startswith("dynamodb:") for a in _as_list(stmt["Action"])):
+            tables[json.dumps(stmt["Resource"])] = _as_list(stmt["Action"])
+            leading = stmt["Condition"]["ForAllValues:StringEquals"]["dynamodb:LeadingKeys"]
+            assert leading == ["${aws:PrincipalTag/user_id}"]
+    by_table = {("grading" if "Grading" in k else "session"): v for k, v in tables.items()}
+    assert by_table == {"session": ["dynamodb:GetItem"], "grading": ["dynamodb:Query"]}
+
+
 def test_model_grant_names_the_model(templates):
     seen = False
     for _, _, stmt in _policies(templates):
@@ -186,6 +204,9 @@ def test_env_vars(templates, name):
         assert env[MODEL_ENVS[name]] == MODEL
         assert "KNOWLEDGE_BASE_ID" in env and "PROFILER_MODEL_ID" not in env
         assert not {v for k, v in MODEL_ENVS.items() if k != name} & set(env)
+    elif name == "grading":
+        assert env["GRADING_MODEL_ID"] == MODEL and "GRADING_TABLE" in env
+        assert "KNOWLEDGE_BASE_ID" not in env and "PROFILER_MODEL_ID" not in env
     else:
         assert "PROFILER_MODEL_ID" not in env and "KNOWLEDGE_BASE_ID" not in env
 
