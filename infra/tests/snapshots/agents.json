@@ -109,7 +109,7 @@
         "AgentRuntimeName": "interview_coach_dev_behavioral",
         "Description": "Interview Coach behavioral agent (dev)",
         "EnvironmentVariables": {
-          "BEHAVIORAL_MODEL_ID": "us.anthropic.claude-sonnet-4-5-20250929-v1:0",
+          "BEHAVIORAL_MODEL_ID": "us.anthropic.claude-sonnet-4-6",
           "GUARDRAIL_ID": {
             "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttGuardrailGuardrailId78EA463E"
           },
@@ -321,7 +321,7 @@
                       {
                         "Ref": "AWS::Partition"
                       },
-                      ":bedrock:us-east-1:111111111111:inference-profile/us.anthropic.claude-sonnet-4-5-20250929-v1:0"
+                      ":bedrock:us-east-1:111111111111:inference-profile/us.anthropic.claude-sonnet-4-6"
                     ]
                   ]
                 },
@@ -333,7 +333,7 @@
                       {
                         "Ref": "AWS::Partition"
                       },
-                      ":bedrock:*::foundation-model/anthropic.claude-sonnet-4-5-20250929-v1:0"
+                      ":bedrock:*::foundation-model/anthropic.claude-sonnet-4-6"
                     ]
                   ]
                 }
@@ -491,7 +491,7 @@
         "AgentRuntimeName": "interview_coach_dev_company_researcher",
         "Description": "Interview Coach company_researcher agent (dev)",
         "EnvironmentVariables": {
-          "COMPANY_MODEL_ID": "us.anthropic.claude-sonnet-4-5-20250929-v1:0",
+          "COMPANY_MODEL_ID": "us.anthropic.claude-sonnet-4-6",
           "GUARDRAIL_ID": {
             "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttGuardrailGuardrailId78EA463E"
           },
@@ -703,7 +703,7 @@
                       {
                         "Ref": "AWS::Partition"
                       },
-                      ":bedrock:us-east-1:111111111111:inference-profile/us.anthropic.claude-sonnet-4-5-20250929-v1:0"
+                      ":bedrock:us-east-1:111111111111:inference-profile/us.anthropic.claude-sonnet-4-6"
                     ]
                   ]
                 },
@@ -715,7 +715,7 @@
                       {
                         "Ref": "AWS::Partition"
                       },
-                      ":bedrock:*::foundation-model/anthropic.claude-sonnet-4-5-20250929-v1:0"
+                      ":bedrock:*::foundation-model/anthropic.claude-sonnet-4-6"
                     ]
                   ]
                 }
@@ -873,7 +873,7 @@
         "AgentRuntimeName": "interview_coach_dev_experience_auditor",
         "Description": "Interview Coach experience_auditor agent (dev)",
         "EnvironmentVariables": {
-          "EXPERIENCE_MODEL_ID": "us.anthropic.claude-sonnet-4-5-20250929-v1:0",
+          "EXPERIENCE_MODEL_ID": "us.anthropic.claude-sonnet-4-6",
           "GUARDRAIL_ID": {
             "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttGuardrailGuardrailId78EA463E"
           },
@@ -1046,7 +1046,7 @@
                       {
                         "Ref": "AWS::Partition"
                       },
-                      ":bedrock:us-east-1:111111111111:inference-profile/us.anthropic.claude-sonnet-4-5-20250929-v1:0"
+                      ":bedrock:us-east-1:111111111111:inference-profile/us.anthropic.claude-sonnet-4-6"
                     ]
                   ]
                 },
@@ -1058,7 +1058,7 @@
                       {
                         "Ref": "AWS::Partition"
                       },
-                      ":bedrock:*::foundation-model/anthropic.claude-sonnet-4-5-20250929-v1:0"
+                      ":bedrock:*::foundation-model/anthropic.claude-sonnet-4-6"
                     ]
                   ]
                 }
@@ -1255,7 +1255,7 @@
         "AgentRuntimeName": "interview_coach_dev_grading",
         "Description": "Interview Coach grading agent (dev)",
         "EnvironmentVariables": {
-          "GRADING_MODEL_ID": "us.anthropic.claude-sonnet-4-5-20250929-v1:0",
+          "GRADING_MODEL_ID": "us.anthropic.claude-sonnet-4-6",
           "GRADING_TABLE": {
             "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefGradingHistoryFBC2C85A71892BA5"
           },
@@ -1467,7 +1467,7 @@
                       {
                         "Ref": "AWS::Partition"
                       },
-                      ":bedrock:us-east-1:111111111111:inference-profile/us.anthropic.claude-sonnet-4-5-20250929-v1:0"
+                      ":bedrock:us-east-1:111111111111:inference-profile/us.anthropic.claude-sonnet-4-6"
                     ]
                   ]
                 },
@@ -1479,7 +1479,7 @@
                       {
                         "Ref": "AWS::Partition"
                       },
-                      ":bedrock:*::foundation-model/anthropic.claude-sonnet-4-5-20250929-v1:0"
+                      ":bedrock:*::foundation-model/anthropic.claude-sonnet-4-6"
                     ]
                   ]
                 }
@@ -1635,7 +1635,7 @@
           "KNOWLEDGE_BASE_ID": {
             "Fn::ImportValue": "interview-coach-dev-knowledge:ExportsOutputFnGetAttKnowledgeBaseKnowledgeBaseIdFC83E473"
           },
-          "PROFILER_MODEL_ID": "us.anthropic.claude-sonnet-4-5-20250929-v1:0",
+          "PROFILER_MODEL_ID": "us.anthropic.claude-sonnet-4-6",
           "SESSION_TABLE": {
             "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefSessionState49CFAFDDAE48C4F7"
           },
@@ -1838,7 +1838,7 @@
                       {
                         "Ref": "AWS::Partition"
                       },
-                      ":bedrock:us-east-1:111111111111:inference-profile/us.anthropic.claude-sonnet-4-5-20250929-v1:0"
+                      ":bedrock:us-east-1:111111111111:inference-profile/us.anthropic.claude-sonnet-4-6"
                     ]
                   ]
                 },
@@ -1850,7 +1850,7 @@
                       {
                         "Ref": "AWS::Partition"
                       },
-                      ":bedrock:*::foundation-model/anthropic.claude-sonnet-4-5-20250929-v1:0"
+                      ":bedrock:*::foundation-model/anthropic.claude-sonnet-4-6"
                     ]
                   ]
                 }
@@ -2335,7 +2335,7 @@
           "SESSION_TABLE": {
             "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefSessionState49CFAFDDAE48C4F7"
           },
-          "TECHNICAL_MODEL_ID": "us.anthropic.claude-sonnet-4-5-20250929-v1:0",
+          "TECHNICAL_MODEL_ID": "us.anthropic.claude-sonnet-4-6",
           "TENANT_ROLE_ARN": {
             "Fn::GetAtt": [
               "TechnicalTenantRole97970D91",
@@ -2535,7 +2535,7 @@
                       {
                         "Ref": "AWS::Partition"
                       },
-                      ":bedrock:us-east-1:111111111111:inference-profile/us.anthropic.claude-sonnet-4-5-20250929-v1:0"
+                      ":bedrock:us-east-1:111111111111:inference-profile/us.anthropic.claude-sonnet-4-6"
                     ]
                   ]
                 },
@@ -2547,7 +2547,7 @@
                       {
                         "Ref": "AWS::Partition"
                       },
-                      ":bedrock:*::foundation-model/anthropic.claude-sonnet-4-5-20250929-v1:0"
+                      ":bedrock:*::foundation-model/anthropic.claude-sonnet-4-6"
                     ]
                   ]
                 }
