@@ -29,6 +29,7 @@ ENV = {
     "PROVISION_STATE_MACHINE_ARN": f"arn:aws:states:{REGION}:111111111111:stateMachine:test-ProvisionSession",
     "GRADE_STATE_MACHINE_ARN": f"arn:aws:states:{REGION}:111111111111:stateMachine:test-GradeSession",
     "DELETE_STATE_MACHINE_ARN": f"arn:aws:states:{REGION}:111111111111:stateMachine:test-DeleteProfile",
+    "DELETE_SESSION_STATE_MACHINE_ARN": f"arn:aws:states:{REGION}:111111111111:stateMachine:test-DeleteSession",
 }
 A, B = "user-a", "user-b"
 # user-a owns session SA and user-b owns SB. Nobody else has either id.

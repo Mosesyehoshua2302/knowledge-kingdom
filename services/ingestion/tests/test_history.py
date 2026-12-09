@@ -41,6 +41,29 @@ def test_only_summary_fields_are_returned(cloud):
     assert body["sessions"][0]["tab_status"] == {"technical": "ready"}
 
 
+def test_a_title_is_listed_when_set_and_absent_otherwise(cloud):
+    seed("user-a", "s1", "2026-01-01T10:00:00Z", title="Acme loop")
+    seed("user-a", "s2", "2026-01-02T10:00:00Z")
+    _, body = list_for("user-a")
+    by_id = {s["session_id"]: s for s in body["sessions"]}
+    assert by_id["s1"]["title"] == "Acme loop" and "title" not in by_id["s2"]
+
+
+def test_a_session_being_deleted_is_not_listed_and_cannot_be_indexed(cloud):
+    from agents.shared import state
+
+    seed("user-a", "s1", "2026-01-01T10:00:00Z")
+    seed("user-a", "s2", "2026-01-02T10:00:00Z")
+    state.use_tenant("user-a")
+    assert state.mark_deleting("user-a", "s1")
+    _, body = list_for("user-a")
+    assert [s["session_id"] for s in body["sessions"]] == ["s2"]
+    assert store.get_session("user-a", "s1") == {}
+    with pytest.raises(Exception):
+        store.set_session_status("user-a", "s1", "ready")
+    assert "index_status" not in cloud["ddb"].Table("SessionState").get_item(Key={"user_id": "user-a", "session_id": "s1"})["Item"]
+
+
 def test_other_users_sessions_are_absent(cloud):
     seed("user-a", "s1", "2026-01-01T10:00:00Z")
     seed("user-b", "b1", "2026-02-01T10:00:00Z")

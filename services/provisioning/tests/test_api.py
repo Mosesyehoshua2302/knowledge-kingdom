@@ -59,6 +59,83 @@ def test_patch_bad_body_and_missing_identity(cloud):
     assert handlers.patch_session(no_user, None)["statusCode"] == 401
 
 
+# Rename
+
+
+def test_patch_sets_a_trimmed_title_and_moves_last_active_at(cloud):
+    before = state.read_session("user-a", "s1").get("last_active_at")
+    out = handlers.patch_session(patch_event("user-a", {"title": "  Acme loop, round 2  "}), None)
+    assert out["statusCode"] == 200
+    assert json.loads(out["body"]) == {"session_id": "s1", "title": "Acme loop, round 2"}
+    row = state.read_session("user-a", "s1")
+    assert row["title"] == "Acme loop, round 2" and row["mode"] == "learning"
+    assert row["last_active_at"] != before
+    assert "title" not in state.read_session("user-b", "s1")
+
+
+def test_rename_leaves_the_mode_and_a_mode_change_leaves_the_title(cloud):
+    handlers.patch_session(patch_event("user-a", {"title": "Mine"}), None)
+    handlers.patch_session(patch_event("user-a", {"mode": "grill"}), None)
+    row = state.read_session("user-a", "s1")
+    assert (row["title"], row["mode"]) == ("Mine", "grill")
+    handlers.patch_session(patch_event("user-a", {"title": "Renamed"}), None)
+    assert state.read_session("user-a", "s1")["mode"] == "grill"
+
+
+def test_patch_can_change_both_at_once(cloud):
+    out = handlers.patch_session(patch_event("user-a", {"title": "Both", "mode": "grill"}), None)
+    assert json.loads(out["body"]) == {"session_id": "s1", "mode": "grill", "title": "Both"}
+    row = state.read_session("user-a", "s1")
+    assert (row["title"], row["mode"]) == ("Both", "grill")
+
+
+def test_title_of_80_characters_is_accepted(cloud):
+    assert handlers.patch_session(patch_event("user-a", {"title": "x" * 80}), None)["statusCode"] == 200
+
+
+@pytest.mark.parametrize(
+    "title",
+    ["", "   ", "x" * 81, " " + "x" * 81 + " ", "a\nb", "tab\there", "nul\x00", "bell\x07", "esc\x1b[0m", "mid\x85dle", 5, ["a"], {"a": 1}, True],
+)
+def test_bad_titles_are_400_and_change_nothing(cloud, title):
+    out = handlers.patch_session(patch_event("user-a", {"title": title, "mode": "grill"}), None)
+    assert out["statusCode"] == 400
+    row = state.read_session("user-a", "s1")
+    assert "title" not in row and row["mode"] == "learning"
+
+
+def test_a_null_title_with_no_mode_is_400(cloud):
+    assert handlers.patch_session(patch_event("user-a", {"title": None}), None)["statusCode"] == 400
+
+
+def test_rename_on_another_users_or_missing_session_is_404(cloud):
+    cloud["sessions"].put_item(Item={"user_id": "user-b", "session_id": "only-b", "mode": "learning"})
+    for sid in ("only-b", "nope"):
+        assert handlers.patch_session(patch_event("user-a", {"title": "Mine now"}, sid), None)["statusCode"] == 404
+    assert "title" not in state.read_session("user-b", "only-b")
+    assert "Item" not in cloud["sessions"].get_item(Key={"user_id": "user-a", "session_id": "only-b"})
+
+
+def test_rename_of_a_session_being_deleted_is_404_and_writes_nothing(cloud):
+    assert state.mark_deleting("user-a", "s1")
+    assert handlers.patch_session(patch_event("user-a", {"title": "Late"}), None)["statusCode"] == 404
+    assert handlers.patch_session(patch_event("user-a", {"mode": "grill"}), None)["statusCode"] == 404
+    row = cloud["sessions"].get_item(Key={"user_id": "user-a", "session_id": "s1"})["Item"]
+    assert "title" not in row and row["mode"] == "learning"
+
+
+def test_a_deleting_flag_blocks_every_state_writer_and_creates_no_row(cloud):
+    assert state.mark_deleting("user-a", "s1")
+    assert state.mark_deleting("user-a", "missing") is False
+    assert "Item" not in cloud["sessions"].get_item(Key={"user_id": "user-a", "session_id": "missing"})
+    assert state.begin_tab("user-a", "s1", "technical") is False
+    assert state.set_progress("user-a", "s1", "technical", 10, "x") is False
+    assert state.fail_tab("user-a", "s1", "technical") is False
+    assert state.write_tab("user-a", "s1", "technical", [card()]) is False
+    row = cloud["sessions"].get_item(Key={"user_id": "user-a", "session_id": "s1"})["Item"]
+    assert "flashcards" not in row and "tab_progress" not in row
+
+
 # WebSocket connect and disconnect
 
 def test_connect_stores_the_authorized_user_with_a_ttl(cloud):

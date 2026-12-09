@@ -83,3 +83,23 @@ def _check_sources(payload: dict, allowed: set[str] | frozenset[str]) -> None:
         for i, item in enumerate(payload[name]):
             if item["source"] not in allowed:
                 raise SchemaError(f"{name}/{i}/source: {item['source']!r} is not a retrieved chunk id")
+
+
+MAX_TITLE_CHARS = 80
+
+
+def clean_title(value) -> str:
+    """The session title as stored: plain text, trimmed, 1 to 80 characters, no control characters.
+
+    Raises ValueError, with a message fit to show the user, for anything else.
+    """
+    if not isinstance(value, str):
+        raise ValueError("title must be text")
+    title = value.strip()
+    if not title:
+        raise ValueError("title cannot be empty")
+    if len(title) > MAX_TITLE_CHARS:
+        raise ValueError(f"title can be at most {MAX_TITLE_CHARS} characters")
+    if any(ord(c) < 32 or 127 <= ord(c) < 160 or c in "\u2028\u2029" for c in title):
+        raise ValueError("title cannot contain control characters")
+    return title

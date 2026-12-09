@@ -143,6 +143,34 @@ def test_jd_for_unknown_session_is_ignored(cloud):
     assert indexer.process_object("user-a/jd/nope/jd.txt", Ctx().get_remaining_time_in_millis) == "ignored"
 
 
+def test_jd_for_a_session_being_deleted_is_ignored_and_leaves_no_chunks(cloud):
+    from agents.shared import state
+
+    sid = json.loads(handlers.create_session(api_event("user-a", {"jd_text": read("jd_backend.txt")}), None)["body"])["session_id"]
+    state.use_tenant("user-a")
+    assert state.mark_deleting("user-a", sid)
+    assert indexer.process_object(f"user-a/jd/{sid}/jd.txt", Ctx().get_remaining_time_in_millis) == "ignored"
+    assert keys(cloud["s3"], f"chunks/user-a/jd-{sid}/") == []
+    row = cloud["ddb"].Table("SessionState").get_item(Key={"user_id": "user-a", "session_id": sid})["Item"]
+    assert row.get("index_status") != "ready"
+
+
+def test_session_deleted_while_its_jd_is_indexed_takes_its_chunks_back(cloud, monkeypatch):
+    sid = json.loads(handlers.create_session(api_event("user-a", {"jd_text": read("jd_backend.txt")}), None)["body"])["session_id"]
+    real = indexer.write_chunks
+
+    def write_then_delete(user_id, chunks):
+        out = real(user_id, chunks)
+        cloud["ddb"].Table("SessionState").delete_item(Key={"user_id": "user-a", "session_id": sid})
+        return out
+
+    monkeypatch.setattr(indexer, "write_chunks", write_then_delete)
+    assert indexer.process_object(f"user-a/jd/{sid}/jd.txt", Ctx().get_remaining_time_in_millis) == "ignored"
+    left = cloud["s3"].list_objects_v2(Bucket=BUCKET, Prefix=f"chunks/user-a/jd-{sid}/").get("Contents", [])
+    assert left == []
+    assert "Item" not in cloud["ddb"].Table("SessionState").get_item(Key={"user_id": "user-a", "session_id": sid})
+
+
 def test_write_chunks_refuses_foreign_metadata(cloud):
     from ingestion.split import split_resume
 

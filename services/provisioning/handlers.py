@@ -231,20 +231,39 @@ def _guard(fn):
 
 @_guard
 def patch_session(event, context):
-    """PATCH /sessions/{id}. Body: {mode}. Changes the mode of the caller's own session only."""
+    """PATCH /sessions/{id}. Body: {mode?, title?}, at least one. Changes the caller's own session only."""
     user_id = user_id_from_event(event)
     session_id = (event.get("pathParameters") or {}).get("id")
-    mode = parse_json_body(event).get("mode")
-    if not isinstance(mode, str) or mode not in state.MODES:
+    body = parse_json_body(event)
+    mode, title = body.get("mode"), body.get("title")
+    if mode is None and title is None:
+        raise ProvisionError(400, "send a mode or a title")
+    if mode is not None and (not isinstance(mode, str) or mode not in state.MODES):
         raise ProvisionError(400, "mode must be learning or grill")
+    if title is not None:
+        try:
+            title = validate.clean_title(title)
+        except ValueError as exc:
+            raise ProvisionError(400, str(exc)) from None
     if not isinstance(session_id, str) or not session_id.strip():
         raise ProvisionError(404, "session not found")
     state.use_tenant(user_id)
     # The key holds user_id, so another user's session reads as empty here.
     if not state.read_session(user_id, session_id):
         raise ProvisionError(404, "session not found")
-    state.set_mode(user_id, session_id, mode)
-    return response(200, {"session_id": session_id, "mode": mode})
+    try:
+        state.update_session(user_id, session_id, mode=mode, title=title)
+    except Exception as exc:
+        # Deletion started between the read and the write.
+        if getattr(exc, "response", {}).get("Error", {}).get("Code") == "ConditionalCheckFailedException":
+            raise ProvisionError(404, "session not found") from None
+        raise
+    out = {"session_id": session_id}
+    if mode is not None:
+        out["mode"] = mode
+    if title is not None:
+        out["title"] = title
+    return response(200, out)
 
 
 @_guard

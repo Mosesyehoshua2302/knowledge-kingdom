@@ -10,6 +10,9 @@ TAB_STATUSES = ("provisioning", "ready", "in_progress", "complete", "failed")
 MODES = ("learning", "grill")
 START_STEP = "Getting started"
 MAX_PROGRESS = 99  # 100% is only ever shown once the tab is ready
+# Set on a session row the moment its deletion starts. Every writer below refuses a row that has it,
+# and read_session reports such a row as missing, so a session being deleted is never written to or served.
+DELETING = "deleting"
 
 _session = None
 
@@ -69,10 +72,43 @@ def grading_table():
     return _resource().Table(os.environ["GRADING_TABLE"])
 
 
+_ROW_EXISTS = f"attribute_exists(user_id) AND attribute_exists(session_id) AND attribute_not_exists({DELETING})"
+
+
+def _is_condition_failure(exc: Exception) -> bool:
+    return getattr(exc, "response", {}).get("Error", {}).get("Code") == "ConditionalCheckFailedException"
+
+
 def read_session(user_id: str, session_id: str) -> dict:
-    """Return the session row, or {} when it does not exist for this user."""
+    """Return the session row, or {} when it does not exist for this user or is being deleted."""
+    row = read_session_any(user_id, session_id)
+    return {} if row.get(DELETING) else row
+
+
+def read_session_any(user_id: str, session_id: str) -> dict:
+    """The session row even when it is being deleted. Only the deletion route needs this."""
     _check(user_id, session_id)
     return _table().get_item(Key={"user_id": user_id, "session_id": session_id}).get("Item", {})
+
+
+def mark_deleting(user_id: str, session_id: str) -> bool:
+    """Flag the user's own session as being deleted. False when there is no such session.
+    Safe to repeat. The condition stops the call from creating a row, and last_active_at is left alone.
+    """
+    _check(user_id, session_id)
+    try:
+        _table().update_item(
+            Key={"user_id": user_id, "session_id": session_id},
+            UpdateExpression="SET #d = if_not_exists(#d, :now)",
+            ConditionExpression="attribute_exists(user_id) AND attribute_exists(session_id)",
+            ExpressionAttributeNames={"#d": DELETING},
+            ExpressionAttributeValues={":now": _now()},
+        )
+    except Exception as exc:
+        if _is_condition_failure(exc):
+            return False
+        raise
+    return True
 
 
 def read_recent_grades(user_id: str, limit: int = 5) -> list[dict]:
@@ -103,16 +139,9 @@ def write_gap_analysis(user_id: str, session_id: str, payload: dict) -> None:
     _table().update_item(
         Key={"user_id": user_id, "session_id": session_id},
         UpdateExpression="SET gap_analysis = :g",
-        ConditionExpression="attribute_exists(user_id) AND attribute_exists(session_id)",
+        ConditionExpression=_ROW_EXISTS,
         ExpressionAttributeValues={":g": payload},
     )
-
-
-_ROW_EXISTS = "attribute_exists(user_id) AND attribute_exists(session_id)"
-
-
-def _is_condition_failure(exc: Exception) -> bool:
-    return getattr(exc, "response", {}).get("Error", {}).get("Code") == "ConditionalCheckFailedException"
 
 
 def _check_tab(tab: str) -> None:
@@ -194,7 +223,7 @@ def begin_tab(user_id: str, session_id: str, tab: str) -> bool:
             },
         )
     except Exception as exc:
-        if _is_condition_failure(exc) and read_session(user_id, session_id):
+        if _is_condition_failure(exc) and read_session_any(user_id, session_id):
             return False
         raise
     return True
@@ -232,7 +261,7 @@ def set_progress(user_id: str, session_id: str, tab: str, percent: int, step: st
             },
         )
     except Exception as exc:
-        if _is_condition_failure(exc) and read_session(user_id, session_id):
+        if _is_condition_failure(exc) and read_session_any(user_id, session_id):
             return False
         raise
     return True
@@ -254,7 +283,7 @@ def fail_tab(user_id: str, session_id: str, tab: str) -> bool:
             ExpressionAttributeValues={":p": "provisioning", ":f": "failed"},
         )
     except Exception as exc:
-        if _is_condition_failure(exc) and read_session(user_id, session_id):
+        if _is_condition_failure(exc) and read_session_any(user_id, session_id):
             return False
         raise
     return True
@@ -291,10 +320,38 @@ def write_tab(user_id: str, session_id: str, tab: str, cards: list, extra: dict 
         )
     except Exception as exc:
         # Already ready is a quiet no-op. A missing row still raises.
-        if _is_condition_failure(exc) and read_session(user_id, session_id):
+        if _is_condition_failure(exc) and read_session_any(user_id, session_id):
             return False
         raise
     return True
+
+
+def update_session(user_id: str, session_id: str, mode: str | None = None, title: str | None = None) -> None:
+    """Change the mode and/or the title in one update, and move last_active_at.
+    Cards, grades and tab status are left alone. The row must exist and not be deleting.
+    """
+    _check(user_id, session_id)
+    if mode is None and title is None:
+        raise ValueError("mode or title is required")
+    sets, names, values = ["last_active_at = :now"], {}, {":now": _now()}
+    if mode is not None:
+        if mode not in MODES:
+            raise ValueError(f"unknown mode: {mode!r}")
+        sets.append("#m = :m")
+        names["#m"] = "mode"
+        values[":m"] = mode
+    if title is not None:
+        sets.append("#ti = :ti")
+        names["#ti"] = "title"
+        values[":ti"] = _validate.clean_title(title)
+    kwargs = {"ExpressionAttributeNames": names} if names else {}
+    _table().update_item(
+        Key={"user_id": user_id, "session_id": session_id},
+        UpdateExpression="SET " + ", ".join(sets),
+        ConditionExpression=_ROW_EXISTS,
+        ExpressionAttributeValues=values,
+        **kwargs,
+    )
 
 
 def set_mode(user_id: str, session_id: str, mode: str) -> None:

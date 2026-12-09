@@ -18,12 +18,25 @@ import json
 import logging
 from datetime import datetime, timezone
 
-from boto3.dynamodb.conditions import Key
+from boto3.dynamodb.conditions import Attr, Key
 
+from agents.shared import state
 from voice import audio
 
 from . import aws
-from .common import CHUNK_PREFIX, DeletionError, ResyncBusy, env, execution_name, require_user_id, response, user_id_from_event
+from .common import (
+    CHUNK_PREFIX,
+    DeletionError,
+    ResyncBusy,
+    env,
+    execution_name,
+    require_session_id,
+    require_user_id,
+    response,
+    session_execution_name,
+    user_id_from_event,
+    valid_session_id,
+)
 
 log = logging.getLogger()
 log.setLevel(logging.INFO)
@@ -51,6 +64,29 @@ def _now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def _start_run(arn: str, name_for, payload: dict) -> None:
+    """Start a run named `name_for()`. If that run exists and is still going, do nothing (the repeat is a 202).
+
+    If it already finished, start a new one with a time stamp added to the name.
+    """
+    sm = aws.stepfunctions()
+    body = json.dumps(payload)
+    try:
+        sm.start_execution(stateMachineArn=arn, name=name_for(), input=body)
+    except Exception as exc:
+        if not _is(exc, "ExecutionAlreadyExists"):
+            raise
+        run_arn = arn.replace(":stateMachine:", ":execution:") + ":" + name_for()
+        if sm.describe_execution(executionArn=run_arn)["status"] != "RUNNING":
+            # An earlier deletion finished and the person has since added data again, or it failed and is tried again.
+            stamp = _now().replace(":", "").replace("-", "")
+            try:
+                sm.start_execution(stateMachineArn=arn, name=name_for(stamp), input=body)
+            except Exception as again:
+                if not _is(again, "ExecutionAlreadyExists"):
+                    raise
+
+
 @_guard
 def start_deletion(event, context):
     """DELETE /profile. Returns 202 while the data is removed in the background.
@@ -58,35 +94,47 @@ def start_deletion(event, context):
     No body is read. A second request while a run is going returns the same 202.
     """
     user_id = user_id_from_event(event)
-    arn = env("DELETE_STATE_MACHINE_ARN")
-    sm = aws.stepfunctions()
-    payload = json.dumps({"user_id": user_id})
-    try:
-        sm.start_execution(stateMachineArn=arn, name=execution_name(user_id), input=payload)
-    except Exception as exc:
-        if not _is(exc, "ExecutionAlreadyExists"):
-            raise
-        run_arn = arn.replace(":stateMachine:", ":execution:") + ":" + execution_name(user_id)
-        if sm.describe_execution(executionArn=run_arn)["status"] != "RUNNING":
-            # An earlier deletion finished and the person has since signed in and added data again.
-            stamp = _now().replace(":", "").replace("-", "")
-            try:
-                sm.start_execution(stateMachineArn=arn, name=execution_name(user_id, stamp), input=payload)
-            except Exception as again:
-                if not _is(again, "ExecutionAlreadyExists"):
-                    raise
+    _start_run(env("DELETE_STATE_MACHINE_ARN"), lambda attempt="": execution_name(user_id, attempt), {"user_id": user_id})
     return response(202, {"status": "deleting"})
+
+
+@_guard
+def start_session_deletion(event, context):
+    """DELETE /sessions/{id}. Returns 202 while one session's data is removed in the background.
+
+    No body is read. The user comes from the token and the session from the path. The session row is
+    flagged first, so other routes treat it as gone while the run works. Another user's or an unknown
+    session is a 404. A repeat request while the run goes returns the same 202.
+    """
+    user_id = user_id_from_event(event)
+    session_id = (event.get("pathParameters") or {}).get("id")
+    if not valid_session_id(session_id):
+        raise DeletionError(404, "session not found")
+    state.use_tenant(user_id)
+    # The key holds user_id, so another user's session reads as empty here.
+    if not state.mark_deleting(user_id, session_id):
+        raise DeletionError(404, "session not found")
+    _start_run(
+        env("DELETE_SESSION_STATE_MACHINE_ARN"),
+        lambda attempt="": session_execution_name(user_id, session_id, attempt),
+        {"user_id": user_id, "session_id": session_id},
+    )
+    return response(202, {"session_id": session_id, "status": "deleting"})
 
 
 # State machine steps. Each takes {"user_id": ...} and returns counts only.
 
 
-def _query_keys(table, user_id: str, key_names: list[str], index: str | None = None) -> list[dict]:
+def _query_keys(
+    table, user_id: str, key_names: list[str], index: str | None = None, session_id: str | None = None
+) -> list[dict]:
     kwargs = {
         "KeyConditionExpression": Key("user_id").eq(user_id),
         "ProjectionExpression": ", ".join(f"#k{i}" for i in range(len(key_names))),
         "ExpressionAttributeNames": {f"#k{i}": n for i, n in enumerate(key_names)},
     }
+    if session_id is not None:
+        kwargs["FilterExpression"] = Attr("session_id").eq(session_id)
     if index:
         kwargs["IndexName"] = index
     else:
@@ -100,17 +148,35 @@ def _query_keys(table, user_id: str, key_names: list[str], index: str | None = N
             return items
 
 
-def _delete_rows(table_name: str, user_id: str, key_names: list[str], index: str | None = None) -> int:
+def _delete_rows(
+    table_name: str, user_id: str, key_names: list[str], index: str | None = None, session_id: str | None = None
+) -> int:
+    """Delete the user's rows in a table, or only those of `session_id` when it is given."""
     table = aws.dynamodb().Table(table_name)
-    keys = [{k: item[k] for k in key_names} for item in _query_keys(table, user_id, key_names, index)]
+    keys = [
+        {k: item[k] for k in key_names}
+        for item in _query_keys(table, user_id, key_names, index, session_id)
+    ]
     for key in keys:
         table.delete_item(Key=key)
     return len(keys)
 
 
-def stop_executions(event, context=None):
-    """Stop the user's running provisioning, grading and answer runs, so nothing writes the rows back."""
+def _scope(event: dict) -> tuple[str, str | None]:
+    """user_id, and session_id when the run is for one session.
+
+    A run is for one session when the input has a `session_id` key at all. A bad value there is an
+    error and never falls back to the whole user, so a session run cannot widen into a profile run.
+    """
     user_id = require_user_id(event.get("user_id"))
+    if "session_id" not in event:
+        return user_id, None
+    return user_id, require_session_id(event["session_id"])
+
+
+def stop_executions(event, context=None):
+    """Stop the user's (or the one session's) running provisioning, grading and answer runs, so nothing writes the rows back."""
+    user_id, session_id = _scope(event)
     sm, stopped = aws.stepfunctions(), 0
     for machine in env("WORKFLOW_ARNS").split(","):
         token = None
@@ -121,12 +187,16 @@ def stop_executions(event, context=None):
             for run in page.get("executions", []):
                 described = sm.describe_execution(executionArn=run["executionArn"])
                 try:
-                    owner = json.loads(described.get("input") or "{}").get("user_id")
+                    given = json.loads(described.get("input") or "{}")
                 except ValueError:
-                    owner = None
-                if owner == user_id:
+                    given = {}
+                if not isinstance(given, dict):
+                    given = {}
+                if given.get("user_id") == user_id and (session_id is None or given.get("session_id") == session_id):
                     sm.stop_execution(
-                        executionArn=run["executionArn"], error="ProfileDeleted", cause="The user deleted their data"
+                        executionArn=run["executionArn"],
+                        error="ProfileDeleted" if session_id is None else "SessionDeleted",
+                        cause="The user deleted their data" if session_id is None else "The user deleted this session",
                     )
                     stopped += 1
             token = page.get("nextToken")
@@ -136,8 +206,17 @@ def stop_executions(event, context=None):
 
 
 def delete_rows(event, context=None):
-    """SessionState, GradingHistory and UserProfile rows for the user."""
-    user_id = require_user_id(event.get("user_id"))
+    """SessionState, GradingHistory and UserProfile rows for the user.
+
+    For one session: that session's row and its grades. The profile row stays.
+    """
+    user_id, session_id = _scope(event)
+    if session_id is not None:
+        grades = _delete_rows(env("GRADING_TABLE"), user_id, ["user_id", "graded_at"], session_id=session_id)
+        # Last, so the row that carries the deleting flag outlives every other step and a repeat request still finds it.
+        table = aws.dynamodb().Table(env("SESSION_TABLE"))
+        old = table.delete_item(Key={"user_id": user_id, "session_id": session_id}, ReturnValues="ALL_OLD")
+        return {"sessions": int("Attributes" in old), "grades": grades, "profile": 0}
     sessions = _delete_rows(env("SESSION_TABLE"), user_id, ["user_id", "session_id"])
     grades = _delete_rows(env("GRADING_TABLE"), user_id, ["user_id", "graded_at"])
     old = aws.dynamodb().Table(env("USER_PROFILE_TABLE")).delete_item(Key={"user_id": user_id}, ReturnValues="ALL_OLD")
@@ -159,8 +238,16 @@ def _delete_prefix(prefix: str) -> int:
 
 
 def delete_files(event, context=None):
-    """Every object under `{user_id}/`: resumes, JDs, audio, transcripts and spoken prompts."""
-    user_id = require_user_id(event.get("user_id"))
+    """Every object under `{user_id}/`: resumes, JDs, audio, transcripts and spoken prompts.
+
+    For one session: its JD, audio, transcripts and spoken prompts. The resume stays.
+    """
+    user_id, session_id = _scope(event)
+    if session_id is not None:
+        removed = audio.delete_audio(user_id, session_id)
+        for folder in ("jd", "tts"):
+            removed += _delete_prefix(f"{user_id}/{folder}/{session_id}/")
+        return {"files": removed}
     removed = audio.delete_audio(user_id)
     return {"files": removed + _delete_prefix(f"{user_id}/")}
 
@@ -171,8 +258,10 @@ def delete_vectors(event, context=None):
     If another sync is running, raise ResyncBusy. The state machine waits and retries, because
     a sync that started before the files went would still hold the old vectors.
     """
-    user_id = require_user_id(event.get("user_id"))
-    removed = _delete_prefix(f"{CHUNK_PREFIX}{user_id}/")
+    user_id, session_id = _scope(event)
+    # One session's JD chunks sit under chunks/{user_id}/jd-{session_id}/. The resume's chunks are not touched.
+    prefix = f"{CHUNK_PREFIX}{user_id}/" + (f"jd-{session_id}/" if session_id else "")
+    removed = _delete_prefix(prefix)
     try:
         aws.bedrock_agent().start_ingestion_job(knowledgeBaseId=env("KNOWLEDGE_BASE_ID"), dataSourceId=env("DATA_SOURCE_ID"))
     except Exception as exc:
@@ -190,13 +279,15 @@ def delete_connections(event, context=None):
 
 def record_completion(event, context=None):
     """Log that a deletion finished. The input is counts from earlier steps, never the user id."""
-    record = {"event": "profile_deleted", "status": "complete", "completed_at": _now(), "counts": event.get("counts", {})}
+    name = "session_deleted" if event.get("kind") == "session" else "profile_deleted"
+    record = {"event": name, "status": "complete", "completed_at": _now(), "counts": event.get("counts", {})}
     log.info(json.dumps(record))
     return record
 
 
 def record_failure(event, context=None):
     """Log that a deletion failed, with no user data. The run can be started again."""
-    record = {"event": "profile_deleted", "status": "failed", "failed_at": _now()}
+    name = "session_deleted" if event.get("kind") == "session" else "profile_deleted"
+    record = {"event": name, "status": "failed", "failed_at": _now()}
     log.error(json.dumps(record))
     return record
