@@ -76,10 +76,37 @@ def test_unknown_schema():
         validate("nope", {})
 
 
-@pytest.mark.parametrize("text", ["", "not json", "```json\n{}\n```", '{"a": '])
+@pytest.mark.parametrize(
+    "text",
+    [
+        "",
+        "not json",
+        '{"a": ',
+        "```json\n{}",  # fence never closed
+        "Here you go:\n```json\n{}\n```",  # prose before the fence
+        "```json\n{}\n```\nHope that helps.",  # prose after the fence
+        'Sure. {"a": 1}',  # prose around bare JSON
+        "```json\n{} extra\n```",  # junk inside the fence
+    ],
+)
 def test_parse_json_rejects_non_json(text):
     with pytest.raises(SchemaError, match="not valid JSON"):
         parse_json(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        '{"a": 1}',
+        '  {"a": 1}\n',
+        '```json\n{"a": 1}\n```',  # what Sonnet 4.6 sends
+        '```JSON\n{"a": 1}\n```\n',
+        '```\n{"a": 1}\n```',
+        '\n```json\n{\n  "a": 1\n}\n```  ',
+    ],
+)
+def test_parse_json_accepts_bare_or_one_fence(text):
+    assert parse_json(text) == {"a": 1}
 
 
 def test_sources_in_retrieved_set_pass():
