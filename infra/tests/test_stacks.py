@@ -174,7 +174,7 @@ def test_metadata_fields_stay_filterable(templates):
 # 7. API
 def test_rest_routes_use_cognito(templates):
     methods = resources(templates["api"], "AWS::ApiGateway::Method")
-    assert len(methods) == 12
+    assert len(methods) == 13
     for m in methods.values():
         assert m["Properties"]["AuthorizationType"] == "COGNITO_USER_POOLS"
     templates["api"].has_resource_properties("AWS::ApiGateway::Authorizer", {"Type": "COGNITO_USER_POOLS"})
@@ -245,9 +245,9 @@ def test_upload_routes_call_lambda(templates):
     proxied = [m for m in methods if m["Properties"]["Integration"]["Type"] == "AWS_PROXY"]
     # resume upload, create session, the mode change, the three voice routes (cards, answer, hint), retry, grade,
     # the session list, the grades list and the index refresh
-    assert len(proxied) == 12  # the session list, the grades list and the index refresh joined in spec 09
+    assert len(proxied) == 13  # spec 09 added three; DELETE /sessions/{id} is the thirteenth
     # those handlers plus delete_audio (no route yet) and the WebSocket authorizer, connect and disconnect
-    templates["api"].resource_count_is("AWS::Lambda::Function", 16)
+    templates["api"].resource_count_is("AWS::Lambda::Function", 17)
 
 
 def test_tenant_role_needs_user_id_tag(templates):

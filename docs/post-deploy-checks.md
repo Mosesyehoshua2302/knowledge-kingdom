@@ -75,3 +75,15 @@ Replace `<env>` with the environment name and `<prefix>` with `interview-coach-<
 - **Pass:** all of the above are empty, and a second user's data is untouched. After the Knowledge Base sync finishes, a retrieval for the deleted user's text returns nothing.
 - **Expected leftover:** the Cognito user. It is kept in v1, so the person can sign in again and starts with nothing.
 - **Watch for:** how long the Knowledge Base sync takes to drop deleted vectors. `DeleteVectors` retries a busy sync for about ten minutes.
+
+## 12. Session rename and deletion completeness
+
+- **Rename:** open the session picker, choose the ⋮ menu on a row, pick Rename, type a name and press Enter. The picker and the header show the new name, and it is still there after a reload. A name of 81 characters cannot be saved.
+- **Delete:** with a test user that has two sessions, each with a JD, an answered card and a grade, delete one from the ⋮ menu and confirm. The row goes at once and a toast confirms it. The other session stays open or opens next.
+- **Run afterwards, with the user's id (`<sub>`) and the deleted session's id (`<sid>`):**
+  - `aws s3 ls s3://<documents bucket>/<sub>/jd/<sid>/`, `.../<sub>/audio/<sid>/`, `.../<sub>/transcripts/<sid>/` and `.../<sub>/tts/<sid>/` return nothing, and so does `aws s3 ls s3://<documents bucket>/chunks/<sub>/jd-<sid>/`.
+  - `aws dynamodb get-item` on `SessionState` for `(<sub>, <sid>)` returns no item. A query on `GradingHistory` for `<sub>` shows no row whose `session_id` is `<sid>`.
+  - The latest `DeleteSession` execution is `SUCCEEDED`, and its name starts with `sdel-` (a hash, never the ids).
+- **Pass:** all of the above are empty, and the other session, the resume (`<sub>/resume/` and `chunks/<sub>/resume-v*/`) and a second user's data are untouched. After the Knowledge Base sync finishes, a retrieval for the deleted JD's text returns nothing, while the resume still answers.
+- **Also check:** while the run is going, `GET /sessions` no longer lists the session, and its card, hint, grade and rename routes return 404. A second `DELETE` during the run returns the same 202. Once the run has finished it returns 404.
+- **Watch for:** a failed run leaves the session row flagged `deleting`, so it stays hidden. A second `DELETE` on it starts a fresh run. The `DeleteSession` step functions are the `DeleteProfile` ones, so a permission error shows up in both.

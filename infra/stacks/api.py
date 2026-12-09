@@ -32,6 +32,7 @@ ROUTES = [
     ("POST", "sessions"),
     ("GET", "sessions"),
     ("PATCH", "sessions/{id}"),
+    ("DELETE", "sessions/{id}"),
     ("GET", "sessions/{id}/tabs/{tab}/cards"),
     ("POST", "sessions/{id}/cards/{card_id}/answer"),
     ("POST", "sessions/{id}/cards/{card_id}/hint"),
@@ -92,8 +93,9 @@ class ApiStack(cdk.Stack):
             self, "Grading", cfg=cfg, key=key, session_state=session_state, grading_history=grading_history, boundary=boundary
         )
         # DELETE /profile: starts DeleteProfile for the caller. The user id comes from the Cognito claims only.
-        self.deletion = DeletionApi(self, "Deletion", cfg=cfg, boundary=boundary)
-        # PATCH /sessions/{id}: change the mode. Assumes a tenant role per request, like the upload handlers.
+        # DELETE /sessions/{id}: flags one session and starts DeleteSession for it.
+        self.deletion = DeletionApi(self, "Deletion", cfg=cfg, key=key, session_state=session_state, boundary=boundary)
+        # PATCH /sessions/{id}: change the mode and/or the title. Assumes a tenant role per request, like the upload handlers.
         patch_role = iam_helpers.new_role(self, "SessionPatchRole", iam.ServicePrincipal("lambda.amazonaws.com"), boundary)
         patch_tenant = iam_helpers.new_tenant_role(self, "SessionPatchTenantRole", patch_role, boundary)
         iam_helpers.grant_tenant_table(patch_tenant, session_state, ["dynamodb:GetItem", "dynamodb:UpdateItem"])
@@ -144,6 +146,7 @@ class ApiStack(cdk.Stack):
             ("POST", "sessions"): apigw.LambdaIntegration(self.ingestion.create_session),
             ("GET", "sessions"): apigw.LambdaIntegration(self.ingestion.list_sessions),
             ("PATCH", "sessions/{id}"): apigw.LambdaIntegration(self.patch_session),
+            ("DELETE", "sessions/{id}"): apigw.LambdaIntegration(self.deletion.start_session_deletion),
             ("GET", "sessions/{id}/tabs/{tab}/cards"): apigw.LambdaIntegration(self.voice.list_cards),
             ("POST", "sessions/{id}/cards/{card_id}/answer"): apigw.LambdaIntegration(self.voice.submit_answer),
             ("POST", "sessions/{id}/cards/{card_id}/hint"): apigw.LambdaIntegration(self.voice.request_hint),
