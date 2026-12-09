@@ -62,7 +62,7 @@ export const PAIRS: Pair[] = [
     fg: "white",
     bg: "plum",
     use: "text",
-    where: "accent button, active tab, TAB and domain tags",
+    where: "accent button, active tab, TAB and domain tags, build percent tag",
   },
   {
     fg: "white",
@@ -110,7 +110,7 @@ export const PAIRS: Pair[] = [
     fg: "plum",
     bg: "panel",
     use: "ui",
-    where: "focus ring and progress fill in wells",
+    where: "focus ring and progress fill in wells, the build progress bar on its panel track",
   },
   {
     fg: "plum",

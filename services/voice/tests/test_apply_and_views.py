@@ -301,3 +301,55 @@ def test_audio_delete_removes_recordings_and_transcripts_only_for_that_user(clou
     assert left == {"user-a/audio/s2/c/b.webm", "user-a/tts/s1/c.mp3", "user-b/audio/s1/c/a.webm"}
     assert audio.delete_audio("user-a") == 1
     assert {o["Key"] for o in s3.list_objects_v2(Bucket="docs-test")["Contents"]} == {"user-a/tts/s1/c.mp3", "user-b/audio/s1/c/a.webm"}
+
+
+def _session_table(cloud):
+    import boto3
+
+    return boto3.resource("dynamodb").Table("SessionState")
+
+
+def test_cards_route_returns_progress_while_the_tab_is_being_built(cloud):
+    from voice.tests.helpers import api_event
+
+    table = _session_table(cloud)
+    table.update_item(
+        Key={"user_id": U, "session_id": S},
+        UpdateExpression="SET tab_status.technical = :p, tab_progress = :tp, index_status = :r, last_active_at = :t",
+        ExpressionAttributeValues={
+            ":p": "provisioning",
+            ":tp": {"technical": {"percent": 45, "step": "Writing your questions", "updated_at": "2026-01-01T00:01:00Z"}},
+            ":r": "ready",
+            ":t": "2026-01-01T00:00:00Z",
+        },
+    )
+    body = json.loads(handlers.list_cards(api_event(U, {"id": S, "tab": "technical"}), None)["body"])
+    assert body["tab_status"] == "provisioning"
+    assert body["progress"] == {"percent": 45, "step": "Writing your questions", "updated_at": "2026-01-01T00:01:00Z"}
+    # No status and no progress yet: 0% with the session's own last activity time, so the client can spot a stall.
+    body = json.loads(handlers.list_cards(api_event(U, {"id": S, "tab": "company"}), None)["body"])
+    assert body["tab_status"] is None
+    assert body["progress"] == {"percent": 0, "step": "Waiting to start", "updated_at": "2026-01-01T00:00:00Z"}
+    # A ready tab carries no progress.
+    ready = json.loads(handlers.list_cards(api_event(U, {"id": S, "tab": "experience"}), None)["body"])
+    assert ready["progress"] is None
+
+
+def test_cards_route_progress_while_the_jd_is_still_indexing_and_in_grill(cloud):
+    from voice.tests.helpers import api_event
+
+    _session_table(cloud).update_item(
+        Key={"user_id": U, "session_id": S},
+        UpdateExpression="SET index_status = :i, #m = :g",
+        ExpressionAttributeNames={"#m": "mode"},
+        ExpressionAttributeValues={":i": "indexing", ":g": "grill"},
+    )
+    body = json.loads(handlers.list_cards(api_event(U, {"id": S, "tab": "technical"}), None)["body"])
+    assert set(body["progress"]) == {"percent", "step", "updated_at"}
+    assert body["progress"]["step"] == "Reading your documents"
+
+
+@pytest.mark.parametrize("status", ["failed", "ready", "in_progress", "complete"])
+def test_progress_view_is_none_once_the_tab_is_past_building(status):
+    session = {"tab_status": {"technical": status}, "tab_progress": {"technical": {"percent": 45, "step": "x"}}}
+    assert views.progress_view(session, "technical") is None

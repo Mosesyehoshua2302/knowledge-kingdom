@@ -44,6 +44,19 @@ describe("colour tokens", () => {
       if (p.fg === "clay") expect(p.use).toBe("ui");
     }
   });
+  it.each([
+    ["white", "plum", "text"],
+    ["ink", "paper", "text"],
+    ["muted", "paper", "text"],
+    ["plum", "panel", "ui"],
+  ] as const)(
+    "the tab building state's %s on %s (%s) is a listed pair",
+    (fg, bg, use) => {
+      expect(
+        PAIRS.some((p) => p.fg === fg && p.bg === bg && p.use === use),
+      ).toBe(true);
+    },
+  );
   it("has one light theme and no dark theme", () => {
     expect(css).not.toMatch(/prefers-color-scheme/);
     expect(css).toMatch(/color-scheme:\s*light/);

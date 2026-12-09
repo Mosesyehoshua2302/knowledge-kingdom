@@ -3810,6 +3810,22 @@
               }
             },
             {
+              "Action": "states:DescribeExecution",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":states:us-east-1:111111111111:execution:interview-coach-dev-ProvisionSession:*"
+                  ]
+                ]
+              }
+            },
+            {
               "Action": [
                 "logs:CreateLogStream",
                 "logs:PutLogEvents"

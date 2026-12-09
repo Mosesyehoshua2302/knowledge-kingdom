@@ -72,6 +72,8 @@ def finish(user_id: str, target: dict, ok: bool, reason: str = "") -> None:
         v = target["version"]
         if ok:
             store.mark_resume_ready(user_id, v)
+            # Before the refresh flag, so a session that had no index yet is not offered a "refresh" to this same version.
+            _start_waiting_sessions(user_id, v)
             # Recorded even when someone is online, so a declined refresh is offered again at the next open (Req 5).
             _remember_refresh(user_id, v)
             notify.push(user_id, "reindex_ready", {"version": v})
@@ -101,11 +103,11 @@ def _start_provisioning(user_id: str, session_id: str) -> None:
     """Start the ProvisionSession state machine for a session whose JD is indexed.
 
     Skipped when the machine is not configured or the session has no resume
-    index yet (index_version 0). The execution is named after the session, so
+    index yet (index_version 0). In that case provisioning starts when the resume
+    finishes (see _start_waiting_sessions). The execution is named after the session, so
     a duplicate start is rejected by Step Functions. Nothing here may fail indexing.
     """
-    arn = os.environ.get("PROVISION_STATE_MACHINE_ARN")
-    if not arn:
+    if not os.environ.get("PROVISION_STATE_MACHINE_ARN"):
         return
     try:
         session = store.get_session(user_id, session_id)
@@ -113,17 +115,46 @@ def _start_provisioning(user_id: str, session_id: str) -> None:
         if index_version < 1:
             log.info("session %s has no resume index yet, not provisioning", session_id)
             return
-        sfn = aws.stepfunctions()
-        try:
-            sfn.start_execution(
-                stateMachineArn=arn,
-                name=session_id,
-                input=json.dumps({"user_id": user_id, "session_id": session_id, "index_version": index_version}),
-            )
-        except sfn.exceptions.ExecutionAlreadyExists:
-            log.info("provisioning already started for session %s", session_id)
+        _start_execution(user_id, session_id, index_version)
     except Exception:
         log.exception("could not start provisioning for session %s", session_id)
+
+
+def _start_execution(user_id: str, session_id: str, index_version: int) -> None:
+    sfn = aws.stepfunctions()
+    try:
+        sfn.start_execution(
+            stateMachineArn=os.environ["PROVISION_STATE_MACHINE_ARN"],
+            name=session_id,
+            input=json.dumps({"user_id": user_id, "session_id": session_id, "index_version": index_version}),
+        )
+    except sfn.exceptions.ExecutionAlreadyExists:
+        log.info("provisioning already started for session %s", session_id)
+
+
+def _start_waiting_sessions(user_id: str, version: int) -> None:
+    """A resume version just finished: start provisioning for this user's sessions that were waiting.
+
+    A waiting session has a ready JD index and no tab started. One that had no resume
+    index (index_version below 1) takes this version; one that already has an index keeps
+    it. Only this user's sessions are read. Nothing here may fail indexing.
+    """
+    if not os.environ.get("PROVISION_STATE_MACHINE_ARN"):
+        return
+    try:
+        waiting = store.sessions_waiting_for_provisioning(user_id)
+    except Exception:
+        log.exception("could not list sessions waiting for provisioning")
+        return
+    for session in waiting:
+        session_id = session["session_id"]
+        try:
+            index_version = int(session.get("index_version", 0))
+            if index_version < 1:
+                index_version = store.set_index_version_if_unset(user_id, session_id, version)
+            _start_execution(user_id, session_id, index_version)
+        except Exception:
+            log.exception("could not start provisioning for session %s", session_id)
 
 
 def _start_cleanup(user_id: str) -> None:

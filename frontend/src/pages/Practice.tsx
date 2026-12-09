@@ -1,9 +1,23 @@
+import { useEffect, useState } from "react";
 import { TAB_LABELS, type Tab } from "../api/types";
+import { BuildProgress } from "../components/BuildProgress";
 import { CardList } from "../components/CardList";
 import { CardView } from "../components/CardView";
 import type { RecorderDeps } from "../audio/useRecorder";
 import { pickCard } from "../state/cards";
 import { useApp } from "../state/StoreContext";
+import { isBuilding, isStalled } from "../state/store";
+
+/** The current time, updated every `ms` while `active`, so a stall shows without new data. */
+function useNow(active: boolean, ms = 15_000) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!active) return;
+    const timer = setInterval(() => setNow(Date.now()), ms);
+    return () => clearInterval(timer);
+  }, [active, ms]);
+  return now;
+}
 
 export function Practice({
   tab,
@@ -23,6 +37,8 @@ export function Practice({
   const retry = useApp((s) => s.retryTab);
   const retrying = useApp((s) => s.retrying[tab]);
   const retryError = useApp((s) => s.retryError[tab]);
+  const building = data.loaded && !data.error && isBuilding(data.status);
+  const now = useNow(building);
 
   if (!data.loaded) {
     return (
@@ -75,16 +91,16 @@ export function Practice({
     );
   }
 
-  if (data.status === null || data.status === "provisioning") {
+  if (isBuilding(data.status)) {
     return (
-      <div className="state state-working" role="status">
-        <h3 className="state-title">Building your {label} tab</h3>
-        <p>
-          This can take a minute. We will tell you when it is ready, and you can
-          keep working in the other tabs.
-        </p>
-        <div className="skeleton-bar" aria-hidden="true" />
-      </div>
+      <BuildProgress
+        label={label}
+        progress={data.progress}
+        stalled={isStalled(data, now)}
+        retrying={retrying}
+        retryError={retryError}
+        onRetry={() => void retry(tab)}
+      />
     );
   }
 

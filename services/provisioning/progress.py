@@ -1,0 +1,33 @@
+"""Progress stages for a tab being built.
+
+The percent and label are fixed here, never taken from a model or from card text, so
+the progress shown to the user carries no card content in either mode.
+
+    0%   Getting started                  the tab was queued (state.begin_tab)
+    20%  Planning your questions          resume and JD analysed (Waiting for the company brief on Behavioral)
+    30%  Company brief ready              Behavioral only, once the company tab has finished
+    45%  Writing your questions           the Router briefed the specialist
+    85%  Checking your questions          the specialist returned its cards
+    100% Ready                            the cards were validated and saved (write_tab)
+"""
+READY_PERCENT = 100
+READY_STEP = "Ready"
+
+STAGES = {
+    "profiled": (20, "Planning your questions"),
+    "briefed": (30, "Company brief ready"),
+    "assigned": (45, "Writing your questions"),
+    "generated": (85, "Checking your questions"),
+}
+BEHAVIORAL_WAITING = "Waiting for the company brief"
+
+
+def stage_value(stage: str, tab: str, plan: dict | None = None) -> tuple[int, str]:
+    """(percent, label) for a stage of one tab."""
+    if stage not in STAGES:
+        raise ValueError(f"unknown progress stage: {stage!r}")
+    percent, step = STAGES[stage]
+    # Behavioral is built after Company, so while Company is still being built it waits.
+    if stage == "profiled" and tab == "behavioral" and (plan or {}).get("company"):
+        step = BEHAVIORAL_WAITING
+    return percent, step

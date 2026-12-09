@@ -3,7 +3,11 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chooseSession, recordAnswer } from "./helpers";
 // Design screenshots for review. Run with `npm run e2e:shots`; the normal e2e run skips this file.
-const OUT = resolve(dirname(fileURLToPath(import.meta.url)), "../../.agents/tasks/frontend-restyle/screenshots");
+// SHOTS_DIR picks another folder under .agents/tasks (for example provision-fix), and SHOTS_ONLY=progress
+// captures only the tab-building states.
+const TASKS = resolve(dirname(fileURLToPath(import.meta.url)), "../../.agents/tasks");
+const OUT = resolve(TASKS, process.env.SHOTS_DIR ?? "frontend-restyle", "screenshots");
+const ONLY = process.env.SHOTS_ONLY;
 const SIZES = {
   desktop: { width: 1440, height: 900 },
   phone: { width: 390, height: 844 },
@@ -22,7 +26,34 @@ for (const [size, viewport] of Object.entries(SIZES)) {
     test.beforeEach(async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
     });
+    test(`capture progress ${size}`, async ({ page }) => {
+      test.skip(!!ONLY && ONLY !== "progress");
+      await open(page, "ready");
+      await page.evaluate(() => {
+        window.__mock!.advance("s-mixed", "behavioral", 20, "Planning your questions");
+      });
+      await chooseSession(page, "Platform Engineer");
+      await page.getByRole("tab", { name: /Behavioral/ }).click();
+      const bar = page.getByRole("progressbar", { name: "Building the Behavioral tab" });
+      await bar.waitFor();
+      await shot(page, size, "progress-20");
+      await page.evaluate(() => {
+        window.__mock!.advance("s-mixed", "behavioral", 60, "Writing your questions");
+      });
+      await page.waitForFunction(
+        () => document.querySelector('[role="progressbar"]')?.getAttribute("aria-valuenow") === "60",
+      );
+      await shot(page, size, "progress-60");
+      await page.evaluate(() => window.__mock!.stall("s-mixed", "company"));
+      await chooseSession(page, "Senior Backend Engineer");
+      await chooseSession(page, "Platform Engineer");
+      await page.getByRole("tab", { name: /Company/ }).click();
+      await page.getByText("Taking longer than usual", { exact: true }).waitFor();
+      await shot(page, size, "progress-stalled");
+    });
+
     test(`capture ${size}`, async ({ page }) => {
+      test.skip(!!ONLY);
       test.setTimeout(120_000);
       await open(page, "signed-out");
       await shot(page, size, "01-signin");

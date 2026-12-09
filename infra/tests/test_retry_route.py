@@ -54,6 +54,14 @@ def test_retry_role_can_only_start_provision_session(templates):
     assert ":stateMachine:" in resource and "-ProvisionSession" in resource and "*" not in resource
 
 
+def test_retry_role_can_only_describe_provision_session_executions(templates):
+    describes = [s for s in _statements(templates["api"], "RetryTabRole") if "states:DescribeExecution" in _as_list(s["Action"])]
+    assert len(describes) == 1
+    assert _as_list(describes[0]["Action"]) == ["states:DescribeExecution"]
+    resource = json.dumps(describes[0]["Resource"])
+    assert ":execution:" in resource and "-ProvisionSession:*" in resource
+
+
 def test_retry_tenant_role_reads_one_session_row_only(templates):
     tenant = _statements(templates["api"], "RetryTabTenantRole")
     dynamo = [s for s in tenant if any(a.startswith("dynamodb:") for a in _as_list(s["Action"]))]

@@ -15,6 +15,8 @@ Replace `<env>` with the environment name and `<prefix>` with `interview-coach-<
 - **Run:** `aws bedrock-agentcore-control list-agent-runtimes` and check the status of each.
 - **Pass:** seven runtimes (Profiler, Router, Technical, Behavioral, Experience Auditor, Company Researcher, Grading) show `READY`. The deploy role's `bedrock-agentcore:*` and `iam:PassRole` grants were enough, and no runtime failed on a missing S3 read for the code asset.
 - **Then:** in the app, create a session from a JD. The Technical tab goes from "provisioning" to "ready", which proves `InvokeAgentRuntime` works with the ARN form the Lambdas use.
+- **Provisioning starts by itself:** `provision_on_index` is on in `cdk.json`, so a JD (or a resume that finishes after the JD) starts `ProvisionSession` with no extra step. In the console the execution is named after the session id. The tabs show a progress bar that moves from 0% to 100%. To turn this off, set `"provision_on_index": false` in `cdk.json` and deploy.
+- **A session that was already stuck:** open it, and after about 6 minutes of no movement each tab shows "Taking longer than usual" and a Retry button. Retry starts one run for that tab. No re-upload is needed.
 
 ## 3. Presigned upload and the retention tag (specs 02, 06)
 

@@ -25,6 +25,7 @@ export interface Notifier {
 const KNOWN = new Set([
   "tab_ready",
   "tab_failed",
+  "tab_progress",
   "evaluation_ready",
   "evaluation_failed",
   "reindex_ready",
@@ -80,6 +81,19 @@ export function parseEvent(data: unknown): ServerEvent | null {
     (!isTab(event.tab) || typeof event.session_id !== "string")
   )
     return null;
+  if (event.type === "tab_progress") {
+    const { percent, step } = value as { percent?: unknown; step?: unknown };
+    if (
+      !isTab(event.tab) ||
+      typeof event.session_id !== "string" ||
+      typeof percent !== "number" ||
+      !Number.isFinite(percent) ||
+      percent < 0 ||
+      percent > 100 ||
+      typeof step !== "string"
+    )
+      return null;
+  }
   if (
     (event.type === "evaluation_ready" || event.type === "evaluation_failed") &&
     (typeof event.session_id !== "string" || typeof event.card_id !== "string")

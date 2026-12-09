@@ -561,3 +561,72 @@ test("settings: delete my data needs the typed word, shows progress and done, th
   await expect(page.getByRole("heading", { name: "Interview Coach", level: 1 })).toBeVisible();
   await expect(page.getByRole("button", { name: "Settings" })).toBeVisible();
 });
+
+test("building: the bar shows real progress from events and from the cards route", async ({
+  page,
+}) => {
+  await openApp(page);
+  await chooseSession(page, "Platform Engineer");
+  await page.getByRole("tab", { name: /Behavioral/ }).click();
+  const bar = page.getByRole("progressbar", { name: "Building the Behavioral tab" });
+  await expect(bar).toHaveAttribute("aria-valuenow", "20");
+  await expect(bar).toHaveAttribute("aria-valuemin", "0");
+  await expect(bar).toHaveAttribute("aria-valuemax", "100");
+  await expect(page.getByText("Planning your questions", { exact: true })).toBeVisible();
+  await page.evaluate(() =>
+    window.__mock!.advance("s-mixed", "behavioral", 45, "Writing your questions"),
+  );
+  await expect(bar).toHaveAttribute("aria-valuenow", "45");
+  await expect(bar).toHaveAttribute("aria-valuetext", "45%, Writing your questions");
+  await expect(
+    page.getByRole("status").filter({ hasText: "Behavioral tab: Writing your questions, 45%." }),
+  ).toBeAttached();
+  await expectAccessible(page);
+  // Offline: the event is missed. Opening the session again reads the progress from the cards route.
+  await page.evaluate(() =>
+    window.__mock!.advance("s-mixed", "behavioral", 85, "Checking your questions", true),
+  );
+  await expect(bar).toHaveAttribute("aria-valuenow", "45");
+  await chooseSession(page, "Senior Backend Engineer");
+  await chooseSession(page, "Platform Engineer");
+  await page.getByRole("tab", { name: /Behavioral/ }).click();
+  await expect(bar).toHaveAttribute("aria-valuenow", "85");
+  await expect(page.getByText("Checking your questions", { exact: true })).toBeVisible();
+  await page.evaluate(() => window.__mock!.markReady("s-mixed", "behavioral"));
+  await expect(page.locator("#card-prompt")).toBeVisible();
+});
+
+test("building: a new session's tabs move on their own after the JD is added", async ({ page }) => {
+  await openApp(page, "empty");
+  await page.getByLabel("Resume file").setInputFiles({
+    name: "resume.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("cv"),
+  });
+  await page.getByRole("button", { name: "Upload resume" }).click();
+  await page.getByLabel("Paste the job description").fill("Senior Go engineer.");
+  await page.getByRole("button", { name: "Start session" }).click();
+  const bar = page.getByRole("progressbar", { name: "Building the Technical tab" });
+  await expect(bar).toHaveAttribute("aria-valuenow", "45");
+  await expect(page.getByText("Writing your questions", { exact: true })).toBeVisible();
+});
+
+test("building: a stalled tab says it is taking longer and Retry rebuilds it", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => window.__mock!.stall("s-mixed", "company"));
+  await chooseSession(page, "Platform Engineer");
+  await page.getByRole("tab", { name: /Company/ }).click();
+  await expect(page.getByText("Taking longer than usual", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("progressbar", { name: "Building the Company tab" }),
+  ).toHaveAttribute("aria-valuenow", "20");
+  const retry = page.getByRole("button", { name: "Retry this tab" });
+  await expect(retry).toBeEnabled();
+  await expectAccessible(page);
+  await retry.click();
+  await expect(page.getByText("Taking longer than usual", { exact: true })).toBeHidden();
+  await expect(page.locator("#card-prompt")).toBeVisible();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Your Company tab is ready." }),
+  ).toBeVisible();
+});

@@ -205,3 +205,92 @@ def test_failed_jd_index_does_not_start_provisioning(cloud, monkeypatch):
     cloud["bedrock"].outcomes = ["FAILED"]
     handlers.index_document(s3_event(f"user-a/jd/{sid}/jd.txt"), Ctx())
     assert cloud["sfn"].started == []
+
+
+# A resume that finishes after the JD starts the sessions that were waiting for it.
+
+
+def _index_jd_before_resume(cloud, monkeypatch, user="user-a"):
+    monkeypatch.setenv("PROVISION_STATE_MACHINE_ARN", ARN)
+    sid = json.loads(handlers.create_session(api_event(user, {"jd_text": read("jd_backend.txt")}), None)["body"])["session_id"]
+    handlers.index_document(s3_event(f"{user}/jd/{sid}/jd.txt"), Ctx())
+    assert store.get_session(user, sid)["index_version"] == 0
+    return sid
+
+
+def test_resume_finishing_starts_a_session_that_had_no_resume_index(cloud, monkeypatch):
+    sid = _index_jd_before_resume(cloud, monkeypatch)
+    assert cloud["sfn"].started == []
+    v = upload_resume(cloud)
+    handlers.index_document(s3_event(f"user-a/resume/v{v}/cv.txt"), Ctx())
+    assert cloud["sfn"].started == [(ARN, sid, {"user_id": "user-a", "session_id": sid, "index_version": v})]
+    session = store.get_session("user-a", sid)
+    assert session["index_version"] == v
+    # It took this version as its first, so there is nothing to refresh to.
+    assert "pending_index_version" not in session
+
+
+def test_resume_finishing_keeps_a_waiting_session_on_its_own_version(cloud, monkeypatch):
+    sid = _jd_session(cloud, monkeypatch, index_version=1)
+    cloud["ddb"].Table("SessionState").update_item(
+        Key={"user_id": "user-a", "session_id": sid}, UpdateExpression="SET index_status = :r", ExpressionAttributeValues={":r": "ready"}
+    )
+    upload_resume(cloud)
+    v2 = upload_resume(cloud)
+    handlers.index_document(s3_event(f"user-a/resume/v{v2}/cv.txt"), Ctx())
+    assert cloud["sfn"].started == [(ARN, sid, {"user_id": "user-a", "session_id": sid, "index_version": 1})]
+    assert store.get_session("user-a", sid)["index_version"] == 1
+
+
+def test_resume_finishing_skips_sessions_already_provisioning_or_not_indexed(cloud, monkeypatch):
+    started = _index_jd_before_resume(cloud, monkeypatch)
+    cloud["ddb"].Table("SessionState").update_item(
+        Key={"user_id": "user-a", "session_id": started},
+        UpdateExpression="SET tab_status = :t",
+        ExpressionAttributeValues={":t": {"technical": "provisioning"}},
+    )
+    indexing = json.loads(handlers.create_session(api_event("user-a", {"jd_text": read("jd_backend.txt")}), None)["body"])["session_id"]
+    v = upload_resume(cloud)
+    handlers.index_document(s3_event(f"user-a/resume/v{v}/cv.txt"), Ctx())
+    assert cloud["sfn"].started == []
+    assert store.get_session("user-a", indexing)["index_status"] == "indexing"
+
+
+def test_resume_finishing_treats_an_existing_run_as_started(cloud, monkeypatch):
+    sid = _index_jd_before_resume(cloud, monkeypatch)
+    cloud["sfn"].started.append((ARN, sid, {}))  # the run already exists
+    v = upload_resume(cloud)
+    assert handlers.index_document(s3_event(f"user-a/resume/v{v}/cv.txt"), Ctx()) == {"ok": True}
+    assert len(cloud["sfn"].started) == 1
+    assert store.get_profile("user-a")[f"index_status_v{v}"] == "ready"
+
+
+def test_resume_finishing_never_fails_when_starting_breaks(cloud, monkeypatch):
+    _index_jd_before_resume(cloud, monkeypatch)
+    cloud["sfn"].fail = RuntimeError("throttled")
+    v = upload_resume(cloud)
+    assert handlers.index_document(s3_event(f"user-a/resume/v{v}/cv.txt"), Ctx()) == {"ok": True}
+    assert store.get_profile("user-a")[f"index_status_v{v}"] == "ready"
+
+
+def test_resume_finishing_starts_only_this_users_sessions(cloud, monkeypatch):
+    other = _index_jd_before_resume(cloud, monkeypatch, user="user-b")
+    mine = _index_jd_before_resume(cloud, monkeypatch, user="user-a")
+    v = upload_resume(cloud, user="user-a")
+    handlers.index_document(s3_event(f"user-a/resume/v{v}/cv.txt"), Ctx())
+    assert [name for _, name, _ in cloud["sfn"].started] == [mine]
+    assert store.get_session("user-b", other)["index_version"] == 0
+
+
+def test_resume_finishing_without_the_state_machine_starts_nothing(cloud, monkeypatch):
+    _index_jd_before_resume(cloud, monkeypatch)
+    monkeypatch.delenv("PROVISION_STATE_MACHINE_ARN")
+    v = upload_resume(cloud)
+    handlers.index_document(s3_event(f"user-a/resume/v{v}/cv.txt"), Ctx())
+    assert cloud["sfn"].started == []
+
+
+def test_index_version_is_never_moved_once_set(cloud, monkeypatch):
+    sid = _jd_session(cloud, monkeypatch, index_version=2)
+    assert store.set_index_version_if_unset("user-a", sid, 5) == 2
+    assert store.get_session("user-a", sid)["index_version"] == 2

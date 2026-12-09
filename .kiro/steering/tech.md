@@ -109,24 +109,26 @@ Chunks are split by resume or JD section. Metadata: `user_id`, `session_id` (JD 
 | POST | /profile/resume | Upload a resume and start indexing |
 | POST | /sessions | Create a session from a JD |
 | GET | /sessions | Session history |
-| GET | /sessions/{id}/tabs/{tab}/cards | Cards for a tab. Optional `?include_audio=true` adds `prompt_audio_url` to each card |
+| GET | /sessions/{id}/tabs/{tab}/cards | Cards for a tab. Optional `?include_audio=true` adds `prompt_audio_url` to each card. While the tab is not ready it also returns `progress {percent, step, updated_at}` |
 | POST | /sessions/{id}/cards/{card_id}/answer | Start an answer: returns an upload form for the recorded audio (see below) |
 | POST | /sessions/{id}/cards/{card_id}/hint | Request a hint (Learning Mode only) |
 | PATCH | /sessions/{id} | Change the mode |
-| POST | /sessions/{id}/tabs/{tab}/retry | Rebuild a failed tab. Rejected unless the tab is `failed` |
+| POST | /sessions/{id}/tabs/{tab}/retry | Rebuild a failed or stalled tab. Rejected unless the tab is `failed` or stalled |
 | POST | /sessions/{id}/index-refresh | Switch the session to the newest index version |
 | POST | /sessions/{id}/grade | Start Synthesis |
 | GET | /sessions/{id}/grades | Grades for a session, newest first, with the trend across sessions |
 | DELETE | /profile | Delete the user's profile, sessions, grades, files and embeddings |
-| WS | /notifications | Tab ready, evaluation ready, evaluation failed, grading complete, and re-index ready events |
+| WS | /notifications | Tab progress, tab ready, evaluation ready, evaluation failed, grading complete, and re-index ready events |
 
 **Answer upload.** `POST .../answer` takes `{content_type: "audio/webm"|"audio/wav", size_bytes, duration_seconds, attempt_id?}` (max 10 MB, 3 minutes) and returns `201 {attempt_id, upload: {method: "POST", url, fields, expires_in}, limits}`. The client posts the file as multipart form data to `upload.url` with every field in `upload.fields`, file last. The upload is the submit. The result arrives as an `evaluation_ready` or `evaluation_failed` event. Reusing an `attempt_id` after the upload has started returns 409.
 
 **Events.** `evaluation_ready` and `evaluation_failed` carry `session_id`, `card_id` and `attempt_id`. In Grill Mode the client only ever receives a neutral `received` status, never feedback. In Learning Mode `evaluation_ready` also carries `feedback_audio_url` and any follow-up card, including its `prompt_audio_url`.
 
+**Progress.** While a tab is being built, ProvisionSession writes `tab_progress.<tab> = {percent, step, updated_at}` to the session as each stage finishes: 0% Getting started, 20% Planning your questions (Behavioral: Waiting for the company brief), 30% Company brief ready (Behavioral only), 45% Writing your questions, 85% Checking your questions, 100% Ready. The percent only goes up and reaches 100 only when the tab is ready. Each write sends `tab_progress {type, session_id, tab, percent, step}`. The cards route returns the same values as `progress`, so a client that was offline or reloaded reads it from there. Progress never carries card content or feedback, in either mode.
+
 **Grading event.** `grading_complete` carries `{type, session_id, graded_at, status: "complete"|"failed", grade?, trend?, message?}`. `grade` is the stored GradingHistory item without `user_id`, with each deferred feedback entry cut to 300 characters. `trend` is up to 10 points `{graded_at, session_id, readiness_score}`, oldest first, including this grade. A failed run sends only a plain `message`. The event is a notification, not the source of truth: `GET /sessions/{id}/grades` returns the full stored grades.
 
-**Retry.** `POST /sessions/{id}/tabs/{tab}/retry` returns `202 {session_id, tabs, status: "provisioning"}`, 404 for an unknown tab or another user's session, and 409 when the tab is not `failed`.
+**Retry.** `POST /sessions/{id}/tabs/{tab}/retry` returns `202 {session_id, tabs, status: "provisioning"}`, 404 for an unknown tab or another user's session, and 409 when the tab is neither `failed` nor stalled. A tab is stalled when its status is unset or `provisioning`, the session's JD index is ready, its progress (or the session, when it has no progress) has not changed for 6 minutes, and the session's own ProvisionSession execution is not running.
 
 **Session reload.** There is no `GET /sessions/{id}`. `GET /sessions` lists summaries, and a past session reloads through the cards route, which also returns each tab's `difficulty`, `streak` and the session's `pending_index_version`.
 

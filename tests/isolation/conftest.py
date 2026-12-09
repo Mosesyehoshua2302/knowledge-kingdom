@@ -50,9 +50,21 @@ class FakeWs:
         self.sent.append((ConnectionId, json.loads(Data)))
 
 
+class NoSuchExecution(Exception):
+    pass
+
+
 class FakeSfn:
+    class exceptions:
+        ExecutionDoesNotExist = NoSuchExecution
+
     def __init__(self):
         self.started = []
+        self.described = []
+
+    def describe_execution(self, executionArn):
+        self.described.append(executionArn)
+        raise NoSuchExecution()
 
     def start_execution(self, stateMachineArn, name, input):
         self.started.append({"arn": stateMachineArn, "name": name, "input": json.loads(input)})

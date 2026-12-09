@@ -43,8 +43,9 @@ def test_plan_comes_first_then_profile_only_when_needed_then_one_parallel(defini
     assert states["PlanTabs"]["Next"] == "NeedsProfile"
     choice = states["NeedsProfile"]
     assert choice["Choices"] == [{"Variable": "$.plan.profile", "BooleanEquals": True, "Next": "Profile"}]
-    assert choice["Default"] == "BuildTabs"
-    assert states["Profile"]["Next"] == "BuildTabs"
+    assert choice["Default"] == "ReportProfiled"
+    assert states["Profile"]["Next"] == "ReportProfiled"
+    assert states["ReportProfiled"]["Next"] == "BuildTabs"
     assert states["PlanTabs"]["Catch"][0]["Next"] == "MarkAllFailed"
     parallel = definition["States"]["BuildTabs"]
     assert parallel["Type"] == "Parallel"
@@ -67,7 +68,8 @@ def test_each_tab_is_built_only_when_the_plan_says_so(definition):
     for tab in SPECIALISTS:
         pascal = tab.capitalize()
         choice = next(s for n, s in _walk(definition) if n == f"ShouldBuild{pascal}")
-        assert choice["Choices"] == [{"Variable": f"$.plan.{tab}", "BooleanEquals": True, "Next": f"Assign{pascal}"}]
+        first = "ReportBriefedBehavioral" if tab == "behavioral" else f"Assign{pascal}"
+        assert choice["Choices"] == [{"Variable": f"$.plan.{tab}", "BooleanEquals": True, "Next": first}]
         assert choice["Default"] == f"Skip{pascal}"
 def test_experience_runs_the_experience_auditor(definition):
     run = next(s for n, s in _walk(definition) if n == "RunExperience")
@@ -84,7 +86,31 @@ def test_each_specialist_runs_after_a_router_assign_and_before_a_write(definitio
         assign = next(s for n, s in _walk(definition) if n == f"Assign{pascal}")
         assert assign["Parameters"]["agent"] == "router"
         assert assign["Parameters"]["payload"]["action"] == "assign"
-        assert assign["Next"] == f"Run{pascal}"
+        assert assign["Next"] == f"ReportAssigned{pascal}"
+        reported = next(s for n, s in _walk(definition) if n == f"ReportAssigned{pascal}")
+        assert reported["Next"] == f"Run{pascal}"
+        run = next(s for n, s in _walk(definition) if n == f"Run{pascal}")
+        assert run["Next"] == f"ReportGenerated{pascal}"
+        generated = next(s for n, s in _walk(definition) if n == f"ReportGenerated{pascal}")
+        assert generated["Next"] == f"Write{pascal}"
+
+
+def test_progress_reports_never_fail_the_run_or_mark_a_tab_failed(definition):
+    reports = [(n, s) for n, s in _walk(definition) if n.startswith("Report")]
+    assert {n for n, _ in reports} >= {"ReportProfiled", "ReportBriefedBehavioral"} | {
+        f"Report{stage}{tab.capitalize()}" for stage in ("Assigned", "Generated") for tab in SPECIALISTS
+    }
+    for name, state in reports:
+        assert state["Resource"].startswith("ReportProgressFn") or "ReportProgressFn" in json.dumps(state), name
+        assert state["ResultPath"] is None, name
+        # The catch skips to the state the report would have gone to anyway.
+        assert [c["Next"] for c in state["Catch"]] == [state["Next"]], name
+        assert not state["Catch"][0]["Next"].startswith("MarkFailed"), name
+    profiled = definition["States"]["ReportProfiled"]["Parameters"]
+    assert sorted(profiled["tabs"]) == sorted(SPECIALISTS) and profiled["plan.$"] == "$.plan"
+    for name, state in reports:
+        assert state["Parameters"]["user_id.$"] == "$.user_id"
+        assert state["Parameters"]["session_id.$"] == "$.session_id"
 
 
 def test_every_task_has_a_catch(definition):
@@ -156,10 +182,10 @@ def test_state_machine_logs_everything_to_an_encrypted_group_and_traces(template
     t.has_resource_properties("AWS::Logs::LogGroup", {"KmsKeyId": Match.any_value()})
 
 
-def test_four_functions_share_the_provision_role(templates):
+def test_five_functions_share_the_provision_role(templates):
     t = templates["provisioning"]
     functions = t.find_resources("AWS::Lambda::Function")
-    assert len(functions) == 4
+    assert len(functions) == 5
     roles = {json.dumps(f["Properties"]["Role"], sort_keys=True) for f in functions.values()}
     assert len(roles) == 1
     handlers = sorted(f["Properties"]["Handler"] for f in functions.values())
@@ -167,6 +193,7 @@ def test_four_functions_share_the_provision_role(templates):
         "provisioning.handlers.invoke_agent",
         "provisioning.handlers.mark_tab",
         "provisioning.handlers.plan_tabs",
+        "provisioning.handlers.report_progress",
         "provisioning.handlers.write_tab",
     ]
 
@@ -213,10 +240,36 @@ def _start_statements(template):
         for stmt in _as_list(res["Properties"]["PolicyDocument"]["Statement"])
         if "states:StartExecution" in _as_list(stmt["Action"])
     ]
-def test_committed_config_keeps_the_indexer_from_starting_provisioning(templates):
+def test_committed_config_lets_the_indexer_start_provisioning(templates):
+    from conftest import base_context
+
+    assert base_context()["provision_on_index"] is True
     t = templates["ingestion"]
-    assert "PROVISION_STATE_MACHINE_ARN" not in _indexer(t)["Properties"]["Environment"]["Variables"]
-    assert _start_statements(t) == []
+    env = _indexer(t)["Properties"]["Environment"]["Variables"]
+    assert "PROVISION_STATE_MACHINE_ARN" in env
+    assert "ProvisionSession" in json.dumps(env["PROVISION_STATE_MACHINE_ARN"])
+    statements = _start_statements(t)
+    assert len(statements) == 1 and statements[0]["Action"] == "states:StartExecution"
+    assert "ProvisionSession" in json.dumps(statements[0]["Resource"])
+
+
+def test_flag_off_keeps_the_indexer_from_starting_provisioning():
+    from aws_cdk.assertions import Template
+    from conftest import ENV, make_app
+    from stacks import build_app
+
+    for value in (False, "false"):
+        stacks = build_app(make_app(provision_on_index=value), env=ENV, nag=False)
+        t = Template.from_stack(stacks["ingestion"])
+        assert "PROVISION_STATE_MACHINE_ARN" not in _indexer(t)["Properties"]["Environment"]["Variables"]
+        assert _start_statements(t) == []
+
+
+def test_progress_function_uses_the_report_handler_and_the_provision_role(templates):
+    fns = templates["provisioning"].find_resources("AWS::Lambda::Function")
+    fn = next(f for lid, f in fns.items() if lid.startswith("ReportProgressFn"))
+    assert fn["Properties"]["Handler"] == "provisioning.handlers.report_progress"
+    assert "ProvisionRole" in json.dumps(fn["Properties"]["Role"])
 def test_state_machine_arn_is_exported_either_way(templates):
     outputs = templates["provisioning"].to_json().get("Outputs", {})
     assert any("ProvisionSession" in json.dumps(o["Value"]) for o in outputs.values())

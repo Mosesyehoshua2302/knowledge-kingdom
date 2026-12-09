@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "../api/client";
 import type { Tab } from "../api/types";
 import { cardsResponse, fakeApi, makeCard } from "../test/fakes";
-import { createAppStore } from "./store";
+import { STALL_MS, createAppStore, isStalled } from "./store";
 
 const recording = {
   blob: new Blob(["x"], { type: "audio/webm" }),
@@ -259,6 +259,117 @@ describe("app store", () => {
     expect(store.getState().toasts.at(-1)?.text).toMatch(/not failed any more/);
     expect(store.getState().retryError.technical).toBeNull();
     expect(store.getState().retrying.technical).toBe(false);
+  });
+
+  it("reads a building tab's progress from the cards route, so a reload shows it", async () => {
+    const api = fakeApi();
+    api.listCards.mockImplementation(async (_id: string, tab: Tab) => ({
+      ...cardsResponse(tab, [], "learning", "provisioning"),
+      progress: {
+        percent: 45,
+        step: "Writing your questions",
+        updated_at: "2026-03-02T00:00:00Z",
+      },
+    }));
+    const { store } = await opened(api);
+    expect(store.getState().tabs.behavioral.progress).toEqual({
+      percent: 45,
+      step: "Writing your questions",
+      updated_at: "2026-03-02T00:00:00Z",
+    });
+  });
+
+  it("drops progress once a tab is ready", async () => {
+    const api = fakeApi();
+    api.listCards.mockImplementation(async (_id: string, tab: Tab) => ({
+      ...cardsResponse(tab, [makeCard("c1")]),
+      progress: { percent: 85, step: "x", updated_at: null },
+    }));
+    const { store } = await opened(api);
+    expect(store.getState().tabs.technical.progress).toBeNull();
+  });
+
+  it("tab_progress moves the open session's bar forward only", async () => {
+    const api = fakeApi();
+    api.listCards.mockImplementation(async (_id: string, tab: Tab) =>
+      cardsResponse(tab, [], "learning", "provisioning"),
+    );
+    const { store } = await opened(api);
+    const send = (percent: number, session_id = "s1") =>
+      store.getState().handleEvent({
+        type: "tab_progress",
+        session_id,
+        tab: "company",
+        percent,
+        step: `step ${percent}`,
+      });
+    send(45);
+    expect(store.getState().tabs.company.progress?.percent).toBe(45);
+    expect(store.getState().tabs.company.progress?.updated_at).toBeTruthy();
+    send(20);
+    expect(store.getState().tabs.company.progress?.step).toBe("step 45");
+    send(85, "other");
+    expect(store.getState().tabs.company.progress?.percent).toBe(45);
+    expect(store.getState().toasts).toHaveLength(0);
+  });
+
+  it("tab_progress for a ready tab is ignored", async () => {
+    const { store } = await opened();
+    store.getState().handleEvent({
+      type: "tab_progress",
+      session_id: "s1",
+      tab: "technical",
+      percent: 85,
+      step: "Checking your questions",
+    });
+    expect(store.getState().tabs.technical.progress).toBeNull();
+  });
+
+  it("a building tab is stalled only after STALL_MS without movement", () => {
+    const base = {
+      status: "provisioning" as const,
+      difficulty: null,
+      streak: 0,
+      cards: [],
+      loaded: true,
+      error: null,
+    };
+    const at = Date.parse("2026-03-02T00:00:00Z");
+    const data = {
+      ...base,
+      progress: { percent: 20, step: "x", updated_at: "2026-03-02T00:00:00Z" },
+    };
+    expect(isStalled(data, at + STALL_MS - 1)).toBe(false);
+    expect(isStalled(data, at + STALL_MS)).toBe(true);
+    expect(isStalled({ ...data, status: "ready" }, at + STALL_MS)).toBe(false);
+    expect(isStalled({ ...data, status: "failed" }, at + STALL_MS)).toBe(false);
+    expect(isStalled({ ...base, progress: null }, at + STALL_MS)).toBe(false);
+    expect(isStalled({ ...data, status: null }, at + STALL_MS)).toBe(true);
+  });
+
+  it("retrying a stalled tab restarts its bar, and a 409 says it is still being built", async () => {
+    const api = fakeApi();
+    api.listCards.mockImplementation(async (_id: string, tab: Tab) =>
+      cardsResponse(tab, [], "learning", "provisioning"),
+    );
+    api.retryTab.mockResolvedValueOnce({
+      session_id: "s1",
+      tabs: ["technical"],
+      status: "provisioning",
+    });
+    const { store } = await opened(api);
+    await store.getState().retryTab("technical");
+    expect(store.getState().tabs.technical.progress).toMatchObject({
+      percent: 0,
+      step: "Getting started",
+    });
+    api.retryTab.mockRejectedValueOnce(
+      new ApiError(409, "only a failed or stalled tab can be retried"),
+    );
+    await store.getState().retryTab("experience");
+    expect(store.getState().toasts.at(-1)?.text).toBe(
+      "That tab is still being built. Here is its current state.",
+    );
   });
 
   it("retryTab keeps the error and frees the button on other failures", async () => {

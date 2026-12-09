@@ -23,7 +23,10 @@ def test_write_tab_persists_marks_ready_and_notifies(cloud):
     row = state.read_session("user-a", "s1")
     assert row["tab_status"]["technical"] == "ready"
     assert row["flashcards"][0]["tab"] == "technical"
-    assert cloud["ws"].sent == [("a1", {"type": "tab_ready", "session_id": "s1", "tab": "technical"})]
+    assert cloud["ws"].sent == [
+        ("a1", {"type": "tab_progress", "session_id": "s1", "tab": "technical", "percent": 100, "step": "Ready"}),
+        ("a1", {"type": "tab_ready", "session_id": "s1", "tab": "technical"}),
+    ]
 
 
 def test_retried_write_does_not_duplicate_cards_or_notify(cloud):
@@ -32,7 +35,7 @@ def test_retried_write_does_not_duplicate_cards_or_notify(cloud):
     again = handlers.write_tab(ev(result={"cards": [card("tech-0002")]}), None)
     assert again["written"] is False
     assert [c["card_id"] for c in state.read_session("user-a", "s1")["flashcards"]] == ["tech-0001"]
-    assert len(cloud["ws"].sent) == 1
+    assert [m["type"] for _, m in cloud["ws"].sent] == ["tab_progress", "tab_ready"]
 
 
 def test_invalid_cards_are_rejected_before_any_write(cloud):
@@ -129,9 +132,9 @@ def test_notification_for_a_never_reaches_b(cloud):
     open_socket(cloud, "user-a", "a1")
     open_socket(cloud, "user-b", "b1")
     handlers.write_tab(ev(user="user-a"), None)
-    assert [c for c, _ in cloud["ws"].sent] == ["a1"]
+    assert [c for c, _ in cloud["ws"].sent] == ["a1", "a1"]
     handlers.mark_tab({"user_id": "user-b", "session_id": "s1", "tab": "company", "status": "failed"}, None)
-    assert [c for c, _ in cloud["ws"].sent] == ["a1", "b1"]
+    assert [c for c, _ in cloud["ws"].sent] == ["a1", "a1", "b1"]
 
 
 def test_user_with_no_socket_gets_nothing(cloud):

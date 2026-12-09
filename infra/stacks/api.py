@@ -116,6 +116,9 @@ class ApiStack(cdk.Stack):
         iam_helpers.grant_key(retry_tenant, key, ["kms:Decrypt"])
         provision_arn = f"arn:{self.partition}:states:{self.region}:{self.account}:stateMachine:{cfg.prefix}-ProvisionSession"
         retry_role.add_to_principal_policy(iam.PolicyStatement(actions=["states:StartExecution"], resources=[provision_arn]))
+        # Stalled-tab check: is the session's own first run still going? Reads that machine's executions only.
+        executions_arn = f"arn:{self.partition}:states:{self.region}:{self.account}:execution:{cfg.prefix}-ProvisionSession:*"
+        retry_role.add_to_principal_policy(iam.PolicyStatement(actions=["states:DescribeExecution"], resources=[executions_arn]))
         self.retry_tab = provisioning_function(
             self,
             "RetryTabFn",
@@ -129,7 +132,12 @@ class ApiStack(cdk.Stack):
             cdk.Duration.seconds(30),
             256,
         )
-        acknowledge(retry_role, "AwsSolutions-IAM5", "Only log writes, which end in ':*' because Lambda names the log streams.")
+        acknowledge(
+            retry_role,
+            "AwsSolutions-IAM5",
+            "Log writes end in ':*' because Lambda names the log streams. DescribeExecution covers the executions of one "
+            "state machine, whose names are session ids.",
+        )
         integrations = {
             ("POST", "profile/resume"): apigw.LambdaIntegration(self.ingestion.resume_upload),
             ("DELETE", "profile"): apigw.LambdaIntegration(self.deletion.start_deletion),

@@ -8,7 +8,7 @@ import jwt
 
 from agents.shared import state, validate
 
-from . import aws, notify, retry
+from . import aws, notify, progress, retry
 from .common import ProvisionError, env, parse_json_body, response, user_id_from_event, valid_user_id
 
 log = logging.getLogger()
@@ -116,7 +116,41 @@ def plan_tabs(event, context=None):
     plan = {tab: state.begin_tab(user_id, session_id, tab) if tab in requested else False for tab in state.TABS}
     session = state.read_session(user_id, session_id)
     plan["profile"] = any(plan.values()) and not session.get("gap_analysis")
+    for tab in state.TABS:
+        if plan[tab]:
+            notify.push_quietly(user_id, "tab_progress", _progress_event(session_id, tab, 0, state.START_STEP))
     return plan
+
+
+def _progress_event(session_id: str, tab: str, percent: int, step: str) -> dict:
+    return {"session_id": session_id, "tab": tab, "percent": percent, "step": step}
+
+
+def report_progress(event, context=None):
+    """Record that a stage finished and tell the user. Event: {user_id, session_id, stage, tab | tabs, plan?}.
+    With `plan` (the PlanTabs result) only the tabs being built are reported. Progress is
+    only a display aid, so a problem here is logged and never fails the execution.
+    """
+    try:
+        user_id, session_id = _scope(event)
+        stage = event.get("stage")
+        tabs = event.get("tabs") or [event.get("tab")]
+        plan = event.get("plan") if isinstance(event.get("plan"), dict) else None
+        written = []
+        # Behavioral still runs when Company failed, but then there is no brief to report.
+        if stage == "briefed" and not state.read_session(user_id, session_id).get("company_brief"):
+            return {"stage": stage, "written": written}
+        for tab in tabs:
+            if plan is not None and not plan.get(tab):
+                continue
+            percent, step = progress.stage_value(stage, tab, plan)
+            if state.set_progress(user_id, session_id, tab, percent, step):
+                written.append(tab)
+                notify.push_quietly(user_id, "tab_progress", _progress_event(session_id, tab, percent, step))
+        return {"stage": stage, "written": written}
+    except Exception:
+        log.exception("could not record progress")
+        return {"stage": event.get("stage"), "written": [], "error": True}
 
 
 def write_tab(event, context=None):
@@ -138,6 +172,7 @@ def write_tab(event, context=None):
     written = state.write_tab(user_id, session_id, tab, result.get("cards"), extra)
     # A retried step finds the tab already ready, writes nothing and stays quiet.
     if written:
+        notify.push_quietly(user_id, "tab_progress", _progress_event(session_id, tab, progress.READY_PERCENT, progress.READY_STEP))
         notify.push_quietly(user_id, "tab_ready", {"session_id": session_id, "tab": tab})
     return {"tab": tab, "written": written}
 
@@ -176,7 +211,7 @@ def patch_session(event, context):
 
 @_guard
 def retry_tab_route(event, context):
-    """POST /sessions/{id}/tabs/{tab}/retry. Rebuilds one failed tab of the caller's own session.
+    """POST /sessions/{id}/tabs/{tab}/retry. Rebuilds one failed or stalled tab of the caller's own session.
 
     No body is read. The user comes from the verified token and the session and tab from the path.
     """
@@ -194,7 +229,7 @@ def retry_tab_route(event, context):
         # Two retries in the same second share an execution name. The second one is a conflict, not a 500.
         if getattr(exc, "response", {}).get("Error", {}).get("Code") != "ExecutionAlreadyExists":
             raise
-        raise ProvisionError(409, "only a failed tab can be retried") from exc
+        raise ProvisionError(409, "only a failed or stalled tab can be retried") from exc
     return response(202, {"session_id": session_id, "tabs": out["tabs"], "status": "provisioning"})
 
 
