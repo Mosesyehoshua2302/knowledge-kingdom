@@ -1,5 +1,5 @@
-import "@fontsource-variable/fraunces";
-import "@fontsource-variable/inter";
+import "@fontsource-variable/inter-tight";
+import "@fontsource-variable/jetbrains-mono";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
@@ -18,6 +18,10 @@ async function boot() {
       await startMocks();
       config = MOCK_CONFIG;
       auth = createStubAuth();
+      // `?scenario=signed-out` shows the sign-in screen (used for design screenshots).
+      if (new URLSearchParams(window.location.search).get("scenario") === "signed-out") {
+        auth = { ...auth, init: async () => null };
+      }
     } else {
       config = await loadConfig();
       auth = createAuth(config);

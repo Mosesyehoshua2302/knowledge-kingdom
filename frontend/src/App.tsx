@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createApi, type Api } from "./api/client";
 import { TAB_LABELS } from "./api/types";
 import type { AuthClient, AuthUser } from "./auth/auth";
+import { DotArt } from "./components/DotArt";
 import { ModeToggle } from "./components/ModeToggle";
 import { RefreshDialog } from "./components/RefreshDialog";
 import { SessionPicker } from "./components/SessionPicker";
@@ -63,40 +64,54 @@ export function App({ config, auth }: { config: AppConfig; auth: AuthClient }) {
   }
   if (phase.kind === "signed-out") {
     return (
-      <main className="center-screen">
-        <div className="signin">
-          <p className="signin-kicker">Interview Coach</p>
-          <h1 className="signin-title">Sign in</h1>
-          <p className="signin-sub">
-            Practice for the interview you actually have, with your resume and
-            the job description.
-          </p>
-          {phase.error ? (
-            <p className="error-text" role="alert">
-              {phase.error}
+      <div className="signin-screen">
+        <header className="app-header">
+          <div className="hdr-cell hdr-brand">
+            <span className="brand">Interview Coach</span>
+          </div>
+          <div className="hdr-cell hdr-nav" aria-hidden="true" />
+          <div className="hdr-cell hdr-account">
+            <span className="mono-note">Voice practice for job interviews</span>
+          </div>
+        </header>
+        <main className="hero">
+          <DotArt side="left" />
+          <DotArt side="right" />
+          <h1 className="display">
+            Practice the interview you will actually get.
+          </h1>
+          <div className="signin">
+            <p className="signin-sub">
+              Bring your resume and a job description. You get questions about
+              the role and about your own experience, and you answer out loud.
             </p>
-          ) : null}
-          <ul className="rows">
-            <li>
-              <button
-                type="button"
-                className="row"
-                onClick={() => auth.signIn()}
-              >
-                <span className="row-icon" aria-hidden="true">
-                  →
-                </span>
-                <span className="row-text">
-                  <span className="row-primary">Continue to sign in</span>
-                  <span className="row-secondary">
-                    Google, Yahoo or your company account
+            {phase.error ? (
+              <p className="error-text" role="alert">
+                {phase.error}
+              </p>
+            ) : null}
+            <ul className="rows">
+              <li>
+                <button
+                  type="button"
+                  className="row"
+                  onClick={() => auth.signIn()}
+                >
+                  <span className="row-icon" aria-hidden="true">
+                    →
                   </span>
-                </span>
-              </button>
-            </li>
-          </ul>
-        </div>
-      </main>
+                  <span className="row-text">
+                    <span className="row-primary">Continue to sign in</span>
+                    <span className="row-secondary">
+                      Google, Yahoo or your company account
+                    </span>
+                  </span>
+                </button>
+              </li>
+            </ul>
+          </div>
+        </main>
+      </div>
     );
   }
   return (
@@ -200,27 +215,33 @@ function Shell({
         Skip to the main content
       </a>
       <header className="app-header">
-        <h1 className="brand">Interview Coach</h1>
-        <SessionPicker
-          sessions={sessions}
-          value={sessionId}
-          onSelect={(id) => void act.selectSession(id)}
-          onNew={() => act.startOnboarding()}
-        />
-        <ModeToggle
-          mode={mode}
-          onChange={(m) => void act.changeMode(m)}
-          disabled={!sessionId}
-        />
-        <div className="account">
-          <span className="muted" title="Signed in as">
+        <div className="hdr-cell hdr-brand">
+          <h1 className="brand">Interview Coach</h1>
+        </div>
+        <div className="hdr-cell hdr-nav">
+          <SessionPicker
+            sessions={sessions}
+            value={sessionId}
+            onSelect={(id) => void act.selectSession(id)}
+            onNew={() => act.startOnboarding()}
+          />
+          <ModeToggle
+            mode={mode}
+            onChange={(m) => void act.changeMode(m)}
+            disabled={!sessionId}
+          />
+        </div>
+        <div className="hdr-cell hdr-account">
+          <span className="mono-note" title="Signed in as">
             {user.email}
           </span>
           <button
             type="button"
             className="btn btn-quiet"
             aria-current={view === "settings" ? "page" : undefined}
-            onClick={() => setView(view === "settings" ? "practice" : "settings")}
+            onClick={() =>
+              setView(view === "settings" ? "practice" : "settings")
+            }
           >
             {view === "settings" ? "Back to practice" : "Settings"}
           </button>

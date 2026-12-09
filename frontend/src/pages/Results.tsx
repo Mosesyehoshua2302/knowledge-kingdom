@@ -152,7 +152,7 @@ function Domains({ scores }: { scores: Grade["domain_scores"] }) {
           const value = scores[tab];
           return (
             <li key={tab} className="domain">
-              <span className="domain-name">{TAB_LABELS[tab]}</span>
+              <span className={`domain-name tag tag-${tab}`}>{TAB_LABELS[tab]}</span>
               <span className="progress-track domain-bar" aria-hidden="true">
                 <span
                   className="progress-fill"
@@ -186,8 +186,8 @@ function Plan({ grade }: { grade: Grade }) {
       ) : (
         <ol className="plan">
           {weaknesses.map((w, i) => (
-            <li key={`${w.domain}-${i}`} className="plan-item">
-              <p className="plan-domain">{TAB_LABELS[w.domain]}</p>
+            <li key={`${w.domain}-${i}`} className={`plan-item box-${w.domain}`}>
+              <p className={`plan-domain tag tag-${w.domain}`}>{TAB_LABELS[w.domain]}</p>
               <h4>{w.weakness}</h4>
               <p>{w.practice}</p>
               {w.retry_card_ids.length > 0 ? (
@@ -331,8 +331,8 @@ function Deferred({ items }: { items: Grade["deferred_feedback"] }) {
       </p>
       <ul className="deferred">
         {items.map((f) => (
-          <li key={f.card_id} className="deferred-item">
-            <p className="plan-domain">{TAB_LABELS[f.domain]}</p>
+          <li key={f.card_id} className={`deferred-item box-${f.domain}`}>
+            <p className={`plan-domain tag tag-${f.domain}`}>{TAB_LABELS[f.domain]}</p>
             {promptOf(f.card_id) ? (
               <p className="deferred-prompt">{promptOf(f.card_id)}</p>
             ) : null}
