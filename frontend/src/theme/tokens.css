@@ -14,6 +14,10 @@
   --muted: #5c506b;
   --plum-tint: #e2d3e3;
   --danger: #8e2a1b;
+  /* Laptop chassis for the landing intro: neutral shades derived from ink. Decorative only. */
+  --chassis: #2e1d44;
+  --chassis-deep: #170a27;
+  --chassis-edge: #6b5a7e;
   /* Hairlines (decorative; anything that must be seen on its own uses --muted or --ink) */
   --line: rgba(33, 15, 55, 0.16);
   --line-strong: var(--muted);
