@@ -427,3 +427,103 @@ describe("app store", () => {
     expect(state.tabs.technical.cards).toHaveLength(1);
   });
 });
+describe("rename and delete a session", () => {
+  const two = [
+    {
+      session_id: "s1",
+      job_title: "Backend Engineer",
+      company: "Acme",
+      last_active_at: "2026-03-02T00:00:00Z",
+    },
+    {
+      session_id: "s0",
+      job_title: "Data Engineer",
+      company: "Globex",
+      last_active_at: "2026-03-01T00:00:00Z",
+    },
+  ];
+  it("rename sets the title, moves the row to the top and leaves the open session open", async () => {
+    const api = fakeApi();
+    api.listSessions.mockResolvedValue(two);
+    const { store } = await opened(api);
+    await store.getState().renameSession("s0", "  Globex loop ");
+    expect(api.renameSession).toHaveBeenCalledWith("s0", "  Globex loop ");
+    const [first, second] = store.getState().sessions;
+    expect(first).toMatchObject({ session_id: "s0", title: "Globex loop" });
+    expect(second!.session_id).toBe("s1");
+    expect(store.getState().sessionId).toBe("s1");
+  });
+  it("rename passes the server's refusal on and changes nothing", async () => {
+    const api = fakeApi({
+      renameSession: vi
+        .fn()
+        .mockRejectedValue(
+          new ApiError(400, "title can be at most 80 characters"),
+        ),
+    });
+    api.listSessions.mockResolvedValue(two);
+    const { store } = await opened(api);
+    await expect(store.getState().renameSession("s0", "x")).rejects.toThrow(
+      "title can be at most 80 characters",
+    );
+    expect(store.getState().sessions.every((s) => !s.title)).toBe(true);
+  });
+  it("deleting another session removes its row, keeps the open one and confirms with a toast", async () => {
+    const api = fakeApi();
+    api.listSessions.mockResolvedValue(two);
+    const { store } = await opened(api);
+    api.listCards.mockClear();
+    await store.getState().deleteSession("s0");
+    expect(api.deleteSession).toHaveBeenCalledWith("s0");
+    expect(store.getState().sessions.map((s) => s.session_id)).toEqual(["s1"]);
+    expect(store.getState().sessionId).toBe("s1");
+    expect(api.listCards).not.toHaveBeenCalled();
+    expect(store.getState().toasts.at(-1)?.text).toBe(
+      "Deleted Data Engineer at Globex.",
+    );
+  });
+  it("deleting the open session opens the next most recent one", async () => {
+    const api = fakeApi();
+    api.listSessions.mockResolvedValue(two);
+    const { store } = await opened(api);
+    await store.getState().deleteSession("s1");
+    expect(store.getState().sessions.map((s) => s.session_id)).toEqual(["s0"]);
+    expect(store.getState().sessionId).toBe("s0");
+    expect(api.listCards).toHaveBeenCalledWith("s0", "technical", {
+      includeAudio: true,
+    });
+  });
+  it("deleting the only session leaves none open", async () => {
+    const { store } = await opened();
+    await store.getState().deleteSession("s1");
+    expect(store.getState().sessions).toEqual([]);
+    expect(store.getState().sessionId).toBeNull();
+    expect(store.getState().sessionsLoaded).toBe(true);
+  });
+  it("a failed delete changes nothing and lets the caller show the reason", async () => {
+    const api = fakeApi({
+      deleteSession: vi
+        .fn()
+        .mockRejectedValue(new ApiError(500, "internal error")),
+    });
+    api.listSessions.mockResolvedValue(two);
+    const { store } = await opened(api);
+    await expect(store.getState().deleteSession("s1")).rejects.toThrow(
+      "internal error",
+    );
+    expect(store.getState().sessions).toHaveLength(2);
+    expect(store.getState().sessionId).toBe("s1");
+    expect(store.getState().toasts).toEqual([]);
+  });
+  it("a 404 on delete means it is already gone, so the row goes", async () => {
+    const api = fakeApi({
+      deleteSession: vi
+        .fn()
+        .mockRejectedValue(new ApiError(404, "session not found")),
+    });
+    api.listSessions.mockResolvedValue(two);
+    const { store } = await opened(api);
+    await store.getState().deleteSession("s0");
+    expect(store.getState().sessions.map((s) => s.session_id)).toEqual(["s1"]);
+  });
+});

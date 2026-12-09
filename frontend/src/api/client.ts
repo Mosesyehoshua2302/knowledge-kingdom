@@ -4,6 +4,7 @@ import type {
   CardsResponse,
   CreateSessionResponse,
   DeleteProfileResponse,
+  DeleteSessionResponse,
   GradeStarted,
   GradesResponse,
   HintResponse,
@@ -12,6 +13,7 @@ import type {
   ResumeResponse,
   RetryTabResponse,
   SessionModeResponse,
+  SessionRenameResponse,
   SessionSummary,
   Tab,
 } from "./types";
@@ -59,6 +61,13 @@ export interface Api {
   uploadRecording(ticket: AnswerTicket, file: Blob): Promise<void>;
   requestHint(sessionId: string, cardId: string): Promise<HintResponse>;
   setMode(sessionId: string, mode: Mode): Promise<SessionModeResponse>;
+  /** Names the session. The server trims the title and allows 1 to 80 characters. */
+  renameSession(
+    sessionId: string,
+    title: string,
+  ): Promise<SessionRenameResponse>;
+  /** Starts deleting one session with its cards, answers and grades. The resume stays. */
+  deleteSession(sessionId: string): Promise<DeleteSessionResponse>;
   /** Rebuilds one failed tab. The tab_ready or tab_failed event finishes it. */
   retryTab(sessionId: string, tab: Tab): Promise<RetryTabResponse>;
   /** Moves the session to the newest ready resume index. 409 when there is none newer. */
@@ -207,6 +216,13 @@ export function createApi(opts: ApiOptions): Api {
     },
     setMode(sessionId, mode) {
       return request("PATCH", `/sessions/${enc(sessionId)}`, { mode });
+    },
+    renameSession(sessionId, title) {
+      return request("PATCH", `/sessions/${enc(sessionId)}`, { title });
+    },
+    deleteSession(sessionId) {
+      // The route reads no body. The user comes from the token.
+      return request("DELETE", `/sessions/${enc(sessionId)}`);
     },
     retryTab(sessionId, tab) {
       // The route reads no body.

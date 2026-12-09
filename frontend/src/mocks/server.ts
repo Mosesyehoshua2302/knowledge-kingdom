@@ -1,6 +1,6 @@
 // A small in-memory copy of the API in tech.md 2.4, shaped like services/voice/views.py.
 // It never sends the answer key and it applies the Grill rules the way the real response builder does.
-import { http, HttpResponse, ws } from "msw";
+import { delay, http, HttpResponse, ws } from "msw";
 import type {
   CardView,
   CardStatus,
@@ -99,7 +99,11 @@ export function createMockServer(scenario: string = "ready") {
           progress: Object.fromEntries(
             TABS.filter((t) => building(s.tab_status[t])).map((t) => [
               t,
-              { percent: 20, step: "Planning your questions", updated_at: nowIso() },
+              {
+                percent: 20,
+                step: "Planning your questions",
+                updated_at: nowIso(),
+              },
             ]),
           ),
           cards: seedCards(s.tab_status),
@@ -127,6 +131,11 @@ export function createMockServer(scenario: string = "ready") {
       // No storage (tests in Node): grades last as long as this mock does.
     }
   };
+  /** Session ids the mock has deleted, oldest first. */
+  const deletedSessions: string[] = [];
+  /** Milliseconds a delete request waits before answering, to show the pending state. */
+  let deleteDelayMs = 0;
+  let nextDelete: "ok" | "error" = "ok";
   let counter = 0;
   let resumeUploaded = false;
   let profileDeleted = false;
@@ -365,6 +374,7 @@ export function createMockServer(scenario: string = "ready") {
           session_id: s.session_id,
           job_title: s.job_title,
           company: s.company,
+          ...(s.title ? { title: s.title } : {}),
           last_active_at: s.last_active_at,
           mode: s.mode,
           tab_status: s.tab_status,
@@ -462,26 +472,72 @@ export function createMockServer(scenario: string = "ready") {
       );
     }),
 
+    // Like patch_session: {mode?, title?}, at least one. A title is trimmed text of 1 to 80 characters.
     http.patch(`${API}/sessions/:id`, async ({ params, request }) => {
       const session = find(params.id);
-      const body = (await request.json()) as { mode?: string };
+      const body = (await request.json()) as {
+        mode?: unknown;
+        title?: unknown;
+      };
+      const bad = (error: string) =>
+        HttpResponse.json({ error }, { status: 400 });
+      if (body.mode === undefined && body.title === undefined)
+        return bad("send a mode or a title");
+      if (
+        body.mode !== undefined &&
+        body.mode !== "learning" &&
+        body.mode !== "grill"
+      )
+        return bad("mode must be learning or grill");
+      let title: string | undefined;
+      if (body.title !== undefined) {
+        if (typeof body.title !== "string") return bad("title must be text");
+        title = body.title.trim();
+        if (!title) return bad("title cannot be empty");
+        if (title.length > 80) return bad("title can be at most 80 characters");
+        // eslint-disable-next-line no-control-regex
+        if (/[\u0000-\u001f\u007f-\u009f]/.test(title))
+          return bad("title cannot contain control characters");
+      }
       if (!session)
         return HttpResponse.json(
           { error: "session not found" },
           { status: 404 },
         );
-      if (body.mode !== "learning" && body.mode !== "grill")
-        return HttpResponse.json(
-          { error: "mode must be learning or grill" },
-          { status: 400 },
-        );
-      session.mode = body.mode;
+      if (body.mode !== undefined) session.mode = body.mode as Mode;
+      if (title !== undefined) session.title = title;
+      session.last_active_at = nowIso();
       return HttpResponse.json({
         session_id: session.session_id,
-        mode: session.mode,
+        ...(body.mode !== undefined ? { mode: session.mode } : {}),
+        ...(title !== undefined ? { title } : {}),
       });
     }),
-
+    // Like start_session_deletion: 202 straight away, the data goes in the background.
+    http.delete(`${API}/sessions/:id`, async ({ params }) => {
+      if (deleteDelayMs) await delay(deleteDelayMs);
+      const at = sessions.findIndex((s) => s.session_id === params.id);
+      if (at < 0)
+        return HttpResponse.json(
+          { error: "session not found" },
+          { status: 404 },
+        );
+      if (nextDelete === "error") {
+        nextDelete = "ok";
+        return HttpResponse.json({ error: "internal error" }, { status: 500 });
+      }
+      const [gone] = sessions.splice(at, 1);
+      deletedSessions.push(gone!.session_id);
+      for (let i = stored.length - 1; i >= 0; i--)
+        if (stored[i]!.session_id === gone!.session_id) stored.splice(i, 1);
+      for (let i = trend.length - 1; i >= 0; i--)
+        if (trend[i]!.session_id === gone!.session_id) trend.splice(i, 1);
+      saveGrades();
+      return HttpResponse.json(
+        { session_id: gone!.session_id, status: "deleting" },
+        { status: 202 },
+      );
+    }),
     http.get(`${API}/sessions/:id/tabs/:tab/cards`, ({ params, request }) => {
       const session = find(params.id);
       const tab = params.tab;
@@ -707,7 +763,10 @@ export function createMockServer(scenario: string = "ready") {
         updated_at: nowIso(),
       };
       STAGES.forEach(([percent, step], i) =>
-        setTimeout(() => setProgress(session, tab, percent, step), 150 * (i + 1)),
+        setTimeout(
+          () => setProgress(session, tab, percent, step),
+          150 * (i + 1),
+        ),
       );
       setTimeout(() => {
         buildTab(session, tab);
@@ -773,7 +832,13 @@ export function createMockServer(scenario: string = "ready") {
      * Report a stage for a tab being built, like a ReportProgress state. Sends `tab_progress`
      * unless `quiet`, which stands for a user who is offline and misses the event.
      */
-    advance(sessionId: string, tab: Tab, percent: number, step: string, quiet = false) {
+    advance(
+      sessionId: string,
+      tab: Tab,
+      percent: number,
+      step: string,
+      quiet = false,
+    ) {
       const session = find(sessionId);
       if (!session) throw new Error(`no session ${sessionId}`);
       setProgress(session, tab, percent, step, quiet);
@@ -810,6 +875,14 @@ export function createMockServer(scenario: string = "ready") {
     indexVersion: (sessionId: string) => find(sessionId)?.index_version ?? null,
     newestSessionId: () => sessions[sessions.length - 1]?.session_id ?? null,
     resumeUploaded: () => resumeUploaded,
+    deletedSessions: () => [...deletedSessions],
+    slowDeletes(ms: number) {
+      deleteDelayMs = ms;
+    },
+    failNextDelete() {
+      nextDelete = "error";
+    },
+    titleOf: (sessionId: string) => find(sessionId)?.title ?? null,
     profileDeleted: () => profileDeleted,
   };
 

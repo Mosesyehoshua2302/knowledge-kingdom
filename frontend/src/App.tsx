@@ -72,7 +72,9 @@ export function App({
     );
   }
   if (phase.kind === "signed-out") {
-    return <SignedOut auth={auth} error={phase.error} introFrame={introFrame} />;
+    return (
+      <SignedOut auth={auth} error={phase.error} introFrame={introFrame} />
+    );
   }
   return (
     <Signed
@@ -184,6 +186,8 @@ function Shell({
             value={sessionId}
             onSelect={(id) => void act.selectSession(id)}
             onNew={() => act.startOnboarding()}
+            onRename={(id, title) => act.renameSession(id, title)}
+            onDelete={(id) => act.deleteSession(id)}
           />
           <ModeToggle
             mode={mode}
