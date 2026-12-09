@@ -176,6 +176,7 @@ def list_cards(event, context):
         "tab_status": (session.get("tab_status") or {}).get(tab),
         "difficulty": (session.get("difficulty") or {}).get(tab),
         "streak": int((session.get("streak") or {}).get(tab, 0)),
+        "progress": views.progress_view(session, tab),
         # Set when a newer resume index finished while the user was offline. The client offers a refresh.
         "pending_index_version": int(pending) if (pending := session.get("pending_index_version")) else None,
         "cards": cards,

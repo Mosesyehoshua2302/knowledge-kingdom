@@ -165,6 +165,9 @@ class ProvisioningStack(cdk.Stack):
         self.mark_tab = provisioning_function(self, "MarkTabFn", "mark_tab", role, env, cdk.Duration.seconds(30), 256)
         self.write_tab = provisioning_function(self, "WriteTabFn", "write_tab", role, env, cdk.Duration.seconds(30), 256)
         self.plan_tabs = provisioning_function(self, "PlanTabsFn", "plan_tabs", role, env, cdk.Duration.seconds(30), 256)
+        self.report_progress = provisioning_function(
+            self, "ReportProgressFn", "report_progress", role, env, cdk.Duration.seconds(30), 256
+        )
 
     # State machine
 
@@ -202,8 +205,32 @@ class ProvisioningStack(cdk.Stack):
             task.add_retry(errors=RETRY_ERRORS, max_attempts=2, backoff_rate=2, interval=cdk.Duration.seconds(2))
             return task
 
+        def report(state_id: str, stage: str, **target) -> tasks.LambdaInvoke:
+            """Record a finished stage. It never stops the run: the handler swallows its own errors and
+            a Lambda-level failure is caught and the run goes on to the next state."""
+            task = tasks.LambdaInvoke(
+                self,
+                state_id,
+                lambda_function=self.report_progress,
+                payload=sfn.TaskInput.from_object({**ids, "stage": stage, **target}),
+                payload_response_only=True,
+                retry_on_service_exceptions=False,
+                result_path=sfn.JsonPath.DISCARD,
+                task_timeout=sfn.Timeout.duration(QUICK_TASK_TIMEOUT),
+            )
+            task.add_retry(errors=RETRY_ERRORS, max_attempts=2, backoff_rate=2, interval=cdk.Duration.seconds(2))
+            return task
+
+        def chain_reports(tasks_in_order: list) -> sfn.IChainable:
+            """Link states in order. A report state that fails moves on to the state after it."""
+            for here, after in zip(tasks_in_order, tasks_in_order[1:]):
+                here.next(after)
+                if getattr(here, "is_report", False):
+                    here.add_catch(after, errors=["States.ALL"], result_path=sfn.JsonPath.DISCARD)
+            return sfn.Chain.start(tasks_in_order[0])
+
         def step(tab: str) -> list[tasks.LambdaInvoke]:
-            """Assign (Router brief), run the specialist, write the cards."""
+            """Assign (Router brief), run the specialist, write the cards. Progress is reported between them."""
             pascal = "".join(p.capitalize() for p in tab.split("_"))
             assign = self._invoke(
                 f"Assign{pascal}",
@@ -229,7 +256,16 @@ class ProvisioningStack(cdk.Stack):
                 "$.write",
                 QUICK_TASK_TIMEOUT,
             )
-            return [assign, run, write]
+            assigned = report(f"ReportAssigned{pascal}", "assigned", tab=tab)
+            generated = report(f"ReportGenerated{pascal}", "generated", tab=tab)
+            for r in (assigned, generated):
+                r.is_report = True
+            # Behavioral waits for the company brief, so it also reports when the brief is in.
+            if tab == "behavioral":
+                briefed = report(f"ReportBriefed{pascal}", "briefed", tab=tab)
+                briefed.is_report = True
+                return [briefed, assign, assigned, run, generated, write]
+            return [assign, assigned, run, generated, write]
 
         def branch(tab_names: tuple[str, ...]) -> sfn.IChainable:
             """Tabs run one after another in the same branch. A tab the plan skipped (already
@@ -245,8 +281,10 @@ class ProvisioningStack(cdk.Stack):
                 failed.add_catch(give_up, errors=["States.ALL"], result_path=sfn.JsonPath.DISCARD)
                 states = step(tab)
                 for task in states:
-                    task.add_catch(failed, errors=["States.ALL"], result_path="$.error")
-                part = sfn.Chain.start(states[0]).next(states[1]).next(states[2])
+                    # A progress report that fails must not fail the tab.
+                    if not getattr(task, "is_report", False):
+                        task.add_catch(failed, errors=["States.ALL"], result_path="$.error")
+                part = chain_reports(states)
                 choice = (
                     sfn.Choice(self, f"ShouldBuild{pascal}")
                     .when(sfn.Condition.boolean_equals(f"$.plan.{tab}", True), part)
@@ -298,8 +336,12 @@ class ProvisioningStack(cdk.Stack):
             errors=["States.ALL"],
         )
 
-        build = sfn.Choice(self, "NeedsProfile").when(sfn.Condition.boolean_equals("$.plan.profile", True), profile).otherwise(parallel)
-        profile.next(parallel)
+        # Every tab being built moves to 20% once the profile exists, whether it was just made or already there.
+        profiled = report("ReportProfiled", "profiled", tabs=list(TABS), plan=sfn.JsonPath.object_at("$.plan"))
+        profiled.next(parallel)
+        profiled.add_catch(parallel, errors=["States.ALL"], result_path=sfn.JsonPath.DISCARD)
+        build = sfn.Choice(self, "NeedsProfile").when(sfn.Condition.boolean_equals("$.plan.profile", True), profile).otherwise(profiled)
+        profile.next(profiled)
         parallel.next(sfn.Succeed(self, "Done"))
         definition = sfn.Chain.start(start).next(build)
 

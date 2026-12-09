@@ -100,9 +100,24 @@ def test_failed_profile_rerun_profiles_again(definition, seeded):
 # Single-tab retry
 
 
+class NoSuchExecution(Exception):
+    pass
+
+
 class FakeSfn:
+    class exceptions:
+        ExecutionDoesNotExist = NoSuchExecution
+
     def __init__(self):
         self.started = []
+        self.described = []
+        self.executions = {}  # execution ARN -> status
+
+    def describe_execution(self, executionArn):
+        self.described.append(executionArn)
+        if executionArn not in self.executions:
+            raise NoSuchExecution()
+        return {"executionArn": executionArn, "status": self.executions[executionArn]}
 
     def start_execution(self, **kwargs):
         self.started.append(kwargs)
@@ -271,7 +286,7 @@ def test_route_conflicts_when_the_run_already_exists(sfn, seeded, monkeypatch):
     state.set_tab_status("user-a", "s1", "technical", "failed")
     out = handlers.retry_tab_route(retry_event(), None)
     assert out["statusCode"] == 409
-    assert json.loads(out["body"]) == {"error": "only a failed tab can be retried"}
+    assert json.loads(out["body"]) == {"error": "only a failed or stalled tab can be retried"}
 
 
 def test_route_other_start_errors_are_a_plain_500(sfn, seeded, monkeypatch):

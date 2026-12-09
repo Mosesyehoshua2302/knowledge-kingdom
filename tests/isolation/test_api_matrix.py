@@ -158,3 +158,41 @@ def test_resume_lands_under_the_callers_prefix(world):
     keys = [o["Key"] for o in world["s3"].list_objects_v2(Bucket="docs-test").get("Contents", [])]
     assert any(k.startswith(f"{A}/resume/v3/") for k in keys)
     assert not any(k.startswith(f"{B}/resume/v3/") for k in keys)
+
+
+def _stall_company(world, user, sid):
+    """Company has no status and the JD is indexed long ago: the tab is stalled."""
+    world["ddb"].Table("SessionState").update_item(
+        Key={"user_id": user, "session_id": sid},
+        UpdateExpression="SET index_status = :r",
+        ExpressionAttributeValues={":r": "ready"},
+    )
+
+
+def test_owner_can_retry_a_stalled_tab(world):
+    _stall_company(world, A, SA)
+    got = _call(("POST", "sessions/{id}/tabs/{tab}/retry"), A, SA, {"tab": "company"})
+    assert got["statusCode"] == 202, got["body"]
+    # Company and Behavioral are both checked, each against the session's own execution name only.
+    assert set(world["sfn"].described) == {f"arn:aws:states:us-east-1:111111111111:execution:test-ProvisionSession:{SA}"}
+    assert [c["input"]["user_id"] for c in world["sfn"].started] == [A]
+
+
+def test_another_users_stalled_tab_is_404_and_untouched(world):
+    _stall_company(world, A, SA)
+    before = snapshot(world, A)
+    got = _call(("POST", "sessions/{id}/tabs/{tab}/retry"), B, SA, {"tab": "company"}, {"user_id": A})
+    assert got["statusCode"] == 404
+    assert snapshot(world, A) == before
+    assert world["sfn"].started == [] and world["sfn"].described == []
+
+
+def test_cards_route_progress_is_the_callers_own(world):
+    world["ddb"].Table("SessionState").update_item(
+        Key={"user_id": B, "session_id": SB},
+        UpdateExpression="SET tab_progress = :p",
+        ExpressionAttributeValues={":p": {"company": {"percent": 85, "step": "Checking your questions", "updated_at": "2026-01-01T00:00:00Z"}}},
+    )
+    mine = json.loads(_call(("GET", "sessions/{id}/tabs/{tab}/cards"), A, SA, {"tab": "company"})["body"])
+    assert mine["progress"]["percent"] == 0
+    assert _call(("GET", "sessions/{id}/tabs/{tab}/cards"), A, SB, {"tab": "company"})["statusCode"] == 404

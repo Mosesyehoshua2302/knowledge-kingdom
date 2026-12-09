@@ -202,6 +202,9 @@
             "KNOWLEDGE_BASE_ID": {
               "Fn::ImportValue": "interview-coach-dev-knowledge:ExportsOutputFnGetAttKnowledgeBaseKnowledgeBaseIdFC83E473"
             },
+            "PROVISION_STATE_MACHINE_ARN": {
+              "Fn::ImportValue": "interview-coach-dev-provisioning:ExportsOutputRefProvisionSession53EED58FA182D6C6"
+            },
             "SESSION_TABLE": {
               "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefSessionState49CFAFDDAE48C4F7"
             },
@@ -462,6 +465,13 @@
                     "/notifications/POST/@connections/*"
                   ]
                 ]
+              }
+            },
+            {
+              "Action": "states:StartExecution",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "interview-coach-dev-provisioning:ExportsOutputRefProvisionSession53EED58FA182D6C6"
               }
             },
             {

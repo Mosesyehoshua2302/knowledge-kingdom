@@ -131,6 +131,44 @@ def list_sessions(user_id: str) -> list[dict]:
     return out
 
 
+def sessions_waiting_for_provisioning(user_id: str) -> list[dict]:
+    """The user's sessions whose JD index is ready and that have no tab started yet. Queries user_id only."""
+    _check(user_id)
+    sessions, start, out = _sessions(), None, []
+    while True:
+        kwargs = {
+            "IndexName": SESSION_HISTORY_INDEX,
+            "KeyConditionExpression": "user_id = :u",
+            "ExpressionAttributeValues": {":u": user_id},
+        }
+        if start:
+            kwargs["ExclusiveStartKey"] = start
+        page = sessions.query(**kwargs)
+        out.extend(i for i in page.get("Items", []) if i.get("index_status") == "ready" and not i.get("tab_status"))
+        start = page.get("LastEvaluatedKey")
+        if not start:
+            return out
+
+
+def set_index_version_if_unset(user_id: str, session_id: str, version: int) -> int:
+    """Give a session with no resume index (index_version below 1) this version. Returns the version it now has.
+
+    A session that already has one is never moved.
+    """
+    _check(user_id, session_id)
+    sessions = _sessions()
+    try:
+        sessions.update_item(
+            Key={"user_id": user_id, "session_id": session_id},
+            UpdateExpression="SET index_version = :v",
+            ConditionExpression="attribute_exists(session_id) AND (attribute_not_exists(index_version) OR index_version < :one)",
+            ExpressionAttributeValues={":v": version, ":one": 1},
+        )
+        return version
+    except sessions.meta.client.exceptions.ConditionalCheckFailedException:
+        return int(get_session(user_id, session_id).get("index_version", 0))
+
+
 class NoNewerIndex(Exception):
     """The session already uses the newest ready resume index."""
 

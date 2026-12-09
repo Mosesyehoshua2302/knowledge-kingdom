@@ -144,6 +144,7 @@ def machine(definition, specialists):
             "InvokeAgentFn": specialists.invoke_agent,
             "MarkTabFn": handlers.mark_tab,
             "PlanTabsFn": handlers.plan_tabs,
+            "ReportProgressFn": handlers.report_progress,
             "WriteTabFn": handlers.write_tab,
         },
     )
@@ -195,7 +196,7 @@ def test_one_specialist_fails_and_the_other_tabs_still_become_ready(definition, 
     # Two sockets for user-a, so every event arrives twice, and user-b hears nothing.
     assert sorted(m["tab"] for m in mine if m["type"] == "tab_ready") == sorted(2 * ["behavioral", "company", "experience"])
     assert [m["tab"] for m in mine if m["type"] == "tab_failed"] == ["technical", "technical"]
-    assert len(mine) == 2 * 4
+    assert len([m for m in mine if m["type"] != "tab_progress"]) == 2 * 4
     assert sent_to(seeded, "user-b") == []
     assert row(seeded, "user-b")["tab_status"] == {}
 

@@ -29,6 +29,20 @@ def card_view(card: dict, mode: str) -> dict:
     return out
 
 
+def progress_view(session: dict, tab: str) -> dict | None:
+    """How far a tab being built has got: {percent, step, updated_at}. None once the tab is ready, in use or failed.
+    Only a percent, a fixed label and a timestamp are returned, in either mode.
+    A tab with no progress yet reports 0% and the session's last activity time, so the client can tell a stall.
+    """
+    if (session.get("tab_status") or {}).get(tab) not in (None, "provisioning"):
+        return None
+    stored = (session.get("tab_progress") or {}).get(tab)
+    if stored:
+        return {"percent": int(stored["percent"]), "step": stored["step"], "updated_at": stored.get("updated_at")}
+    step = "Reading your documents" if session.get("index_status") == "indexing" else "Waiting to start"
+    return {"percent": 0, "step": step, "updated_at": session.get("last_active_at")}
+
+
 def feedback_visible(mode: str, evaluation: dict | None) -> bool:
     """Feedback is shown only in Learning mode and only when the stored record says it was not deferred."""
     return mode == "learning" and bool(evaluation) and evaluation.get("feedback_deferred") is False

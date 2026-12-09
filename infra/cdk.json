@@ -12,6 +12,6 @@
     "google": {},
     "oidc_providers": [],
     "saml_providers": [],
-    "provision_on_index": false
+    "provision_on_index": true
   }
 }

@@ -8,6 +8,8 @@ from . import validate as _validate
 TABS = ("technical", "behavioral", "experience", "company")
 TAB_STATUSES = ("provisioning", "ready", "in_progress", "complete", "failed")
 MODES = ("learning", "grill")
+START_STEP = "Getting started"
+MAX_PROGRESS = 99  # 100% is only ever shown once the tab is ready
 
 _session = None
 
@@ -118,6 +120,37 @@ def _check_tab(tab: str) -> None:
         raise ValueError(f"unknown tab: {tab!r}")
 
 
+def _now() -> str:
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+
+def _is_missing_map(exc: Exception) -> bool:
+    """DynamoDB's answer to SET a.b when the map `a` does not exist."""
+    error = getattr(exc, "response", {}).get("Error", {})
+    return error.get("Code") == "ValidationException" and "document path" in error.get("Message", "")
+
+
+def _update_with_progress(**kwargs) -> None:
+    """update_item for an expression that sets `tab_progress.<tab>`.
+
+    Sessions made before progress existed have no `tab_progress` map, and DynamoDB
+    cannot set a key inside a missing map. On that error the map is created (only
+    when absent, only on an existing row) and the update runs once more.
+    """
+    try:
+        _table().update_item(**kwargs)
+    except Exception as exc:
+        if not _is_missing_map(exc):
+            raise
+        _table().update_item(
+            Key=kwargs["Key"],
+            UpdateExpression="SET tab_progress = if_not_exists(tab_progress, :e)",
+            ConditionExpression=_ROW_EXISTS,
+            ExpressionAttributeValues={":e": {}},
+        )
+        _table().update_item(**kwargs)
+
+
 def read_topic_coverage(user_id: str, session_id: str) -> dict:
     """Return topic_coverage for this session, or {} when none is recorded."""
     return read_session(user_id, session_id).get("topic_coverage", {})
@@ -144,16 +177,59 @@ def begin_tab(user_id: str, session_id: str, tab: str) -> bool:
     A tab that is missing, `provisioning` or `failed` is (re)started. A tab that is
     `ready`, `in_progress` or `complete` is left alone. Returns True when the tab
     should be built, so re-running provisioning never rebuilds a finished tab.
+    A started tab begins again at 0% in `tab_progress`, which also stamps `updated_at`.
     """
     _check(user_id, session_id)
     _check_tab(tab)
     try:
-        _table().update_item(
+        _update_with_progress(
             Key={"user_id": user_id, "session_id": session_id},
-            UpdateExpression="SET tab_status.#t = :p",
+            UpdateExpression="SET tab_status.#t = :p, tab_progress.#t = :start",
             ConditionExpression=_ROW_EXISTS + " AND (attribute_not_exists(tab_status.#t) OR tab_status.#t IN (:p, :f))",
             ExpressionAttributeNames={"#t": tab},
-            ExpressionAttributeValues={":p": "provisioning", ":f": "failed"},
+            ExpressionAttributeValues={
+                ":p": "provisioning",
+                ":f": "failed",
+                ":start": {"percent": 0, "step": START_STEP, "updated_at": _now()},
+            },
+        )
+    except Exception as exc:
+        if _is_condition_failure(exc) and read_session(user_id, session_id):
+            return False
+        raise
+    return True
+
+
+def set_progress(user_id: str, session_id: str, tab: str, percent: int, step: str) -> bool:
+    """Record how far one tab has got: `tab_progress.<tab> = {percent, step, updated_at}`.
+
+    Only a tab that is `provisioning` (or unset) is touched, so a ready tab is never
+    overwritten. The percent can only go up: an equal or lower value is skipped, which
+    also makes a retried step harmless. It is capped at 99 because 100 means ready.
+    Returns True when the value was written.
+    """
+    _check(user_id, session_id)
+    _check_tab(tab)
+    if isinstance(percent, bool) or not isinstance(percent, int) or not 0 <= percent <= 100:
+        raise ValueError("percent must be a whole number from 0 to 100")
+    if not isinstance(step, str) or not step.strip():
+        raise ValueError("step is required")
+    percent = min(percent, MAX_PROGRESS)
+    try:
+        _update_with_progress(
+            Key={"user_id": user_id, "session_id": session_id},
+            UpdateExpression="SET tab_progress.#t = :v",
+            ConditionExpression=(
+                _ROW_EXISTS
+                + " AND (attribute_not_exists(tab_status.#t) OR tab_status.#t = :p)"
+                + " AND (attribute_not_exists(tab_progress.#t.#pct) OR tab_progress.#t.#pct < :pct)"
+            ),
+            ExpressionAttributeNames={"#t": tab, "#pct": "percent"},
+            ExpressionAttributeValues={
+                ":p": "provisioning",
+                ":pct": percent,
+                ":v": {"percent": percent, "step": step.strip()[:80], "updated_at": _now()},
+            },
         )
     except Exception as exc:
         if _is_condition_failure(exc) and read_session(user_id, session_id):

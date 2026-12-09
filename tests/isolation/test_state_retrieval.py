@@ -39,10 +39,12 @@ SESSION_CALLS = {
     "state.begin_tab": lambda u, s: state.begin_tab(u, s, "technical"),
     "state.fail_tab": lambda u, s: state.fail_tab(u, s, "technical"),
     "state.write_tab": lambda u, s: state.write_tab(u, s, "technical", CARDS),
+    "state.set_progress": lambda u, s: state.set_progress(u, s, "technical", 45, "Writing your questions"),
     "state.set_mode": lambda u, s: state.set_mode(u, s, "grill"),
     "ingestion.get_session": lambda u, s: ingestion_store.get_session(u, s),
     "ingestion.refresh_index_version": lambda u, s: ingestion_store.refresh_index_version(u, s),
     "ingestion.set_session_status": lambda u, s: ingestion_store.set_session_status(u, s, "ready"),
+    "ingestion.set_index_version_if_unset": lambda u, s: ingestion_store.set_index_version_if_unset(u, s, 7),
     "voice.create_attempt": lambda u, s: voice_store.create_attempt(u, s, "att1", ATTEMPT),
     "voice.get_attempt": lambda u, s: voice_store.get_attempt(u, s, "att1"),
     "voice.claim_attempt": lambda u, s: voice_store.claim_attempt(u, s, "att1"),
@@ -61,6 +63,7 @@ USER_CALLS = {
     "ingestion.mark_resume_ready": lambda u: ingestion_store.mark_resume_ready(u, 3),
     "ingestion.list_sessions": lambda u: ingestion_store.list_sessions(u),
     "ingestion.set_pending_index_version": lambda u: ingestion_store.set_pending_index_version(u, 5),
+    "ingestion.sessions_waiting_for_provisioning": lambda u: ingestion_store.sessions_waiting_for_provisioning(u),
 }
 # Written by put_session, which creates a row for the given user.
 OTHER = {"ingestion.put_session"}
