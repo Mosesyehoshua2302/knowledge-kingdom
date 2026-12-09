@@ -6,7 +6,7 @@ import type { EvaluatedEvent } from "../api/types";
 import { MAX_RECORDING_SECONDS } from "../audio/useRecorder";
 import { Practice } from "../pages/Practice";
 import { StoreProvider } from "../state/StoreContext";
-import { createAppStore } from "../state/store";
+import { STALL_MS, createAppStore } from "../state/store";
 import { cardsResponse, fakeApi, makeCard } from "../test/fakes";
 import { FeedbackPanel } from "./FeedbackPanel";
 import { HintButton } from "./HintButton";
@@ -289,5 +289,94 @@ describe("Practice tab states", () => {
       "aria-valuetext",
       "0 of 2 cards done",
     );
+  });
+});
+
+describe("Building a tab", () => {
+  async function renderBuilding(
+    updatedAt: string | null,
+    progress: { percent: number; step: string } | null = {
+      percent: 45,
+      step: "Writing your questions",
+    },
+    status: "provisioning" | null = "provisioning",
+  ) {
+    const api = fakeApi({
+      listCards: vi.fn().mockImplementation(async (_id, tab) => ({
+        ...cardsResponse(tab, [], "learning", status),
+        progress: progress ? { ...progress, updated_at: updatedAt } : null,
+      })),
+    });
+    const store = createAppStore(api);
+    await store.getState().selectSession("s1");
+    render(
+      <StoreProvider store={store}>
+        <Practice tab="technical" />
+      </StoreProvider>,
+    );
+    return { api, store };
+  }
+
+  it("shows the percent and step with progressbar semantics", async () => {
+    await renderBuilding(new Date().toISOString());
+    const bar = screen.getByRole("progressbar", {
+      name: "Building the Technical tab",
+    });
+    expect(bar).toHaveAttribute("aria-valuenow", "45");
+    expect(bar).toHaveAttribute("aria-valuemin", "0");
+    expect(bar).toHaveAttribute("aria-valuemax", "100");
+    expect(bar).toHaveAttribute("aria-valuetext", "45%, Writing your questions");
+    expect(screen.getByText("45%")).toBeInTheDocument();
+    expect(screen.getByText("Writing your questions")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Technical tab: Writing your questions, 45%.",
+    );
+    expect(screen.queryByRole("button", { name: "Retry this tab" })).toBeNull();
+    expect(screen.queryByText("Taking longer than usual")).toBeNull();
+  });
+
+  it("moves when a tab_progress event arrives", async () => {
+    const { store } = await renderBuilding(new Date().toISOString());
+    act(() =>
+      store.getState().handleEvent({
+        type: "tab_progress",
+        session_id: "s1",
+        tab: "technical",
+        percent: 85,
+        step: "Checking your questions",
+      }),
+    );
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "85");
+    expect(screen.getByRole("status")).toHaveTextContent("Checking your questions");
+  });
+
+  it("says it is taking longer than usual and offers Retry once progress stops moving", async () => {
+    const { api } = await renderBuilding("2020-01-01T00:00:00Z");
+    expect(screen.getByText("Taking longer than usual")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "45");
+    const button = screen.getByRole("button", { name: "Retry this tab" });
+    expect(button).toBeEnabled();
+    await userEvent.click(button);
+    expect(api.retryTab).toHaveBeenCalledWith("s1", "technical");
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
+    expect(screen.queryByText("Taking longer than usual")).toBeNull();
+  });
+
+  it("a tab with no status yet shows 0% from the cards route", async () => {
+    await renderBuilding(new Date().toISOString(), { percent: 0, step: "Waiting to start" }, null);
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
+    expect(screen.getByText("Waiting to start")).toBeInTheDocument();
+  });
+
+  it("turns stalled while the page stays open", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      await renderBuilding(new Date().toISOString());
+      expect(screen.queryByText("Taking longer than usual")).toBeNull();
+      act(() => vi.advanceTimersByTime(STALL_MS + 15_000));
+      expect(screen.getByText("Taking longer than usual")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

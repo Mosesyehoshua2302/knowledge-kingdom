@@ -10,6 +10,7 @@ import type {
   Mode,
   ServerEvent,
   Tab,
+  TabProgress,
   TabStatus,
   TrendPoint,
 } from "../api/types";
@@ -38,6 +39,8 @@ interface StoredCard extends FixtureCard {
 }
 
 interface MockSession extends FixtureSession {
+  /** Like SessionState.tab_progress: only for tabs being built. */
+  progress: Partial<Record<Tab, TabProgress>>;
   cards: StoredCard[];
   attempts: Record<string, string>;
   index_version: number;
@@ -56,6 +59,18 @@ function seedCards(status: Record<Tab, TabStatus | null>): StoredCard[] {
     })),
   );
 }
+
+// The stages ProvisionSession reports (services/provisioning/progress.py).
+const STAGES: [number, string][] = [
+  [20, "Planning your questions"],
+  [45, "Writing your questions"],
+  [85, "Checking your questions"],
+];
+/** Same as STALL_MS in the store and STALL_SECONDS on the server. */
+const STALL_MS = 360_000;
+const building = (status: TabStatus | null) =>
+  status === null || status === "provisioning";
+const nowIso = () => new Date().toISOString();
 
 const FEEDBACK_CHARS = 300;
 const GRADES_KEY = "ic.mock.grades";
@@ -80,6 +95,13 @@ export function createMockServer(scenario: string = "ready") {
       : FIXTURE_SESSIONS.map((s) => ({
           ...s,
           tab_status: { ...s.tab_status },
+          // Tabs still being built start a little way in, and fresh, so they are not stalled.
+          progress: Object.fromEntries(
+            TABS.filter((t) => building(s.tab_status[t])).map((t) => [
+              t,
+              { percent: 20, step: "Planning your questions", updated_at: nowIso() },
+            ]),
+          ),
           cards: seedCards(s.tab_status),
           attempts: {},
           index_version: 1,
@@ -199,8 +221,52 @@ export function createMockServer(scenario: string = "ready") {
     emit({ type: "evaluation_ready", ...event });
   }
 
+  /** Record a stage for a tab being built and send `tab_progress`. Never moves backwards. */
+  function setProgress(
+    session: MockSession,
+    tab: Tab,
+    percent: number,
+    step: string,
+    quiet = false,
+  ) {
+    if (!building(session.tab_status[tab])) return;
+    const known = session.progress[tab]?.percent ?? -1;
+    if (percent <= known) return;
+    session.progress[tab] = { percent, step, updated_at: nowIso() };
+    if (quiet) return;
+    emit({
+      type: "tab_progress",
+      session_id: session.session_id,
+      tab,
+      percent,
+      step,
+    });
+  }
+  function progressView(session: MockSession, tab: Tab): TabProgress | null {
+    if (!building(session.tab_status[tab])) return null;
+    return (
+      session.progress[tab] ?? {
+        percent: 0,
+        step: "Waiting to start",
+        updated_at: session.last_active_at,
+      }
+    );
+  }
+  function isStalled(session: MockSession, tab: Tab) {
+    const p = progressView(session, tab);
+    return !!p && Date.now() - Date.parse(p.updated_at ?? "") >= STALL_MS;
+  }
   /** Put a tab's fixture cards in place and mark it ready. */
   function buildTab(session: MockSession, tab: Tab) {
+    if (building(session.tab_status[tab]))
+      emit({
+        type: "tab_progress",
+        session_id: session.session_id,
+        tab,
+        percent: 100,
+        step: "Ready",
+      });
+    delete session.progress[tab];
     session.tab_status[tab] = "ready";
     session.cards = session.cards.filter((c) => c.tab !== tab);
     session.cards.push(
@@ -362,10 +428,29 @@ export function createMockServer(scenario: string = "ready") {
           experience: null,
           company: null,
         },
+        progress: {},
         cards: [],
         attempts: {},
       };
       sessions.push(created);
+      // Like ProvisionSession once the JD is indexed: every tab moves through the first stages.
+      // It stops short of ready, so a test decides when a tab finishes (markReady).
+      STAGES.slice(0, 2).forEach(([percent, step], i) =>
+        setTimeout(
+          () => {
+            for (const t of TABS)
+              setProgress(
+                created,
+                t,
+                percent,
+                t === "behavioral" && i === 0
+                  ? "Waiting for the company brief"
+                  : step,
+              );
+          },
+          400 * (i + 1),
+        ),
+      );
       return HttpResponse.json(
         {
           session_id: id,
@@ -414,6 +499,7 @@ export function createMockServer(scenario: string = "ready") {
         tab,
         mode: session.mode,
         tab_status: session.tab_status[tab],
+        progress: progressView(session, tab),
         difficulty: "intermediate",
         streak: 0,
         pending_index_version: session.pending_index_version ?? null,
@@ -604,15 +690,25 @@ export function createMockServer(scenario: string = "ready") {
       nextRetry = "ok";
       if (mode === "error")
         return HttpResponse.json({ error: "internal error" }, { status: 500 });
-      if (mode === "conflict" || session.tab_status[tab] !== "failed") {
+      const retryable =
+        session.tab_status[tab] === "failed" || isStalled(session, tab);
+      if (mode === "conflict" || !retryable) {
         // Somebody else already rebuilt it.
         if (session.tab_status[tab] === "failed") buildTab(session, tab);
         return HttpResponse.json(
-          { error: "only a failed tab can be retried" },
+          { error: "only a failed or stalled tab can be retried" },
           { status: 409 },
         );
       }
       session.tab_status[tab] = "provisioning";
+      session.progress[tab] = {
+        percent: 0,
+        step: "Getting started",
+        updated_at: nowIso(),
+      };
+      STAGES.forEach(([percent, step], i) =>
+        setTimeout(() => setProgress(session, tab, percent, step), 150 * (i + 1)),
+      );
       setTimeout(() => {
         buildTab(session, tab);
         emit({ type: "tab_ready", session_id: session.session_id, tab });
@@ -672,6 +768,26 @@ export function createMockServer(scenario: string = "ready") {
       if (!session) throw new Error(`no session ${sessionId}`);
       buildTab(session, tab);
       emit({ type: "tab_ready", session_id: sessionId, tab });
+    },
+    /**
+     * Report a stage for a tab being built, like a ReportProgress state. Sends `tab_progress`
+     * unless `quiet`, which stands for a user who is offline and misses the event.
+     */
+    advance(sessionId: string, tab: Tab, percent: number, step: string, quiet = false) {
+      const session = find(sessionId);
+      if (!session) throw new Error(`no session ${sessionId}`);
+      setProgress(session, tab, percent, step, quiet);
+    },
+    /** Make a building tab look stuck: its progress last moved 10 minutes ago. No event is sent. */
+    stall(sessionId: string, tab: Tab) {
+      const session = find(sessionId);
+      if (!session) throw new Error(`no session ${sessionId}`);
+      const current = progressView(session, tab);
+      session.progress[tab] = {
+        percent: current?.percent ?? 0,
+        step: current?.step ?? "Waiting to start",
+        updated_at: new Date(Date.now() - 10 * 60_000).toISOString(),
+      };
     },
     markFailed(sessionId: string, tab: Tab) {
       const session = find(sessionId);

@@ -49,6 +49,26 @@ describe("parseEvent", () => {
     ).not.toBeNull();
   });
 
+  it("accepts tab_progress with a tab, a session, a percent and a step", () => {
+    const ok = {
+      type: "tab_progress",
+      session_id: "s",
+      tab: "company",
+      percent: 45,
+      step: "Writing your questions",
+    };
+    expect(parseEvent(JSON.stringify(ok))).toEqual(ok);
+    for (const bad of [
+      { ...ok, tab: "results" },
+      { ...ok, session_id: undefined },
+      { ...ok, percent: "45" },
+      { ...ok, percent: 140 },
+      { ...ok, percent: -1 },
+      { ...ok, step: undefined },
+    ])
+      expect(parseEvent(JSON.stringify(bad))).toBeNull();
+  });
+
   it("drops unknown or malformed messages", () => {
     expect(parseEvent("not json")).toBeNull();
     expect(parseEvent(JSON.stringify({ type: "something_else" }))).toBeNull();

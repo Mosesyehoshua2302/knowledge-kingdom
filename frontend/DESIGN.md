@@ -124,6 +124,7 @@ Spacing steps `--space-1` to `--space-7`: 0.25, 0.5, 0.75, 1, 1.5, 2.25, 3.5rem.
 - **Onboarding.** Display-size title on first run, then two outlined steps (resume, job description) with mono labels and white inputs.
 - **Practice.** Hairline segmented tab bar (active tab solid plum), then the card detection box: level tag and progress, the prompt as text, play button, hint (Learning only), recorder well, feedback well. The card list follows as hairline rows.
 - **Recorder.** Mono clock; a pulsing clay dot while recording; record is the solid dark button, submit is the solid plum one. Every state is also written in words.
+- **Building a tab.** A plum percent tag and the server's step in uppercase mono ink, then a plum bar on a panel track (`scaleX`, eased only when motion is allowed), then a muted note. When the progress has not moved for 6 minutes the note becomes "Taking longer than usual" in ink beside a sand rule, and a Retry button appears. The step is announced once per stage in a polite live region. No new colour pairs: white on plum, ink and muted on paper, plum on panel.
 - **Hint and feedback.** The hint sits in a panel well with a sand rule. Feedback is a panel well; in Grill mode it only says feedback is held.
 - **Toasts.** Paper with an ink frame and a plum left rule; errors use a clay rule and an alert role.
 - **Results.** Hairline sections: score dial (plum on plum-tint), By area with the four domain tags and plum bars, the improvement plan and deferred feedback as detection boxes in each domain's colour, and the trend line in plum.

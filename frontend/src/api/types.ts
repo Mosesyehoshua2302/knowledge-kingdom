@@ -12,6 +12,16 @@ export type Mode = "learning" | "grill";
 /** `failed` is set by the provisioning flow when a specialist cannot build its tab. */
 export type TabStatus =
   "provisioning" | "ready" | "in_progress" | "complete" | "failed";
+/**
+ * How far a tab being built has got. `percent` only goes up and is 100 only once the tab
+ * is ready. `step` is a short fixed label. `updated_at` is when it last moved (UTC ISO).
+ */
+export interface TabProgress {
+  percent: number;
+  step: string;
+  updated_at: string | null;
+}
+
 /** In Grill mode a settled card is reported as `answered`, never as cleared or failed. */
 export type CardStatus = Flashcard["status"] | "answered";
 
@@ -55,6 +65,8 @@ export interface CardsResponse {
   streak?: number;
   /** Set when a newer resume index finished while the user was away. The client offers a refresh. */
   pending_index_version?: number | null;
+  /** While the tab is not ready: how far it has got. Null once it is ready, in use or failed. */
+  progress?: TabProgress | null;
   cards: CardView[];
 }
 
@@ -229,6 +241,13 @@ export type GradingCompleteEvent =
 export type ServerEvent =
   | { type: "tab_ready"; session_id: string; tab: Tab }
   | { type: "tab_failed"; session_id: string; tab: Tab }
+  | {
+      type: "tab_progress";
+      session_id: string;
+      tab: Tab;
+      percent: number;
+      step: string;
+    }
   | (EvaluationEvent & { type: "evaluation_ready" })
   | (EvaluationFailedEvent & { type: "evaluation_failed" })
   | { type: "reindex_ready"; version: number }

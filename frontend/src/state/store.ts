@@ -16,12 +16,15 @@ import {
   type ServerEvent,
   type SessionSummary,
   type Tab,
+  type TabProgress,
   type TabStatus,
   type TrendPoint,
 } from "../api/types";
 
 export interface TabData {
   status: TabStatus | null;
+  /** While the tab is being built. From the cards route and `tab_progress` events. */
+  progress: TabProgress | null;
   difficulty: Difficulty | null;
   streak: number;
   cards: CardView[];
@@ -157,6 +160,7 @@ const perTab = <T>(make: () => T): Record<Tab, T> =>
   Object.fromEntries(TABS.map((t) => [t, make()])) as Record<Tab, T>;
 const emptyTab = (): TabData => ({
   status: null,
+  progress: null,
   difficulty: null,
   streak: 0,
   cards: [],
@@ -189,6 +193,23 @@ function initial(): AppState {
     refreshBusy: false,
     refreshError: null,
   };
+}
+
+/**
+ * A tab whose progress has not moved for this long is stalled: the page says so and offers
+ * Retry. Matches STALL_SECONDS in services/provisioning/retry.py.
+ */
+export const STALL_MS = 360_000;
+
+export const isBuilding = (status: TabStatus | null) =>
+  status === null || status === "provisioning";
+
+/** True when a tab is being built and its progress has not moved for STALL_MS. */
+export function isStalled(data: TabData, now: number = Date.now()): boolean {
+  if (!data.loaded || !isBuilding(data.status) || !data.progress) return false;
+  const since = Date.parse(data.progress.updated_at ?? "");
+  if (Number.isNaN(since)) return false;
+  return now - since >= STALL_MS;
 }
 
 export function messageOf(
@@ -394,6 +415,9 @@ export function createAppStore(
               ...s.tabs,
               [tab]: {
                 status: data.tab_status,
+                progress: isBuilding(data.tab_status)
+                  ? (data.progress ?? null)
+                  : null,
                 difficulty: data.difficulty ?? null,
                 streak: data.streak ?? 0,
                 cards: data.cards,
@@ -570,6 +594,7 @@ export function createAppStore(
             retryError: { ...s.retryError, [tab]: error },
           }));
         flag(true);
+        const wasBuilding = isBuilding(get().tabs[tab].status);
         try {
           const started = await api.retryTab(id, tab);
           if (!sessionIs(id)) return;
@@ -585,6 +610,11 @@ export function createAppStore(
                   {
                     ...s.tabs[t],
                     status: "provisioning" as const,
+                    progress: {
+                      percent: 0,
+                      step: "Getting started",
+                      updated_at: new Date().toISOString(),
+                    },
                     error: null,
                   },
                 ]),
@@ -597,7 +627,9 @@ export function createAppStore(
             flag(false);
             get().pushToast(
               "info",
-              "That tab is not failed any more. Here is its current state.",
+              wasBuilding
+                ? "That tab is still being built. Here is its current state."
+                : "That tab is not failed any more. Here is its current state.",
             );
             await get().refreshTab(tab);
             return;
@@ -695,6 +727,29 @@ export function createAppStore(
                 `Your ${label} tab for ${sessionTitle(event.session_id)} is ready.`,
               );
             }
+            return;
+          }
+          case "tab_progress": {
+            if (!sessionIs(event.session_id)) return;
+            set((s) => {
+              const data = s.tabs[event.tab];
+              const known = data.progress?.percent ?? -1;
+              // Ignore a late event for a finished tab, and anything that would move the bar back.
+              if (!isBuilding(data.status) || event.percent <= known) return {};
+              return {
+                tabs: {
+                  ...s.tabs,
+                  [event.tab]: {
+                    ...data,
+                    progress: {
+                      percent: event.percent,
+                      step: event.step,
+                      updated_at: new Date().toISOString(),
+                    },
+                  },
+                },
+              };
+            });
             return;
           }
           case "tab_failed": {
