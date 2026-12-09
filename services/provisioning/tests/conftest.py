@@ -47,13 +47,27 @@ class _Body:
         return self.data
 
 
+class _RetryableConflict(Exception):
+    """Stands in for botocore's modelled RetryableConflictException."""
+
+
+class _Exceptions:
+    RetryableConflictException = _RetryableConflict
+
+
 class FakeAgentCore:
+    exceptions = _Exceptions
+
     def __init__(self):
         self.calls = []
         self.reply = {"cards": []}
+        self.conflicts = 0  # how many calls answer "session busy" before one succeeds
 
     def invoke_agent_runtime(self, **kwargs):
         self.calls.append(kwargs)
+        if self.conflicts > 0:
+            self.conflicts -= 1
+            raise _RetryableConflict("Session operation in progress, please retry")
         return {"response": _Body(json.dumps(self.reply).encode())}
 
 

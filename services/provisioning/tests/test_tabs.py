@@ -182,6 +182,48 @@ def test_invoke_agent_calls_the_runtime_with_a_user_scoped_session(cloud, arns):
     assert cloud["agentcore"].calls[1]["runtimeSessionId"] != sent["runtimeSessionId"]
 
 
+def test_parallel_router_calls_for_different_tabs_use_different_sessions(cloud, arns):
+    # ProvisionSession assigns all four tabs through the Router at the same moment.
+    # One shared AgentCore session made the second call fail with a conflict.
+    base = {"user_id": "user-a", "session_id": "s1", "action": "assign"}
+    for tab in ("technical", "behavioral", "experience", "company"):
+        handlers.invoke_agent(call(payload={**base, "tab": tab}), None)
+    sessions = {c["runtimeSessionId"] for c in cloud["agentcore"].calls}
+    assert len(sessions) == 4
+
+
+def test_evaluations_of_different_cards_use_different_sessions(cloud, arns):
+    base = {"user_id": "user-a", "session_id": "s1", "action": "evaluate", "transcript": "x"}
+    handlers.invoke_agent(call("router", {**base, "card": {"card_id": "tech-0001"}}), None)
+    handlers.invoke_agent(call("router", {**base, "card": {"card_id": "tech-0002"}}), None)
+    first, second = (c["runtimeSessionId"] for c in cloud["agentcore"].calls)
+    assert first != second
+
+
+def test_same_work_reuses_its_session(cloud, arns):
+    payload = {"user_id": "user-a", "session_id": "s1", "action": "assign", "tab": "technical"}
+    handlers.invoke_agent(call(payload=payload), None)
+    handlers.invoke_agent(call(payload=dict(payload)), None)
+    first, second = (c["runtimeSessionId"] for c in cloud["agentcore"].calls)
+    assert first == second
+
+
+def test_busy_session_is_retried(cloud, arns, monkeypatch):
+    monkeypatch.setattr(handlers.time, "sleep", lambda s: None)
+    cloud["agentcore"].conflicts = 2
+    cloud["agentcore"].reply = {"brief": {"tab": "company"}}
+    assert handlers.invoke_agent(call(), None) == {"brief": {"tab": "company"}}
+    assert len(cloud["agentcore"].calls) == 3
+
+
+def test_busy_session_gives_up_after_the_last_retry(cloud, arns, monkeypatch):
+    monkeypatch.setattr(handlers.time, "sleep", lambda s: None)
+    cloud["agentcore"].conflicts = len(handlers.CONFLICT_RETRY_DELAYS) + 1
+    with pytest.raises(cloud["agentcore"].exceptions.RetryableConflictException):
+        handlers.invoke_agent(call(), None)
+    assert len(cloud["agentcore"].calls) == len(handlers.CONFLICT_RETRY_DELAYS) + 1
+
+
 def test_invoke_agent_reads_a_json_string_reply(cloud, arns):
     cloud["agentcore"].reply = json.dumps({"ok": True})
     assert handlers.invoke_agent(call(), None) == {"ok": True}

@@ -51,6 +51,53 @@ def _read_result(out: dict):
     return result
 
 
+CONFLICT_RETRY_DELAYS = (1, 2, 4)  # seconds between tries when AgentCore says the session is busy
+
+
+def runtime_session_id(user_id: str, session_id: str, agent: str, payload: dict) -> str:
+    """One AgentCore session per user, session, agent and piece of work.
+
+    AgentCore runs one request at a time per runtime session and rejects a second with
+    RetryableConflictException. The state machine calls the Router for four tabs at once, and
+    two answers can be evaluated at once, so the tab, the action and the card id are part of
+    the key. The value is a hash (AgentCore needs 33+ characters), and the user id is in it,
+    so a session is never shared between users.
+    """
+    card = payload.get("card") if isinstance(payload.get("card"), dict) else {}
+    parts = [
+        user_id,
+        session_id,
+        agent,
+        str(payload.get("action") or ""),
+        str(payload.get("tab") or ""),
+        str(card.get("card_id") or ""),
+    ]
+    return hashlib.sha256("|".join(parts).encode()).hexdigest()
+
+
+class _NeverRaised(Exception):
+    pass
+
+
+def _invoke_with_conflict_retry(arn: str, runtime_session: str, payload: dict):
+    client = aws.agentcore()
+    busy = getattr(getattr(client, "exceptions", None), "RetryableConflictException", _NeverRaised)
+    for delay in (*CONFLICT_RETRY_DELAYS, None):
+        try:
+            return client.invoke_agent_runtime(
+                agentRuntimeArn=arn,
+                runtimeSessionId=runtime_session,
+                contentType="application/json",
+                accept="application/json",
+                payload=json.dumps(payload).encode(),
+            )
+        except busy:
+            if delay is None:
+                raise
+            log.info("agent runtime session busy, retrying in %ss", delay)
+            time.sleep(delay)
+
+
 def invoke_agent(event, context=None):
     """Call one agent runtime. Event: {agent, payload}. The payload must hold user_id and session_id."""
     agent = event.get("agent")
@@ -59,16 +106,7 @@ def invoke_agent(event, context=None):
         raise ValueError("agent and payload are required")
     user_id, session_id = _scope(payload)
     arn = _runtime_arn(agent)
-    # A runtime session id must be 33+ characters. Hashing both ids keeps one
-    # user's runtime session from ever being reused for another user.
-    runtime_session = hashlib.sha256(f"{user_id}|{session_id}|{agent}".encode()).hexdigest()
-    out = aws.agentcore().invoke_agent_runtime(
-        agentRuntimeArn=arn,
-        runtimeSessionId=runtime_session,
-        contentType="application/json",
-        accept="application/json",
-        payload=json.dumps(payload).encode(),
-    )
+    out = _invoke_with_conflict_retry(arn, runtime_session_id(user_id, session_id, agent, payload), payload)
     result = _read_result(out)
     if not isinstance(result, dict):
         raise AgentError(f"{agent} returned something other than a JSON object")

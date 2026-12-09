@@ -17,6 +17,8 @@ from . import contract, guardrail, postchecks, state, validate
 log = logging.getLogger(__name__)
 
 MAX_TRANSCRIPT_CHARS = 10000
+# Card fields that code owns. The model's values for these are always replaced.
+CODE_CARD_FIELDS = {"status": "not_started", "hint_used": False, "parent_card_id": None}
 
 
 class SpecialistError(Exception):
@@ -82,11 +84,43 @@ class Specialist:
                 raise SpecialistError(f"output rejected twice: {second}") from None
 
     @staticmethod
-    def _parse(raw: str, schema: str):
+    def _parse(raw: str, schema: str, fill=None):
+        """Parse and validate model output. `fill` sets the fields code owns before the schema check.
+
+        Card ids, card status, hint_used, parent_card_id and feedback_deferred are set by code, not
+        the model, so a model that leaves them out (Sonnet 4.6 does) must not fail the schema.
+        """
         try:
-            return validate.validate(schema, validate.parse_json(raw))
+            payload = validate.parse_json(raw)
+            if fill is not None and isinstance(payload, dict):
+                payload = fill(payload)
+            return validate.validate(schema, payload)
         except validate.SchemaError as exc:
             raise _Rejected([str(exc)]) from None
+
+    # Only missing fields are filled. A value the model did send still goes through the schema
+    # and the post-checks (for example a wrong parent_card_id), and code replaces it afterwards.
+    def _fill_generated(self, payload: dict) -> dict:
+        cards = payload.get("cards")
+        if not isinstance(cards, list):
+            return payload
+        filled = [
+            {"card_id": f"{self.id_prefix}-{n:04d}", **CODE_CARD_FIELDS, **card} if isinstance(card, dict) else card
+            for n, card in enumerate(cards, start=1)
+        ]
+        return {**payload, "cards": filled}
+
+    @staticmethod
+    def _fill_evaluation(card: dict, mode: str):
+        def fill(payload: dict) -> dict:
+            out = {"card_id": card["card_id"], "feedback_deferred": mode == "grill", **payload}
+            follow = out.get("follow_up_card")
+            if isinstance(follow, dict):
+                defaults = {"card_id": f"{card['card_id']}-f1", **CODE_CARD_FIELDS, "parent_card_id": card["card_id"]}
+                out["follow_up_card"] = {**defaults, **follow}
+            return out
+
+        return fill
 
     # Guardrail
 
@@ -122,7 +156,7 @@ class Specialist:
         difficulty = brief.get("difficulty")
 
         def check(raw: str) -> list[dict]:
-            payload = self._parse(raw, "cards")
+            payload = self._parse(raw, "cards", fill=self._fill_generated)
             errors = postchecks.check_cards(
                 payload["cards"],
                 card_type=self.card_type,
@@ -171,7 +205,7 @@ class Specialist:
         chunks = chunks or {}
 
         def check(raw: str) -> dict:
-            result = self._parse(raw, "evaluation_result")
+            result = self._parse(raw, "evaluation_result", fill=self._fill_evaluation(card, mode))
             errors = postchecks.check_evaluation(result, card, mode, chunk_ids=set(chunks))
             if errors:
                 raise _Rejected(errors)
