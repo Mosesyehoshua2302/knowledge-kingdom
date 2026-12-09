@@ -1,0 +1,441 @@
+/* Landing intro: a closed laptop opens, its screen shows the sign-in prompt, the view pushes in to the page.
+   One timeline. Every animation below lasts --intro-d and keys its beats by percentage, so freezing the
+   page at a progress (mock builds, ?introFrame=) is a negative delay with the animation paused.
+   Beats: 0-10% closed laptop, 10-48% lid opens and the screen lights, 44-62% prompt staggers in,
+   62-74% hold, 74-100% push-in and hand-off to the real page. Only transform and opacity animate. */
+.signin-screen {
+  --intro-d: 4400ms;
+  --intro-delay: 0s;
+  --intro-state: running;
+}
+.signin-screen[data-frozen] {
+  --intro-delay: calc(var(--intro-p) * var(--intro-d) * -1);
+  --intro-state: paused;
+}
+.intro-overlay {
+  /* --sw is the width of the lit screen; the whole laptop scales from it. --k is the push-in scale that
+     makes the screen cover the viewport. The stage sits a little high so the laptop, not just its screen,
+     looks centred; --dy brings the screen back to the middle during the push-in. */
+  --sw: min(64vw, 62vh);
+  --k: 2.8;
+  --lift: calc(var(--sw) * -0.17);
+  --dy: calc(var(--sw) * 0.17);
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  pointer-events: none;
+  animation: intro-overlay var(--intro-d) linear var(--intro-delay) both
+    var(--intro-state);
+}
+.intro-stage {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + var(--lift));
+  width: 0;
+  height: 0;
+  perspective: calc(var(--sw) * 3.2);
+  transform-origin: 0 0;
+  animation: intro-stage var(--intro-d) linear var(--intro-delay) both
+    var(--intro-state);
+}
+.intro-cam,
+.intro-lid,
+.intro-base {
+  position: absolute;
+  transform-style: preserve-3d;
+}
+.intro-cam {
+  left: 0;
+  top: 0;
+  animation: intro-cam var(--intro-d) linear var(--intro-delay) both
+    var(--intro-state);
+}
+/* The lid is hinged at its bottom edge, which sits on the back edge of the base. */
+.intro-lid {
+  left: calc(var(--sw) * -0.535);
+  top: calc(var(--sw) * -0.3475);
+  width: calc(var(--sw) * 1.07);
+  height: calc(var(--sw) * 0.695);
+  transform-origin: 50% 100%;
+  animation: intro-lid var(--intro-d) linear var(--intro-delay) both
+    var(--intro-state);
+}
+.intro-outer,
+.intro-screen-face {
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--sw) * 0.022);
+  backface-visibility: hidden;
+}
+.intro-outer {
+  transform: rotateY(180deg);
+  background: linear-gradient(155deg, var(--plum), var(--ink) 62%);
+  box-shadow: inset 0 0 0 1px var(--chassis-edge);
+  display: grid;
+  place-items: center;
+}
+.intro-mark {
+  width: calc(var(--sw) * 0.07);
+  height: calc(var(--sw) * 0.07);
+  background: var(--sand);
+  border-radius: 2px;
+  opacity: 0.9;
+}
+.intro-screen-face {
+  background: var(--chassis-deep);
+  box-shadow: inset 0 0 0 1px var(--chassis-edge);
+}
+.intro-screen {
+  position: absolute;
+  inset: calc(var(--sw) * 0.035);
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: calc(var(--sw) * 0.03);
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+}
+.intro-h {
+  margin: 0;
+  max-width: 14ch;
+  font-family: var(--font-display);
+  font-size: calc(var(--sw) * 0.078);
+  font-weight: 600;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  text-align: center;
+  text-wrap: balance;
+  animation: intro-in-a var(--intro-d) linear var(--intro-delay) both
+    var(--intro-state);
+}
+.intro-cta {
+  position: relative;
+  width: 60%;
+  padding: calc(var(--sw) * 0.026) calc(var(--sw) * 0.03);
+  border: 1px solid var(--plum);
+  margin-top: calc(var(--sw) * 0.02);
+  animation: intro-in-b var(--intro-d) linear var(--intro-delay) both
+    var(--intro-state);
+}
+.intro-tag {
+  position: absolute;
+  left: -1px;
+  bottom: 100%;
+  padding: 0.15em 0.55em;
+  background: var(--plum);
+  color: var(--white);
+  font-family: var(--font-mono);
+  font-size: calc(var(--sw) * 0.022);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.intro-btn {
+  display: block;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: calc(var(--sw) * 0.024);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  animation: intro-in-c var(--intro-d) linear var(--intro-delay) both
+    var(--intro-state);
+}
+.intro-off,
+.intro-glow {
+  position: absolute;
+  inset: 0;
+}
+.intro-off {
+  background: var(--chassis-deep);
+  animation: intro-off var(--intro-d) linear var(--intro-delay) both
+    var(--intro-state);
+}
+.intro-glow {
+  background: radial-gradient(
+    ellipse at 50% 45%,
+    var(--white),
+    var(--plum-tint) 55%,
+    transparent 80%
+  );
+  animation: intro-glow var(--intro-d) linear var(--intro-delay) both
+    var(--intro-state);
+}
+/* Base: the deck lies flat (rotateX 90deg about its back edge), with a front face for thickness. */
+.intro-base {
+  left: 0;
+  top: calc(var(--sw) * 0.3475 + var(--sw) * 0.012);
+}
+.intro-deck,
+.intro-front {
+  position: absolute;
+  left: calc(var(--sw) * -0.56);
+  top: 0;
+  width: calc(var(--sw) * 1.12);
+  backface-visibility: hidden;
+}
+.intro-deck {
+  height: calc(var(--sw) * 0.72);
+  transform-origin: 50% 0;
+  transform: rotateX(90deg);
+  border-radius: calc(var(--sw) * 0.012);
+  background: var(--chassis);
+  box-shadow: inset 0 0 0 1px var(--chassis-edge);
+}
+.intro-keys {
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  top: 8%;
+  height: 46%;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 calc(100% / 14 - 1px),
+      var(--chassis-deep) calc(100% / 14 - 1px) calc(100% / 14)
+    ),
+    repeating-linear-gradient(
+      0deg,
+      transparent 0 calc(100% / 5 - 1px),
+      var(--chassis-deep) calc(100% / 5 - 1px) calc(100% / 5)
+    ),
+    var(--chassis-edge);
+  opacity: 0.55;
+}
+.intro-pad {
+  position: absolute;
+  left: 36%;
+  right: 36%;
+  bottom: 9%;
+  height: 24%;
+  border: 1px solid var(--chassis-edge);
+  border-radius: 3px;
+}
+.intro-front {
+  height: calc(var(--sw) * 0.026);
+  transform: translateZ(calc(var(--sw) * 0.72));
+  background: var(--chassis-deep);
+  border-radius: 0 0 calc(var(--sw) * 0.02) calc(var(--sw) * 0.02);
+  box-shadow: inset 0 1px 0 var(--chassis-edge);
+  display: grid;
+  place-items: start center;
+}
+.intro-notch {
+  width: 14%;
+  height: 38%;
+  background: var(--sand);
+  opacity: 0.85;
+  border-radius: 0 0 3px 3px;
+}
+/* Heavy selector on purpose: it has to beat the button pop rules in styles.css, which set position: relative. */
+.signin-screen[data-intro="playing"] > button.btn.btn-dark.intro-skip.intro-skip {
+  position: fixed;
+  right: var(--space-5);
+  bottom: var(--space-5);
+  z-index: 40;
+}
+
+/* The real page: faded out until the hand-off, with the dot art showing faintly from the start. */
+.signin-screen[data-intro="playing"] .app-header,
+.signin-screen[data-intro="playing"] .hero > *:not(.dot-art) {
+  will-change: opacity;
+  animation: intro-page var(--intro-d) linear var(--intro-delay) both
+    var(--intro-state);
+}
+.signin-screen[data-intro="playing"] .hero > .dot-art {
+  will-change: opacity;
+  animation: intro-art var(--intro-d) linear var(--intro-delay) both
+    var(--intro-state);
+}
+/* will-change only while the intro runs; the layers are removed when it ends.
+   The 3D parts get transform only: will-change: opacity would flatten their preserve-3d children. */
+.signin-screen[data-intro="playing"] .intro-overlay {
+  will-change: opacity;
+}
+.signin-screen[data-intro="playing"] .intro-stage {
+  will-change: transform, opacity;
+}
+.signin-screen[data-intro="playing"] .intro-cam,
+.signin-screen[data-intro="playing"] .intro-lid {
+  will-change: transform;
+}
+/* The page's own entrance animations must not replay when the intro hands over. */
+.signin-screen[data-intro="playing"] .signin .rows > li,
+.signin-screen[data-intro="settled"] .signin,
+.signin-screen[data-intro="settled"] .display,
+.signin-screen[data-intro="settled"] .dot-art,
+.signin-screen[data-intro="settled"] .rows > li {
+  animation: none;
+}
+
+@keyframes intro-overlay {
+  0%,
+  93% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes intro-stage {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(1);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  6% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  74% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    animation-timing-function: cubic-bezier(0.45, 0.05, 0.25, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, var(--dy), 0) scale(var(--k));
+  }
+}
+@keyframes intro-cam {
+  0%,
+  10% {
+    transform: translateY(calc(var(--sw) * -0.46)) rotateX(-40deg);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1);
+  }
+  42% {
+    transform: translateY(0) rotateX(-17deg);
+    animation-timing-function: ease-in-out;
+  }
+  48%,
+  100% {
+    transform: translateY(0) rotateX(-14deg);
+  }
+}
+@keyframes intro-lid {
+  0%,
+  10% {
+    transform: rotateX(-90deg);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1);
+  }
+  42% {
+    transform: rotateX(17deg);
+    animation-timing-function: ease-in-out;
+  }
+  48%,
+  100% {
+    transform: rotateX(14deg);
+  }
+}
+@keyframes intro-off {
+  0%,
+  34% {
+    opacity: 1;
+  }
+  46%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes intro-glow {
+  0%,
+  34% {
+    opacity: 0;
+  }
+  41% {
+    opacity: 0.85;
+  }
+  58%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes intro-in-a {
+  0%,
+  44% {
+    opacity: 0;
+    transform: translateY(0.4em);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  54%,
+  82% {
+    opacity: 1;
+    transform: none;
+  }
+  90%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+@keyframes intro-in-b {
+  0%,
+  50% {
+    opacity: 0;
+    transform: translateY(0.4em);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  58%,
+  82% {
+    opacity: 1;
+    transform: none;
+  }
+  90%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+@keyframes intro-in-c {
+  0%,
+  54% {
+    opacity: 0;
+    transform: translateY(0.4em);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  62%,
+  82% {
+    opacity: 1;
+    transform: none;
+  }
+  90%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+@keyframes intro-page {
+  0%,
+  92% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes intro-art {
+  0% {
+    opacity: 0;
+  }
+  10%,
+  90% {
+    opacity: 0.35;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+/* Phones and portrait tablets: a narrower laptop, and a deeper push-in because the screen is wide and the viewport tall. */
+@media (max-width: 48rem) {
+  .intro-overlay {
+    --sw: min(66vw, 62vh);
+    --k: 5.6;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro-overlay,
+  .intro-skip {
+    display: none;
+  }
+}

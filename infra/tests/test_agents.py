@@ -21,7 +21,7 @@ MODEL_ENVS = {
     "behavioral": "BEHAVIORAL_MODEL_ID",
     "company_researcher": "COMPANY_MODEL_ID",
 }
-MODEL = "us.anthropic.claude-sonnet-4-5-20250929-v1:0"
+MODEL = "us.anthropic.claude-sonnet-4-6"
 
 
 def _as_list(v):
@@ -161,7 +161,7 @@ def test_model_grant_names_the_model(templates):
             seen = True
             text = json.dumps(stmt["Resource"])
             assert "inference-profile/" + MODEL in text
-            assert "foundation-model/anthropic.claude-sonnet-4-5-20250929-v1:0" in text
+            assert "foundation-model/anthropic.claude-sonnet-4-6" in text
             assert "foundation-model/*" not in text
     assert seen
 

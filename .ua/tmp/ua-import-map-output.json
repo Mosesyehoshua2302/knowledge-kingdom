@@ -1,0 +1,577 @@
+{
+  "scriptCompleted": true,
+  "stats": {
+    "filesScanned": 223,
+    "filesWithImports": 76,
+    "totalEdges": 267
+  },
+  "failures": [],
+  "importMap": {
+    ".github/workflows/ci.yml": [],
+    ".github/workflows/claude-review.yml": [],
+    ".github/workflows/deploy.yml": [],
+    ".kiro/skills/premium-frontend-ui/SKILL.md": [],
+    ".kiro/specs/01-infrastructure/design.md": [],
+    ".kiro/specs/01-infrastructure/requirements.md": [],
+    ".kiro/specs/01-infrastructure/tasks.md": [],
+    ".kiro/specs/02-ingestion-indexing/design.md": [],
+    ".kiro/specs/02-ingestion-indexing/requirements.md": [],
+    ".kiro/specs/02-ingestion-indexing/tasks.md": [],
+    ".kiro/specs/03-profiler-agent/design.md": [],
+    ".kiro/specs/03-profiler-agent/requirements.md": [],
+    ".kiro/specs/03-profiler-agent/tasks.md": [],
+    ".kiro/specs/04-router-provisioning/design.md": [],
+    ".kiro/specs/04-router-provisioning/requirements.md": [],
+    ".kiro/specs/04-router-provisioning/tasks.md": [],
+    ".kiro/specs/05-experience-auditor-contract/design.md": [],
+    ".kiro/specs/05-experience-auditor-contract/requirements.md": [],
+    ".kiro/specs/05-experience-auditor-contract/tasks.md": [],
+    ".kiro/specs/06-voice-answer-loop/design.md": [],
+    ".kiro/specs/06-voice-answer-loop/requirements.md": [],
+    ".kiro/specs/06-voice-answer-loop/tasks.md": [],
+    ".kiro/specs/07-frontend/design.md": [],
+    ".kiro/specs/07-frontend/requirements.md": [],
+    ".kiro/specs/07-frontend/tasks.md": [],
+    ".kiro/specs/08-specialists-and-grading/design.md": [],
+    ".kiro/specs/08-specialists-and-grading/requirements.md": [],
+    ".kiro/specs/08-specialists-and-grading/tasks.md": [],
+    ".kiro/specs/09-history-reindex-isolation/design.md": [],
+    ".kiro/specs/09-history-reindex-isolation/requirements.md": [],
+    ".kiro/specs/09-history-reindex-isolation/tasks.md": [],
+    ".kiro/specs/README.md": [],
+    ".kiro/steering/agent-prompts.md": [],
+    ".kiro/steering/aws-safety.md": [],
+    ".kiro/steering/product.md": [],
+    ".kiro/steering/structure.md": [],
+    ".kiro/steering/tech.md": [],
+    ".kiro/steering/writing-style.md": [],
+    ".ua/config.json": [],
+    ".ua/tmp/scan.err": [],
+    "AI Interview Coach – Technical Specification.md": [],
+    "README.md": [],
+    "agents/__init__.py": [],
+    "agents/behavioral/__init__.py": [],
+    "agents/behavioral/agent.py": [
+      "agents/behavioral/tools.py",
+      "agents/shared/__init__.py",
+      "agents/shared/jd_tools.py",
+      "agents/shared/model.py",
+      "agents/shared/specialist.py",
+      "agents/shared/state.py"
+    ],
+    "agents/behavioral/prompt.txt": [],
+    "agents/behavioral/requirements.txt": [],
+    "agents/behavioral/tools.py": [
+      "agents/shared/jd_tools.py"
+    ],
+    "agents/company_researcher/__init__.py": [],
+    "agents/company_researcher/agent.py": [
+      "agents/company_researcher/search.py",
+      "agents/shared/__init__.py",
+      "agents/shared/jd_tools.py",
+      "agents/shared/model.py",
+      "agents/shared/specialist.py",
+      "agents/shared/state.py",
+      "agents/shared/validate.py"
+    ],
+    "agents/company_researcher/prompt.txt": [],
+    "agents/company_researcher/requirements.txt": [],
+    "agents/company_researcher/search.py": [],
+    "agents/experience_auditor/__init__.py": [],
+    "agents/experience_auditor/agent.py": [
+      "agents/experience_auditor/tools.py",
+      "agents/shared/__init__.py",
+      "agents/shared/model.py",
+      "agents/shared/specialist.py",
+      "agents/shared/state.py"
+    ],
+    "agents/experience_auditor/prompt.txt": [],
+    "agents/experience_auditor/requirements.txt": [],
+    "agents/experience_auditor/tools.py": [
+      "agents/shared/__init__.py",
+      "agents/shared/retrieval.py"
+    ],
+    "agents/grading/__init__.py": [],
+    "agents/grading/agent.py": [
+      "agents/grading/feedback.py",
+      "agents/grading/scoring.py",
+      "agents/shared/__init__.py",
+      "agents/shared/guardrail.py",
+      "agents/shared/model.py",
+      "agents/shared/state.py",
+      "agents/shared/validate.py"
+    ],
+    "agents/grading/feedback.py": [
+      "agents/grading/scoring.py"
+    ],
+    "agents/grading/prompt.txt": [],
+    "agents/grading/requirements.txt": [],
+    "agents/grading/scoring.py": [],
+    "agents/profiler/README.md": [],
+    "agents/profiler/__init__.py": [],
+    "agents/profiler/agent.py": [
+      "agents/profiler/tools.py",
+      "agents/shared/__init__.py",
+      "agents/shared/state.py",
+      "agents/shared/validate.py"
+    ],
+    "agents/profiler/agentcore.yaml": [],
+    "agents/profiler/local.py": [
+      "agents/profiler/agent.py",
+      "agents/profiler/tools.py",
+      "agents/shared/__init__.py",
+      "agents/shared/retrieval.py"
+    ],
+    "agents/profiler/prompt.txt": [],
+    "agents/profiler/requirements.txt": [],
+    "agents/profiler/tools.py": [
+      "agents/shared/__init__.py",
+      "agents/shared/retrieval.py"
+    ],
+    "agents/router/README.md": [],
+    "agents/router/__init__.py": [],
+    "agents/router/agent.py": [
+      "agents/router/brief.py",
+      "agents/router/tools.py",
+      "agents/shared/__init__.py",
+      "agents/shared/state.py"
+    ],
+    "agents/router/brief.py": [
+      "agents/shared/difficulty.py"
+    ],
+    "agents/router/prompt.txt": [],
+    "agents/router/requirements.txt": [],
+    "agents/router/tools.py": [
+      "agents/router/brief.py",
+      "agents/shared/__init__.py",
+      "agents/shared/difficulty.py",
+      "agents/shared/state.py"
+    ],
+    "agents/shared/__init__.py": [],
+    "agents/shared/contract.py": [],
+    "agents/shared/contract.txt": [],
+    "agents/shared/difficulty.py": [],
+    "agents/shared/guardrail.py": [],
+    "agents/shared/jd_tools.py": [
+      "agents/shared/__init__.py",
+      "agents/shared/retrieval.py"
+    ],
+    "agents/shared/model.py": [],
+    "agents/shared/postchecks.py": [],
+    "agents/shared/retrieval.py": [],
+    "agents/shared/schemas/cards.schema.json": [],
+    "agents/shared/schemas/company_brief.schema.json": [],
+    "agents/shared/schemas/evaluation_result.schema.json": [],
+    "agents/shared/schemas/flashcard.schema.json": [],
+    "agents/shared/schemas/gap_analysis.schema.json": [],
+    "agents/shared/schemas/grade.schema.json": [],
+    "agents/shared/specialist.py": [
+      "agents/shared/contract.py",
+      "agents/shared/guardrail.py",
+      "agents/shared/postchecks.py",
+      "agents/shared/state.py",
+      "agents/shared/validate.py"
+    ],
+    "agents/shared/state.py": [
+      "agents/shared/validate.py"
+    ],
+    "agents/shared/validate.py": [],
+    "agents/stubs/__init__.py": [],
+    "agents/stubs/specialists.py": [],
+    "agents/technical/__init__.py": [],
+    "agents/technical/agent.py": [
+      "agents/shared/__init__.py",
+      "agents/shared/jd_tools.py",
+      "agents/shared/model.py",
+      "agents/shared/specialist.py",
+      "agents/shared/state.py"
+    ],
+    "agents/technical/prompt.txt": [],
+    "agents/technical/requirements.txt": [],
+    "docs/post-deploy-checks.md": [],
+    "frontend/DESIGN.md": [],
+    "frontend/config.example.json": [],
+    "frontend/eslint.config.js": [],
+    "frontend/index.html": [],
+    "frontend/mock-public/mockServiceWorker.js": [],
+    "frontend/package.json": [],
+    "frontend/playwright.config.ts": [],
+    "frontend/playwright.screenshots.config.ts": [],
+    "frontend/scripts/gen-types.mjs": [],
+    "frontend/src/App.tsx": [
+      "frontend/src/api/client.ts",
+      "frontend/src/api/types.ts",
+      "frontend/src/auth/auth.ts",
+      "frontend/src/components/ModeToggle.tsx",
+      "frontend/src/components/RefreshDialog.tsx",
+      "frontend/src/components/SessionPicker.tsx",
+      "frontend/src/components/TabBar.tsx",
+      "frontend/src/components/Toasts.tsx",
+      "frontend/src/config.ts",
+      "frontend/src/pages/Onboarding.tsx",
+      "frontend/src/pages/Practice.tsx",
+      "frontend/src/pages/Results.tsx",
+      "frontend/src/pages/Settings.tsx",
+      "frontend/src/pages/SignedOut.tsx",
+      "frontend/src/state/StoreContext.tsx",
+      "frontend/src/state/notifier.ts",
+      "frontend/src/state/store.ts"
+    ],
+    "frontend/src/api/client.ts": [
+      "frontend/src/api/types.ts"
+    ],
+    "frontend/src/api/generated/schemas.ts": [],
+    "frontend/src/api/types.ts": [
+      "frontend/src/api/generated/schemas.ts"
+    ],
+    "frontend/src/audio/useRecorder.ts": [],
+    "frontend/src/audio/wav.ts": [],
+    "frontend/src/auth/auth.ts": [
+      "frontend/src/config.ts"
+    ],
+    "frontend/src/components/AudioButton.tsx": [],
+    "frontend/src/components/BuildProgress.tsx": [
+      "frontend/src/api/types.ts"
+    ],
+    "frontend/src/components/CardList.tsx": [
+      "frontend/src/api/types.ts",
+      "frontend/src/state/cards.ts"
+    ],
+    "frontend/src/components/CardView.tsx": [
+      "frontend/src/api/types.ts",
+      "frontend/src/audio/useRecorder.ts",
+      "frontend/src/components/AudioButton.tsx",
+      "frontend/src/components/FeedbackPanel.tsx",
+      "frontend/src/components/HintButton.tsx",
+      "frontend/src/components/ProgressBar.tsx",
+      "frontend/src/components/Recorder.tsx",
+      "frontend/src/state/StoreContext.tsx",
+      "frontend/src/state/cards.ts"
+    ],
+    "frontend/src/components/DotArt.tsx": [],
+    "frontend/src/components/FeedbackPanel.tsx": [
+      "frontend/src/api/types.ts"
+    ],
+    "frontend/src/components/HintButton.tsx": [
+      "frontend/src/api/types.ts"
+    ],
+    "frontend/src/components/ModeToggle.tsx": [
+      "frontend/src/api/types.ts"
+    ],
+    "frontend/src/components/ProgressBar.tsx": [],
+    "frontend/src/components/Recorder.tsx": [
+      "frontend/src/audio/useRecorder.ts",
+      "frontend/src/audio/wav.ts",
+      "frontend/src/state/store.ts"
+    ],
+    "frontend/src/components/RefreshDialog.tsx": [],
+    "frontend/src/components/SessionPicker.tsx": [
+      "frontend/src/api/types.ts"
+    ],
+    "frontend/src/components/TabBar.tsx": [
+      "frontend/src/api/types.ts",
+      "frontend/src/state/StoreContext.tsx",
+      "frontend/src/state/store.ts"
+    ],
+    "frontend/src/components/Toasts.tsx": [
+      "frontend/src/state/store.ts"
+    ],
+    "frontend/src/config.ts": [],
+    "frontend/src/intro/LaptopIntro.tsx": [],
+    "frontend/src/intro/intro.css": [],
+    "frontend/src/intro/landingIntro.ts": [],
+    "frontend/src/main.tsx": [
+      "frontend/src/App.tsx",
+      "frontend/src/auth/auth.ts",
+      "frontend/src/config.ts",
+      "frontend/src/intro/intro.css",
+      "frontend/src/styles.css"
+    ],
+    "frontend/src/mocks/browser.ts": [
+      "frontend/src/mocks/server.ts"
+    ],
+    "frontend/src/mocks/fixtures.ts": [
+      "frontend/src/api/types.ts"
+    ],
+    "frontend/src/mocks/server.ts": [
+      "frontend/src/api/types.ts",
+      "frontend/src/mocks/fixtures.ts"
+    ],
+    "frontend/src/pages/Onboarding.tsx": [
+      "frontend/src/api/client.ts",
+      "frontend/src/state/StoreContext.tsx",
+      "frontend/src/state/store.ts"
+    ],
+    "frontend/src/pages/Practice.tsx": [
+      "frontend/src/api/types.ts",
+      "frontend/src/audio/useRecorder.ts",
+      "frontend/src/components/BuildProgress.tsx",
+      "frontend/src/components/CardList.tsx",
+      "frontend/src/components/CardView.tsx",
+      "frontend/src/state/StoreContext.tsx",
+      "frontend/src/state/cards.ts",
+      "frontend/src/state/store.ts"
+    ],
+    "frontend/src/pages/Results.tsx": [
+      "frontend/src/api/types.ts",
+      "frontend/src/state/StoreContext.tsx",
+      "frontend/src/state/store.ts"
+    ],
+    "frontend/src/pages/Settings.tsx": [
+      "frontend/src/api/client.ts"
+    ],
+    "frontend/src/pages/SignedOut.tsx": [
+      "frontend/src/auth/auth.ts",
+      "frontend/src/components/DotArt.tsx",
+      "frontend/src/intro/LaptopIntro.tsx",
+      "frontend/src/intro/landingIntro.ts"
+    ],
+    "frontend/src/state/StoreContext.tsx": [
+      "frontend/src/state/store.ts"
+    ],
+    "frontend/src/state/cards.ts": [
+      "frontend/src/api/types.ts"
+    ],
+    "frontend/src/state/notifier.ts": [
+      "frontend/src/api/types.ts"
+    ],
+    "frontend/src/state/store.ts": [
+      "frontend/src/api/client.ts",
+      "frontend/src/api/types.ts"
+    ],
+    "frontend/src/styles.css": [],
+    "frontend/src/test/fakes.ts": [
+      "frontend/src/api/client.ts",
+      "frontend/src/api/types.ts"
+    ],
+    "frontend/src/test/setup.ts": [],
+    "frontend/src/theme/tokens.css": [],
+    "frontend/src/theme/tokens.ts": [],
+    "frontend/src/vite-env.d.ts": [],
+    "frontend/tsconfig.json": [],
+    "frontend/vite.config.ts": [],
+    "infra/README.md": [],
+    "infra/app.py": [
+      "infra/stacks/__init__.py"
+    ],
+    "infra/bundling.py": [],
+    "infra/cdk.json": [],
+    "infra/config.py": [],
+    "infra/iam_helpers.py": [],
+    "infra/nag.py": [],
+    "infra/pytest.ini": [],
+    "infra/requirements.txt": [],
+    "infra/stacks/__init__.py": [
+      "infra/config.py",
+      "infra/stacks/agents.py",
+      "infra/stacks/api.py",
+      "infra/stacks/data.py",
+      "infra/stacks/deletion.py",
+      "infra/stacks/grading.py",
+      "infra/stacks/hosting.py",
+      "infra/stacks/identity.py",
+      "infra/stacks/ingestion.py",
+      "infra/stacks/knowledge.py",
+      "infra/stacks/provisioning.py",
+      "infra/stacks/security.py",
+      "infra/stacks/storage.py",
+      "infra/stacks/voice.py"
+    ],
+    "infra/stacks/agents.py": [
+      "infra/bundling.py",
+      "infra/config.py",
+      "infra/iam_helpers.py",
+      "infra/nag.py"
+    ],
+    "infra/stacks/api.py": [
+      "infra/config.py",
+      "infra/iam_helpers.py",
+      "infra/nag.py",
+      "infra/stacks/deletion.py",
+      "infra/stacks/grading.py",
+      "infra/stacks/ingestion.py",
+      "infra/stacks/provisioning.py",
+      "infra/stacks/voice.py"
+    ],
+    "infra/stacks/data.py": [
+      "infra/config.py"
+    ],
+    "infra/stacks/deletion.py": [
+      "infra/bundling.py",
+      "infra/config.py",
+      "infra/iam_helpers.py",
+      "infra/nag.py"
+    ],
+    "infra/stacks/grading.py": [
+      "infra/bundling.py",
+      "infra/config.py",
+      "infra/iam_helpers.py",
+      "infra/nag.py",
+      "infra/stacks/provisioning.py"
+    ],
+    "infra/stacks/hosting.py": [
+      "infra/config.py",
+      "infra/nag.py",
+      "infra/stacks/api.py"
+    ],
+    "infra/stacks/identity.py": [
+      "infra/config.py",
+      "infra/nag.py"
+    ],
+    "infra/stacks/ingestion.py": [
+      "infra/config.py",
+      "infra/iam_helpers.py",
+      "infra/nag.py",
+      "infra/stacks/data.py"
+    ],
+    "infra/stacks/knowledge.py": [
+      "infra/config.py",
+      "infra/nag.py"
+    ],
+    "infra/stacks/provisioning.py": [
+      "infra/bundling.py",
+      "infra/config.py",
+      "infra/iam_helpers.py",
+      "infra/nag.py"
+    ],
+    "infra/stacks/security.py": [
+      "infra/config.py",
+      "infra/nag.py"
+    ],
+    "infra/stacks/storage.py": [
+      "infra/config.py",
+      "infra/nag.py"
+    ],
+    "infra/stacks/voice.py": [
+      "infra/bundling.py",
+      "infra/config.py",
+      "infra/iam_helpers.py",
+      "infra/nag.py",
+      "infra/stacks/provisioning.py"
+    ],
+    "infra/tenancy.py": [],
+    "pytest.ini": [],
+    "services/deletion/__init__.py": [],
+    "services/deletion/aws.py": [],
+    "services/deletion/common.py": [],
+    "services/deletion/handlers.py": [
+      "services/deletion/aws.py",
+      "services/deletion/common.py",
+      "services/voice/__init__.py",
+      "services/voice/audio.py"
+    ],
+    "services/deletion/requirements.txt": [],
+    "services/grading/__init__.py": [],
+    "services/grading/common.py": [],
+    "services/grading/handlers.py": [
+      "agents/shared/__init__.py",
+      "agents/shared/state.py",
+      "agents/shared/validate.py",
+      "services/grading/common.py",
+      "services/provisioning/__init__.py",
+      "services/provisioning/aws.py",
+      "services/provisioning/common.py",
+      "services/provisioning/notify.py"
+    ],
+    "services/grading/requirements.txt": [],
+    "services/ingestion/README.md": [],
+    "services/ingestion/__init__.py": [],
+    "services/ingestion/aws.py": [],
+    "services/ingestion/common.py": [],
+    "services/ingestion/extract.py": [
+      "services/ingestion/common.py"
+    ],
+    "services/ingestion/handlers.py": [
+      "services/ingestion/aws.py",
+      "services/ingestion/common.py",
+      "services/ingestion/extract.py",
+      "services/ingestion/indexer.py",
+      "services/ingestion/split.py",
+      "services/ingestion/store.py"
+    ],
+    "services/ingestion/indexer.py": [
+      "services/ingestion/aws.py",
+      "services/ingestion/common.py",
+      "services/ingestion/extract.py",
+      "services/ingestion/notify.py",
+      "services/ingestion/retention.py",
+      "services/ingestion/split.py",
+      "services/ingestion/store.py"
+    ],
+    "services/ingestion/notify.py": [
+      "services/ingestion/aws.py",
+      "services/ingestion/common.py"
+    ],
+    "services/ingestion/requirements.txt": [],
+    "services/ingestion/retention.py": [
+      "services/ingestion/aws.py",
+      "services/ingestion/common.py"
+    ],
+    "services/ingestion/split.py": [],
+    "services/ingestion/store.py": [
+      "services/ingestion/aws.py",
+      "services/ingestion/common.py"
+    ],
+    "services/provisioning/__init__.py": [],
+    "services/provisioning/aws.py": [],
+    "services/provisioning/common.py": [],
+    "services/provisioning/handlers.py": [
+      "agents/shared/__init__.py",
+      "agents/shared/state.py",
+      "agents/shared/validate.py",
+      "services/provisioning/aws.py",
+      "services/provisioning/common.py",
+      "services/provisioning/notify.py",
+      "services/provisioning/progress.py",
+      "services/provisioning/retry.py"
+    ],
+    "services/provisioning/notify.py": [
+      "services/provisioning/aws.py",
+      "services/provisioning/common.py"
+    ],
+    "services/provisioning/progress.py": [],
+    "services/provisioning/requirements.txt": [],
+    "services/provisioning/retry.py": [
+      "agents/shared/__init__.py",
+      "agents/shared/state.py",
+      "services/provisioning/aws.py",
+      "services/provisioning/common.py"
+    ],
+    "services/requirements-dev.txt": [],
+    "services/voice/__init__.py": [],
+    "services/voice/audio.py": [
+      "services/voice/aws.py",
+      "services/voice/common.py"
+    ],
+    "services/voice/aws.py": [
+      "agents/shared/__init__.py",
+      "agents/shared/state.py"
+    ],
+    "services/voice/common.py": [],
+    "services/voice/handlers.py": [
+      "agents/shared/__init__.py",
+      "agents/shared/state.py",
+      "services/provisioning/__init__.py",
+      "services/provisioning/notify.py",
+      "services/voice/audio.py",
+      "services/voice/aws.py",
+      "services/voice/common.py",
+      "services/voice/store.py",
+      "services/voice/tts.py",
+      "services/voice/views.py"
+    ],
+    "services/voice/requirements.txt": [],
+    "services/voice/store.py": [
+      "agents/shared/__init__.py",
+      "agents/shared/difficulty.py",
+      "agents/shared/state.py",
+      "agents/shared/validate.py",
+      "services/voice/common.py"
+    ],
+    "services/voice/tts.py": [
+      "services/voice/aws.py",
+      "services/voice/common.py"
+    ],
+    "services/voice/views.py": []
+  }
+}

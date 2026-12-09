@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createApi, type Api } from "./api/client";
 import { TAB_LABELS } from "./api/types";
 import type { AuthClient, AuthUser } from "./auth/auth";
-import { DotArt } from "./components/DotArt";
 import { ModeToggle } from "./components/ModeToggle";
 import { RefreshDialog } from "./components/RefreshDialog";
 import { SessionPicker } from "./components/SessionPicker";
@@ -12,6 +11,7 @@ import type { AppConfig } from "./config";
 import { Onboarding } from "./pages/Onboarding";
 import { Practice } from "./pages/Practice";
 import { Results } from "./pages/Results";
+import { SignedOut } from "./pages/SignedOut";
 import { Settings } from "./pages/Settings";
 import { createNotifier } from "./state/notifier";
 import { StoreProvider, useApp } from "./state/StoreContext";
@@ -22,7 +22,16 @@ type Phase =
   | { kind: "signed-out"; error?: string }
   | { kind: "ready"; user: AuthUser };
 
-export function App({ config, auth }: { config: AppConfig; auth: AuthClient }) {
+export function App({
+  config,
+  auth,
+  introFrame,
+}: {
+  config: AppConfig;
+  auth: AuthClient;
+  /** Mock builds only: freeze the landing intro at this progress (0 to 1). */
+  introFrame?: number;
+}) {
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
   const signedOut = useCallback(
     () =>
@@ -63,56 +72,7 @@ export function App({ config, auth }: { config: AppConfig; auth: AuthClient }) {
     );
   }
   if (phase.kind === "signed-out") {
-    return (
-      <div className="signin-screen">
-        <header className="app-header">
-          <div className="hdr-cell hdr-brand">
-            <span className="brand">Interview Coach</span>
-          </div>
-          <div className="hdr-cell hdr-nav" aria-hidden="true" />
-          <div className="hdr-cell hdr-account">
-            <span className="mono-note">Voice practice for job interviews</span>
-          </div>
-        </header>
-        <main className="hero">
-          <DotArt side="left" />
-          <DotArt side="right" />
-          <h1 className="display">
-            Practice the interview you will actually get.
-          </h1>
-          <div className="signin">
-            <p className="signin-sub">
-              Bring your resume and a job description. You get questions about
-              the role and about your own experience, and you answer out loud.
-            </p>
-            {phase.error ? (
-              <p className="error-text" role="alert">
-                {phase.error}
-              </p>
-            ) : null}
-            <ul className="rows">
-              <li>
-                <button
-                  type="button"
-                  className="row"
-                  onClick={() => auth.signIn()}
-                >
-                  <span className="row-icon" aria-hidden="true">
-                    →
-                  </span>
-                  <span className="row-text">
-                    <span className="row-primary">Continue to sign in</span>
-                    <span className="row-secondary">
-                      Google, Yahoo or your company account
-                    </span>
-                  </span>
-                </button>
-              </li>
-            </ul>
-          </div>
-        </main>
-      </div>
-    );
+    return <SignedOut auth={auth} error={phase.error} introFrame={introFrame} />;
   }
   return (
     <Signed

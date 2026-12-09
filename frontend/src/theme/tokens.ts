@@ -21,6 +21,10 @@ export const COLORS = {
   plumTint: "#E2D3E3",
   /** Error text. */
   danger: "#8E2A1B",
+  /** Laptop in the landing intro: body, bezel and screen-off, hairline highlight. Decorative, no text on them. */
+  chassis: "#2E1D44",
+  chassisDeep: "#170A27",
+  chassisEdge: "#6B5A7E",
 } as const;
 export type ColorName = keyof typeof COLORS;
 export interface Pair {
@@ -135,6 +139,12 @@ export const PAIRS: Pair[] = [
     bg: "paper",
     use: "ui",
     where: "outlined button border and tab-bar rule",
+  },
+  {
+    fg: "ink",
+    bg: "paper",
+    use: "text",
+    where: "headline and button label on the laptop screen in the landing intro",
   },
   {
     fg: "clay",

@@ -14,6 +14,10 @@
   --muted: #5c506b;
   --plum-tint: #e2d3e3;
   --danger: #8e2a1b;
+  /* Laptop chassis for the landing intro: neutral shades derived from ink. Decorative only. */
+  --chassis: #2e1d44;
+  --chassis-deep: #170a27;
+  --chassis-edge: #6b5a7e;
   /* Hairlines (decorative; anything that must be seen on its own uses --muted or --ink) */
   --line: rgba(33, 15, 55, 0.16);
   --line-strong: var(--muted);
@@ -39,9 +43,12 @@
   --space-5: 1.5rem;
   --space-6: 2.25rem;
   --space-7: 3.5rem;
-  /* Shape: small and square-ish, flat, no shadows */
+  /* Shape: small and square-ish */
   --radius-s: 2px;
   --radius-m: 4px;
+  /* Button shadows (ink at low opacity): a quiet resting lift, stronger on hover. */
+  --shadow-btn: 0 1px 2px rgba(33, 15, 55, 0.14);
+  --shadow-btn-hover: 0 6px 14px rgba(33, 15, 55, 0.22);
   /* Motion */
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --fast: 140ms;

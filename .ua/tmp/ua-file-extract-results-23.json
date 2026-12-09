@@ -1,0 +1,235 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 4,
+  "filesSkipped": [
+    "frontend/index.html"
+  ],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 4,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 0,
+      "failed": 0,
+      "skipped": 4
+    }
+  },
+  "results": [
+    {
+      "path": "frontend/DESIGN.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 180,
+      "nonEmptyLines": 134,
+      "sections": [
+        {
+          "heading": "Interview Coach: design",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "Direction",
+          "level": 2,
+          "line": 3
+        },
+        {
+          "heading": "Colour",
+          "level": 2,
+          "line": 17
+        },
+        {
+          "heading": "Palette mapping",
+          "level": 3,
+          "line": 21
+        },
+        {
+          "heading": "Measured contrast (from the test)",
+          "level": 3,
+          "line": 39
+        },
+        {
+          "heading": "Tag colours",
+          "level": 3,
+          "line": 63
+        },
+        {
+          "heading": "Type",
+          "level": 2,
+          "line": 79
+        },
+        {
+          "heading": "Space and shape",
+          "level": 2,
+          "line": 102
+        },
+        {
+          "heading": "Motion",
+          "level": 2,
+          "line": 110
+        },
+        {
+          "heading": "Views",
+          "level": 2,
+          "line": 126
+        },
+        {
+          "heading": "Results data rules",
+          "level": 2,
+          "line": 139
+        },
+        {
+          "heading": "Landing intro",
+          "level": 2,
+          "line": 143
+        },
+        {
+          "heading": "What we leave out on purpose",
+          "level": 2,
+          "line": 168
+        },
+        {
+          "heading": "Accessibility rules that win over style",
+          "level": 2,
+          "line": 172
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 14
+      }
+    },
+    {
+      "path": "frontend/config.example.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 8,
+      "nonEmptyLines": 8,
+      "sections": [
+        {
+          "heading": "region",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "apiBaseUrl",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "websocketUrl",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "userPoolId",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "userPoolClientId",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "cognitoDomain",
+          "level": 1,
+          "line": 7
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 6
+      }
+    },
+    {
+      "path": "frontend/package.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 54,
+      "nonEmptyLines": 54,
+      "sections": [
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "private",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "version",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "type",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "scripts",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "dependencies",
+          "level": 1,
+          "line": 19
+        },
+        {
+          "heading": "devDependencies",
+          "level": 1,
+          "line": 26
+        },
+        {
+          "heading": "msw",
+          "level": 1,
+          "line": 49
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 8
+      }
+    },
+    {
+      "path": "frontend/tsconfig.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 20,
+      "nonEmptyLines": 20,
+      "sections": [
+        {
+          "heading": "compilerOptions",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "include",
+          "level": 1,
+          "line": 19
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 2
+      }
+    }
+  ]
+}

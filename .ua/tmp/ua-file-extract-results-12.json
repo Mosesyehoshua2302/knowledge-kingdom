@@ -1,0 +1,117 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 3,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 3,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 0,
+      "failed": 0,
+      "skipped": 3
+    }
+  },
+  "results": [
+    {
+      "path": ".kiro/specs/04-router-provisioning/design.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 46,
+      "nonEmptyLines": 31,
+      "sections": [
+        {
+          "heading": "04 Router and provisioning: design",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "Split of responsibility",
+          "level": 2,
+          "line": 3
+        },
+        {
+          "heading": "State machine `ProvisionSession`",
+          "level": 2,
+          "line": 7
+        },
+        {
+          "heading": "Re-runs and retry",
+          "level": 2,
+          "line": 27
+        },
+        {
+          "heading": "Router agent (`agents/router/`)",
+          "level": 2,
+          "line": 32
+        },
+        {
+          "heading": "State concurrency",
+          "level": 2,
+          "line": 36
+        },
+        {
+          "heading": "Notifications",
+          "level": 2,
+          "line": 40
+        },
+        {
+          "heading": "Tests",
+          "level": 2,
+          "line": 44
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 8
+      }
+    },
+    {
+      "path": ".kiro/specs/04-router-provisioning/requirements.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 13,
+      "nonEmptyLines": 12,
+      "sections": [
+        {
+          "heading": "04 Router and provisioning: requirements",
+          "level": 1,
+          "line": 1
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": ".kiro/specs/04-router-provisioning/tasks.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 13,
+      "nonEmptyLines": 12,
+      "sections": [
+        {
+          "heading": "04 Router and provisioning: tasks",
+          "level": 1,
+          "line": 1
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    }
+  ]
+}

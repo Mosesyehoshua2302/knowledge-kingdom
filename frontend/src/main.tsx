@@ -6,12 +6,14 @@ import { App } from "./App";
 import { createAuth, createStubAuth, type AuthClient } from "./auth/auth";
 import { MOCK_CONFIG, loadConfig, type AppConfig } from "./config";
 import "./styles.css";
+import "./intro/intro.css";
 
 async function boot() {
   const root = createRoot(document.getElementById("root") as HTMLElement);
   try {
     let config: AppConfig;
     let auth: AuthClient;
+    let introFrame: number | undefined;
     if (import.meta.env.MODE === "mock") {
       // Mock build: fixture API, fake socket, no sign-in redirect. Left out of real builds.
       const { startMocks } = await import("./mocks/browser");
@@ -22,13 +24,18 @@ async function boot() {
       if (new URLSearchParams(window.location.search).get("scenario") === "signed-out") {
         auth = { ...auth, init: async () => null };
       }
+      // `?introFrame=0.35` freezes the landing intro at that progress, for deterministic screenshots. Mock builds only.
+      const frame = new URLSearchParams(window.location.search).get("introFrame");
+      if (frame !== null && frame.trim() !== "" && Number.isFinite(Number(frame))) {
+        introFrame = Number(frame);
+      }
     } else {
       config = await loadConfig();
       auth = createAuth(config);
     }
     root.render(
       <StrictMode>
-        <App config={config} auth={auth} />
+        <App config={config} auth={auth} introFrame={introFrame} />
       </StrictMode>,
     );
   } catch (e) {

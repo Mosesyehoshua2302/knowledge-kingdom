@@ -1,0 +1,1497 @@
+{
+ "nodes": [
+  {
+   "id": "file:agents/behavioral/agent.py",
+   "type": "file",
+   "name": "agent.py",
+   "filePath": "agents/behavioral/agent.py",
+   "summary": "Behavioral Specialist agent that retrieves JD chunks per competency and makes one model call to produce STAR-based behavioral cards, with generate and evaluate actions exposed through an AgentCore handler.",
+   "tags": [
+    "agent",
+    "bedrock-agentcore",
+    "entry-point",
+    "interview-cards"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "file:agents/behavioral/tools.py",
+   "type": "file",
+   "name": "tools.py",
+   "filePath": "agents/behavioral/tools.py",
+   "summary": "Scoped retrieval tools for the Behavioral Specialist, extending the shared JD tool with access to the Router-provided company brief.",
+   "tags": [
+    "tools",
+    "retrieval",
+    "tenant-scoped"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:agents/company_researcher/agent.py",
+   "type": "file",
+   "name": "agent.py",
+   "filePath": "agents/company_researcher/agent.py",
+   "summary": "Company Researcher agent that builds a sourced company brief from JD chunks and web search, enforces the unknown-source rule in code, then generates company cards.",
+   "tags": [
+    "agent",
+    "bedrock-agentcore",
+    "entry-point",
+    "validation",
+    "research"
+   ],
+   "complexity": "complex"
+  },
+  {
+   "id": "file:agents/company_researcher/search.py",
+   "type": "file",
+   "name": "search.py",
+   "filePath": "agents/company_researcher/search.py",
+   "summary": "Pluggable web search abstraction for the Company Researcher; v1 ships a null provider and failures count as finding nothing.",
+   "tags": [
+    "search",
+    "interface",
+    "utility"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:agents/experience_auditor/agent.py",
+   "type": "file",
+   "name": "agent.py",
+   "filePath": "agents/experience_auditor/agent.py",
+   "summary": "Experience Auditor agent that retrieves resume chunks per verification point and generates cards probing the candidate's own resume claims.",
+   "tags": [
+    "agent",
+    "bedrock-agentcore",
+    "entry-point",
+    "resume"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "file:agents/experience_auditor/tools.py",
+   "type": "file",
+   "name": "tools.py",
+   "filePath": "agents/experience_auditor/tools.py",
+   "summary": "Resume retrieval tool for the Experience Auditor, scoped to one user and resume index version so the model cannot read other users' chunks.",
+   "tags": [
+    "tools",
+    "retrieval",
+    "tenant-scoped"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:agents/grading/agent.py",
+   "type": "file",
+   "name": "agent.py",
+   "filePath": "agents/grading/agent.py",
+   "summary": "Grading Agent producing the end-of-session debrief: code computes scores, comparison and deferred feedback, and the model writes rationale and plan, checked against computed values and the guardrail.",
+   "tags": [
+    "agent",
+    "grading",
+    "bedrock-agentcore",
+    "entry-point",
+    "validation"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "class:agents/behavioral/agent.py:BehavioralSpecialist",
+   "type": "class",
+   "name": "BehavioralSpecialist",
+   "filePath": "agents/behavioral/agent.py",
+   "lineRange": [
+    26,
+    66
+   ],
+   "summary": "Specialist subclass enforcing STAR criteria and competency naming on behavioral cards and rendering the generation prompt.",
+   "tags": [
+    "class",
+    "specialist",
+    "behavioral"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:agents/behavioral/agent.py:run_generate",
+   "type": "function",
+   "name": "run_generate",
+   "filePath": "agents/behavioral/agent.py",
+   "lineRange": [
+    81,
+    99
+   ],
+   "summary": "Retrieves JD chunks for competencies and generates behavioral cards, noting a missing company brief in metadata.",
+   "tags": [
+    "generation",
+    "agent-step",
+    "python"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:agents/behavioral/agent.py:run_evaluate",
+   "type": "function",
+   "name": "run_evaluate",
+   "filePath": "agents/behavioral/agent.py",
+   "lineRange": [
+    100,
+    111
+   ],
+   "summary": "Evaluates a candidate transcript for one behavioral card using retrieved JD chunks.",
+   "tags": [
+    "evaluation",
+    "agent-step",
+    "python"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:agents/behavioral/agent.py:handler",
+   "type": "function",
+   "name": "handler",
+   "filePath": "agents/behavioral/agent.py",
+   "lineRange": [
+    112,
+    138
+   ],
+   "summary": "AgentCore event handler dispatching generate or evaluate actions under tenant-scoped state.",
+   "tags": [
+    "entry-point",
+    "handler",
+    "python"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:agents/behavioral/agent.py:build_app",
+   "type": "function",
+   "name": "build_app",
+   "filePath": "agents/behavioral/agent.py",
+   "lineRange": [
+    139,
+    146
+   ],
+   "summary": "Lazily builds the AgentCore Runtime app wrapping the handler.",
+   "tags": [
+    "factory",
+    "agentcore",
+    "python"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "class:agents/behavioral/tools.py:BehavioralTools",
+   "type": "class",
+   "name": "BehavioralTools",
+   "filePath": "agents/behavioral/tools.py",
+   "lineRange": [
+    8,
+    17
+   ],
+   "summary": "JD tools plus read_company_brief returning the brief passed by the Router.",
+   "tags": [
+    "class",
+    "tools",
+    "python"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "class:agents/company_researcher/agent.py:CompanyResearcher",
+   "type": "class",
+   "name": "CompanyResearcher",
+   "filePath": "agents/company_researcher/agent.py",
+   "lineRange": [
+    38,
+    41
+   ],
+   "summary": "Specialist subclass used for company card generation.",
+   "tags": [
+    "class",
+    "specialist",
+    "python"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:agents/company_researcher/agent.py:_render_brief_request",
+   "type": "function",
+   "name": "_render_brief_request",
+   "filePath": "agents/company_researcher/agent.py",
+   "lineRange": [
+    50,
+    59
+   ],
+   "summary": "Builds the user prompt for the company brief model call.",
+   "tags": [
+    "prompt",
+    "rendering",
+    "python"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:agents/company_researcher/agent.py:enforce_sources",
+   "type": "function",
+   "name": "enforce_sources",
+   "filePath": "agents/company_researcher/agent.py",
+   "lineRange": [
+    62,
+    90
+   ],
+   "summary": "Applies the unknown rule in code, dropping unsourced facts and listing problems needing a retry.",
+   "tags": [
+    "validation",
+    "sources",
+    "python"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:agents/company_researcher/agent.py:_make_brief",
+   "type": "function",
+   "name": "_make_brief",
+   "filePath": "agents/company_researcher/agent.py",
+   "lineRange": [
+    91,
+    119
+   ],
+   "summary": "One model call for the company brief with one retry on a rejected answer.",
+   "tags": [
+    "model-call",
+    "retry",
+    "python"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:agents/company_researcher/agent.py:run_generate",
+   "type": "function",
+   "name": "run_generate",
+   "filePath": "agents/company_researcher/agent.py",
+   "lineRange": [
+    133,
+    157
+   ],
+   "summary": "Runs retrieval, search, brief and card generation for the Company tab.",
+   "tags": [
+    "generation",
+    "agent-step",
+    "python"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:agents/company_researcher/agent.py:run_evaluate",
+   "type": "function",
+   "name": "run_evaluate",
+   "filePath": "agents/company_researcher/agent.py",
+   "lineRange": [
+    158,
+    169
+   ],
+   "summary": "Evaluates a transcript for one company card.",
+   "tags": [
+    "evaluation",
+    "agent-step",
+    "python"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:agents/company_researcher/agent.py:handler",
+   "type": "function",
+   "name": "handler",
+   "filePath": "agents/company_researcher/agent.py",
+   "lineRange": [
+    170,
+    196
+   ],
+   "summary": "AgentCore event handler for the Company Researcher's generate and evaluate actions.",
+   "tags": [
+    "entry-point",
+    "handler",
+    "python"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:agents/company_researcher/agent.py:build_app",
+   "type": "function",
+   "name": "build_app",
+   "filePath": "agents/company_researcher/agent.py",
+   "lineRange": [
+    197,
+    204
+   ],
+   "summary": "Lazily builds the AgentCore Runtime app.",
+   "tags": [
+    "factory",
+    "agentcore",
+    "python"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:agents/company_researcher/search.py:search_web",
+   "type": "function",
+   "name": "search_web",
+   "filePath": "agents/company_researcher/search.py",
+   "lineRange": [
+    22,
+    28
+   ],
+   "summary": "Runs one search through a provider, treating provider failures as no results.",
+   "tags": [
+    "search",
+    "utility",
+    "python"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "class:agents/company_researcher/search.py:SearchResult",
+   "type": "class",
+   "name": "SearchResult",
+   "filePath": "agents/company_researcher/search.py",
+   "lineRange": [
+    11,
+    15
+   ],
+   "summary": "Data record for one web search result.",
+   "tags": [
+    "data-model",
+    "python"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "class:agents/company_researcher/search.py:SearchProvider",
+   "type": "class",
+   "name": "SearchProvider",
+   "filePath": "agents/company_researcher/search.py",
+   "lineRange": [
+    16,
+    17
+   ],
+   "summary": "Protocol for web search providers exposing search(query).",
+   "tags": [
+    "interface",
+    "python"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "class:agents/company_researcher/search.py:NullSearchProvider",
+   "type": "class",
+   "name": "NullSearchProvider",
+   "filePath": "agents/company_researcher/search.py",
+   "lineRange": [
+    18,
+    21
+   ],
+   "summary": "Default provider that finds nothing.",
+   "tags": [
+    "null-object",
+    "search",
+    "python"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "class:agents/experience_auditor/agent.py:ExperienceAuditor",
+   "type": "class",
+   "name": "ExperienceAuditor",
+   "filePath": "agents/experience_auditor/agent.py",
+   "lineRange": [
+    29,
+    32
+   ],
+   "summary": "Specialist subclass for resume-claim cards.",
+   "tags": [
+    "class",
+    "specialist",
+    "python"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:agents/experience_auditor/agent.py:_gather",
+   "type": "function",
+   "name": "_gather",
+   "filePath": "agents/experience_auditor/agent.py",
+   "lineRange": [
+    35,
+    44
+   ],
+   "summary": "Retrieves resume chunks per verification point plus general queries.",
+   "tags": [
+    "retrieval",
+    "python"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:agents/experience_auditor/agent.py:run_generate",
+   "type": "function",
+   "name": "run_generate",
+   "filePath": "agents/experience_auditor/agent.py",
+   "lineRange": [
+    47,
+    60
+   ],
+   "summary": "Generates Experience tab cards from retrieved resume chunks.",
+   "tags": [
+    "generation",
+    "agent-step",
+    "python"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:agents/experience_auditor/agent.py:run_evaluate",
+   "type": "function",
+   "name": "run_evaluate",
+   "filePath": "agents/experience_auditor/agent.py",
+   "lineRange": [
+    63,
+    74
+   ],
+   "summary": "Evaluates a transcript for one experience card.",
+   "tags": [
+    "evaluation",
+    "agent-step",
+    "python"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:agents/experience_auditor/agent.py:handler",
+   "type": "function",
+   "name": "handler",
+   "filePath": "agents/experience_auditor/agent.py",
+   "lineRange": [
+    77,
+    106
+   ],
+   "summary": "AgentCore event handler for the Experience Auditor.",
+   "tags": [
+    "entry-point",
+    "handler",
+    "python"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:agents/experience_auditor/agent.py:build_app",
+   "type": "function",
+   "name": "build_app",
+   "filePath": "agents/experience_auditor/agent.py",
+   "lineRange": [
+    109,
+    119
+   ],
+   "summary": "Lazily builds the AgentCore Runtime app.",
+   "tags": [
+    "factory",
+    "agentcore",
+    "python"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "class:agents/experience_auditor/tools.py:Context",
+   "type": "class",
+   "name": "Context",
+   "filePath": "agents/experience_auditor/tools.py",
+   "lineRange": [
+    14,
+    17
+   ],
+   "summary": "Scope record holding user id and resume index version.",
+   "tags": [
+    "data-model",
+    "scope",
+    "python"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "class:agents/experience_auditor/tools.py:ExperienceTools",
+   "type": "class",
+   "name": "ExperienceTools",
+   "filePath": "agents/experience_auditor/tools.py",
+   "lineRange": [
+    20,
+    32
+   ],
+   "summary": "Resume retrieval tool bound to a fixed scope.",
+   "tags": [
+    "class",
+    "tools",
+    "retrieval"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "class:agents/grading/agent.py:GradingError",
+   "type": "class",
+   "name": "GradingError",
+   "filePath": "agents/grading/agent.py",
+   "lineRange": [
+    41,
+    42
+   ],
+   "summary": "Raised when the model cannot produce a grade matching computed numbers.",
+   "tags": [
+    "exception",
+    "python"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:agents/grading/agent.py:written_text",
+   "type": "function",
+   "name": "written_text",
+   "filePath": "agents/grading/agent.py",
+   "lineRange": [
+    45,
+    50
+   ],
+   "summary": "Extracts the model-written parts of a grade for guardrail checks.",
+   "tags": [
+    "utility",
+    "python"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:agents/grading/agent.py:compare",
+   "type": "function",
+   "name": "compare",
+   "filePath": "agents/grading/agent.py",
+   "lineRange": [
+    60,
+    67
+   ],
+   "summary": "Computes the comparison against previous grades in code.",
+   "tags": [
+    "scoring",
+    "comparison",
+    "python"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:agents/grading/agent.py:check_grade",
+   "type": "function",
+   "name": "check_grade",
+   "filePath": "agents/grading/agent.py",
+   "lineRange": [
+    70,
+    92
+   ],
+   "summary": "Lists mismatches between a model grade and the computed values.",
+   "tags": [
+    "validation",
+    "python"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:agents/grading/agent.py:_history",
+   "type": "function",
+   "name": "_history",
+   "filePath": "agents/grading/agent.py",
+   "lineRange": [
+    95,
+    116
+   ],
+   "summary": "Shapes the user's previous grades for the prompt.",
+   "tags": [
+    "rendering",
+    "history",
+    "python"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:agents/grading/agent.py:_render",
+   "type": "function",
+   "name": "_render",
+   "filePath": "agents/grading/agent.py",
+   "lineRange": [
+    119,
+    136
+   ],
+   "summary": "Builds the grading prompt from scores, comparison and history.",
+   "tags": [
+    "prompt",
+    "rendering",
+    "python"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:agents/grading/agent.py:run_grade",
+   "type": "function",
+   "name": "run_grade",
+   "filePath": "agents/grading/agent.py",
+   "lineRange": [
+    139,
+    169
+   ],
+   "summary": "Computes scores, calls the model, validates and guardrail-checks the grade with retry, and attaches deferred feedback.",
+   "tags": [
+    "grading",
+    "agent-step",
+    "validation"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:agents/grading/agent.py:handler",
+   "type": "function",
+   "name": "handler",
+   "filePath": "agents/grading/agent.py",
+   "lineRange": [
+    172,
+    193
+   ],
+   "summary": "AgentCore entry point reading the session and recent grades then running the grade.",
+   "tags": [
+    "entry-point",
+    "handler",
+    "python"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:agents/grading/agent.py:build_app",
+   "type": "function",
+   "name": "build_app",
+   "filePath": "agents/grading/agent.py",
+   "lineRange": [
+    196,
+    206
+   ],
+   "summary": "Lazily builds the AgentCore Runtime app.",
+   "tags": [
+    "factory",
+    "agentcore",
+    "python"
+   ],
+   "complexity": "simple"
+  }
+ ],
+ "edges": [
+  {
+   "source": "file:agents/behavioral/agent.py",
+   "target": "file:agents/behavioral/tools.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:agents/behavioral/agent.py",
+   "target": "file:agents/shared/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:agents/behavioral/agent.py",
+   "target": "file:agents/shared/jd_tools.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:agents/behavioral/agent.py",
+   "target": "file:agents/shared/model.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:agents/behavioral/agent.py",
+   "target": "file:agents/shared/specialist.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:agents/behavioral/agent.py",
+   "target": "file:agents/shared/state.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:agents/behavioral/tools.py",
+   "target": "file:agents/shared/jd_tools.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:agents/company_researcher/agent.py",
+   "target": "file:agents/company_researcher/search.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:agents/company_researcher/agent.py",
+   "target": "file:agents/shared/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:agents/company_researcher/agent.py",
+   "target": "file:agents/shared/jd_tools.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:agents/company_researcher/agent.py",
+   "target": "file:agents/shared/model.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:agents/company_researcher/agent.py",
+   "target": "file:agents/shared/specialist.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:agents/company_researcher/agent.py",
+   "target": "file:agents/shared/state.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:agents/company_researcher/agent.py",
+   "target": "file:agents/shared/validate.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:agents/experience_auditor/agent.py",
+   "target": "file:agents/experience_auditor/tools.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:agents/experience_auditor/agent.py",
+   "target": "file:agents/shared/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:agents/experience_auditor/agent.py",
+   "target": "file:agents/shared/model.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:agents/experience_auditor/agent.py",
+   "target": "file:agents/shared/specialist.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:agents/experience_auditor/agent.py",
+   "target": "file:agents/shared/state.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:agents/experience_auditor/tools.py",
+   "target": "file:agents/shared/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:agents/experience_auditor/tools.py",
+   "target": "file:agents/shared/retrieval.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:agents/grading/agent.py",
+   "target": "file:agents/grading/feedback.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:agents/grading/agent.py",
+   "target": "file:agents/grading/scoring.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:agents/grading/agent.py",
+   "target": "file:agents/shared/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:agents/grading/agent.py",
+   "target": "file:agents/shared/guardrail.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:agents/grading/agent.py",
+   "target": "file:agents/shared/model.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:agents/grading/agent.py",
+   "target": "file:agents/shared/state.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:agents/grading/agent.py",
+   "target": "file:agents/shared/validate.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:agents/behavioral/agent.py",
+   "target": "class:agents/behavioral/agent.py:BehavioralSpecialist",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/behavioral/agent.py",
+   "target": "class:agents/behavioral/agent.py:BehavioralSpecialist",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/behavioral/agent.py",
+   "target": "function:agents/behavioral/agent.py:run_generate",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/behavioral/agent.py",
+   "target": "function:agents/behavioral/agent.py:run_generate",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/behavioral/agent.py",
+   "target": "function:agents/behavioral/agent.py:run_evaluate",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/behavioral/agent.py",
+   "target": "function:agents/behavioral/agent.py:run_evaluate",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/behavioral/agent.py",
+   "target": "function:agents/behavioral/agent.py:handler",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/behavioral/agent.py",
+   "target": "function:agents/behavioral/agent.py:handler",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/behavioral/agent.py",
+   "target": "function:agents/behavioral/agent.py:build_app",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/behavioral/agent.py",
+   "target": "function:agents/behavioral/agent.py:build_app",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/behavioral/tools.py",
+   "target": "class:agents/behavioral/tools.py:BehavioralTools",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/behavioral/tools.py",
+   "target": "class:agents/behavioral/tools.py:BehavioralTools",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/company_researcher/agent.py",
+   "target": "class:agents/company_researcher/agent.py:CompanyResearcher",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/company_researcher/agent.py",
+   "target": "class:agents/company_researcher/agent.py:CompanyResearcher",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/company_researcher/agent.py",
+   "target": "function:agents/company_researcher/agent.py:_render_brief_request",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/company_researcher/agent.py",
+   "target": "function:agents/company_researcher/agent.py:enforce_sources",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/company_researcher/agent.py",
+   "target": "function:agents/company_researcher/agent.py:enforce_sources",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/company_researcher/agent.py",
+   "target": "function:agents/company_researcher/agent.py:_make_brief",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/company_researcher/agent.py",
+   "target": "function:agents/company_researcher/agent.py:run_generate",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/company_researcher/agent.py",
+   "target": "function:agents/company_researcher/agent.py:run_generate",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/company_researcher/agent.py",
+   "target": "function:agents/company_researcher/agent.py:run_evaluate",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/company_researcher/agent.py",
+   "target": "function:agents/company_researcher/agent.py:run_evaluate",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/company_researcher/agent.py",
+   "target": "function:agents/company_researcher/agent.py:handler",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/company_researcher/agent.py",
+   "target": "function:agents/company_researcher/agent.py:handler",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/company_researcher/agent.py",
+   "target": "function:agents/company_researcher/agent.py:build_app",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/company_researcher/agent.py",
+   "target": "function:agents/company_researcher/agent.py:build_app",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/company_researcher/search.py",
+   "target": "function:agents/company_researcher/search.py:search_web",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/company_researcher/search.py",
+   "target": "function:agents/company_researcher/search.py:search_web",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/company_researcher/search.py",
+   "target": "class:agents/company_researcher/search.py:SearchResult",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/company_researcher/search.py",
+   "target": "class:agents/company_researcher/search.py:SearchResult",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/company_researcher/search.py",
+   "target": "class:agents/company_researcher/search.py:SearchProvider",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/company_researcher/search.py",
+   "target": "class:agents/company_researcher/search.py:SearchProvider",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/company_researcher/search.py",
+   "target": "class:agents/company_researcher/search.py:NullSearchProvider",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/company_researcher/search.py",
+   "target": "class:agents/company_researcher/search.py:NullSearchProvider",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/experience_auditor/agent.py",
+   "target": "class:agents/experience_auditor/agent.py:ExperienceAuditor",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/experience_auditor/agent.py",
+   "target": "class:agents/experience_auditor/agent.py:ExperienceAuditor",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/experience_auditor/agent.py",
+   "target": "function:agents/experience_auditor/agent.py:_gather",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/experience_auditor/agent.py",
+   "target": "function:agents/experience_auditor/agent.py:run_generate",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/experience_auditor/agent.py",
+   "target": "function:agents/experience_auditor/agent.py:run_generate",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/experience_auditor/agent.py",
+   "target": "function:agents/experience_auditor/agent.py:run_evaluate",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/experience_auditor/agent.py",
+   "target": "function:agents/experience_auditor/agent.py:run_evaluate",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/experience_auditor/agent.py",
+   "target": "function:agents/experience_auditor/agent.py:handler",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/experience_auditor/agent.py",
+   "target": "function:agents/experience_auditor/agent.py:handler",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/experience_auditor/agent.py",
+   "target": "function:agents/experience_auditor/agent.py:build_app",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/experience_auditor/agent.py",
+   "target": "function:agents/experience_auditor/agent.py:build_app",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/experience_auditor/tools.py",
+   "target": "class:agents/experience_auditor/tools.py:Context",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/experience_auditor/tools.py",
+   "target": "class:agents/experience_auditor/tools.py:Context",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/experience_auditor/tools.py",
+   "target": "class:agents/experience_auditor/tools.py:ExperienceTools",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/experience_auditor/tools.py",
+   "target": "class:agents/experience_auditor/tools.py:ExperienceTools",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/grading/agent.py",
+   "target": "class:agents/grading/agent.py:GradingError",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/grading/agent.py",
+   "target": "class:agents/grading/agent.py:GradingError",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/grading/agent.py",
+   "target": "function:agents/grading/agent.py:written_text",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/grading/agent.py",
+   "target": "function:agents/grading/agent.py:written_text",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/grading/agent.py",
+   "target": "function:agents/grading/agent.py:compare",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/grading/agent.py",
+   "target": "function:agents/grading/agent.py:compare",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/grading/agent.py",
+   "target": "function:agents/grading/agent.py:check_grade",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/grading/agent.py",
+   "target": "function:agents/grading/agent.py:check_grade",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/grading/agent.py",
+   "target": "function:agents/grading/agent.py:_history",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/grading/agent.py",
+   "target": "function:agents/grading/agent.py:_render",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/grading/agent.py",
+   "target": "function:agents/grading/agent.py:run_grade",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/grading/agent.py",
+   "target": "function:agents/grading/agent.py:run_grade",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/grading/agent.py",
+   "target": "function:agents/grading/agent.py:handler",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/grading/agent.py",
+   "target": "function:agents/grading/agent.py:handler",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/grading/agent.py",
+   "target": "function:agents/grading/agent.py:build_app",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/grading/agent.py",
+   "target": "function:agents/grading/agent.py:build_app",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:agents/behavioral/agent.py:handler",
+   "target": "function:agents/shared/state.py:use_tenant",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:agents/behavioral/agent.py:handler",
+   "target": "function:agents/shared/state.py:read_session",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:agents/company_researcher/agent.py:handler",
+   "target": "function:agents/shared/state.py:use_tenant",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:agents/company_researcher/agent.py:handler",
+   "target": "function:agents/shared/state.py:read_session",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:agents/experience_auditor/agent.py:handler",
+   "target": "function:agents/shared/state.py:use_tenant",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:agents/experience_auditor/agent.py:handler",
+   "target": "function:agents/shared/state.py:read_session",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:agents/grading/agent.py:handler",
+   "target": "function:agents/shared/state.py:use_tenant",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:agents/grading/agent.py:handler",
+   "target": "function:agents/shared/state.py:read_session",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "class:agents/behavioral/agent.py:BehavioralSpecialist",
+   "target": "class:agents/shared/specialist.py:Specialist",
+   "type": "inherits",
+   "direction": "forward",
+   "weight": 0.9
+  },
+  {
+   "source": "class:agents/company_researcher/agent.py:CompanyResearcher",
+   "target": "class:agents/shared/specialist.py:Specialist",
+   "type": "inherits",
+   "direction": "forward",
+   "weight": 0.9
+  },
+  {
+   "source": "class:agents/experience_auditor/agent.py:ExperienceAuditor",
+   "target": "class:agents/shared/specialist.py:Specialist",
+   "type": "inherits",
+   "direction": "forward",
+   "weight": 0.9
+  },
+  {
+   "source": "class:agents/behavioral/tools.py:BehavioralTools",
+   "target": "class:agents/shared/jd_tools.py:JDTools",
+   "type": "inherits",
+   "direction": "forward",
+   "weight": 0.9
+  },
+  {
+   "source": "function:agents/company_researcher/agent.py:_make_brief",
+   "target": "function:agents/shared/validate.py:validate",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:agents/company_researcher/agent.py:run_generate",
+   "target": "function:agents/company_researcher/search.py:search_web",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:agents/grading/agent.py:run_grade",
+   "target": "function:agents/grading/scoring.py:compute_scores",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:agents/grading/agent.py:run_grade",
+   "target": "function:agents/grading/scoring.py:answered_cards",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:agents/grading/agent.py:run_grade",
+   "target": "function:agents/shared/validate.py:validate",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:agents/grading/agent.py:run_grade",
+   "target": "function:agents/shared/validate.py:parse_json",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:agents/grading/agent.py:run_grade",
+   "target": "function:agents/shared/guardrail.py:apply",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:agents/grading/agent.py:run_grade",
+   "target": "function:agents/grading/feedback.py:attach_deferred_feedback",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:agents/grading/agent.py:handler",
+   "target": "function:agents/shared/state.py:read_recent_grades",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "class:agents/experience_auditor/tools.py:ExperienceTools",
+   "target": "function:agents/shared/retrieval.py:retrieve",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  }
+ ]
+}

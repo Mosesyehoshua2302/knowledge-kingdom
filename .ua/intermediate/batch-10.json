@@ -1,0 +1,161 @@
+{
+ "nodes": [
+  {
+   "id": "document:.kiro/specs/02-ingestion-indexing/design.md",
+   "type": "document",
+   "name": "design.md",
+   "filePath": ".kiro/specs/02-ingestion-indexing/design.md",
+   "summary": "Design for resume and JD ingestion: upload Lambda, S3-triggered indexer with a custom section splitter producing stable context_pointer chunk ids, ingestion-job polling, retention cleanup, and the shared retrieve() helper.",
+   "tags": [
+    "documentation",
+    "design-spec",
+    "ingestion",
+    "knowledge-base",
+    "data-pipeline"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "document:.kiro/specs/02-ingestion-indexing/requirements.md",
+   "type": "document",
+   "name": "requirements.md",
+   "filePath": ".kiro/specs/02-ingestion-indexing/requirements.md",
+   "summary": "Requirements for uploading resumes and JDs, versioned S3 storage, section chunking with tenant metadata, two-version retention, validation errors, and a retrieval helper that always filters on user_id and version.",
+   "tags": [
+    "documentation",
+    "requirements",
+    "ingestion",
+    "validation",
+    "tenant-isolation"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "document:.kiro/specs/02-ingestion-indexing/tasks.md",
+   "type": "document",
+   "name": "tasks.md",
+   "filePath": ".kiro/specs/02-ingestion-indexing/tasks.md",
+   "summary": "Completed task checklist for spec 02 covering text extraction, the section splitter, upload handlers, indexing and completion Lambdas, retention cleanup, the retrieve() helper and CDK wiring.",
+   "tags": [
+    "documentation",
+    "task-list",
+    "ingestion"
+   ],
+   "complexity": "simple"
+  }
+ ],
+ "edges": [
+  {
+   "source": "document:.kiro/specs/02-ingestion-indexing/design.md",
+   "target": "file:services/ingestion/handlers.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/02-ingestion-indexing/design.md",
+   "target": "file:services/ingestion/indexer.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/02-ingestion-indexing/design.md",
+   "target": "file:services/ingestion/split.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/02-ingestion-indexing/design.md",
+   "target": "file:services/ingestion/extract.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/02-ingestion-indexing/design.md",
+   "target": "file:services/ingestion/retention.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/02-ingestion-indexing/design.md",
+   "target": "file:agents/shared/retrieval.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/02-ingestion-indexing/requirements.md",
+   "target": "file:services/ingestion/handlers.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/02-ingestion-indexing/requirements.md",
+   "target": "file:agents/shared/retrieval.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/02-ingestion-indexing/tasks.md",
+   "target": "file:services/ingestion/extract.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/02-ingestion-indexing/tasks.md",
+   "target": "file:services/ingestion/split.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/02-ingestion-indexing/tasks.md",
+   "target": "file:services/ingestion/indexer.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/02-ingestion-indexing/tasks.md",
+   "target": "file:services/ingestion/retention.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/02-ingestion-indexing/tasks.md",
+   "target": "file:agents/shared/retrieval.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/02-ingestion-indexing/tasks.md",
+   "target": "file:infra/stacks/ingestion.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/02-ingestion-indexing/tasks.md",
+   "target": "document:.kiro/specs/02-ingestion-indexing/requirements.md",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/02-ingestion-indexing/design.md",
+   "target": "document:.kiro/specs/02-ingestion-indexing/requirements.md",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  }
+ ]
+}

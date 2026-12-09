@@ -1,0 +1,607 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 4,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 4,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 4,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "agents/router/agent.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 65,
+      "nonEmptyLines": 49,
+      "functions": [
+        {
+          "name": "_run",
+          "startLine": 21,
+          "endLine": 31,
+          "params": [
+            "tools",
+            "event"
+          ]
+        },
+        {
+          "name": "handler",
+          "startLine": 34,
+          "endLine": 48,
+          "params": [
+            "event"
+          ]
+        },
+        {
+          "name": "build_app",
+          "startLine": 51,
+          "endLine": 61,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "_run",
+          "line": 21,
+          "isDefault": false
+        },
+        {
+          "name": "handler",
+          "line": 34,
+          "isDefault": false
+        },
+        {
+          "name": "build_app",
+          "line": 51,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "_run",
+          "callee": "event.get",
+          "lineNumber": 22
+        },
+        {
+          "caller": "_run",
+          "callee": "tools.build_brief",
+          "lineNumber": 24
+        },
+        {
+          "caller": "_run",
+          "callee": "tools.set_mode",
+          "lineNumber": 26
+        },
+        {
+          "caller": "_run",
+          "callee": "tools.next_difficulty",
+          "lineNumber": 28
+        },
+        {
+          "caller": "_run",
+          "callee": "tools.read_session",
+          "lineNumber": 30
+        },
+        {
+          "caller": "handler",
+          "callee": "Context",
+          "lineNumber": 37
+        },
+        {
+          "caller": "handler",
+          "callee": "state.use_tenant",
+          "lineNumber": 40
+        },
+        {
+          "caller": "handler",
+          "callee": "_run",
+          "lineNumber": 42
+        },
+        {
+          "caller": "handler",
+          "callee": "RouterTools",
+          "lineNumber": 42
+        },
+        {
+          "caller": "handler",
+          "callee": "str",
+          "lineNumber": 46
+        },
+        {
+          "caller": "handler",
+          "callee": "str",
+          "lineNumber": 48
+        },
+        {
+          "caller": "build_app",
+          "callee": "BedrockAgentCoreApp",
+          "lineNumber": 55
+        },
+        {
+          "caller": "invoke",
+          "callee": "json.dumps",
+          "lineNumber": 59
+        },
+        {
+          "caller": "invoke",
+          "callee": "handler",
+          "lineNumber": 59
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 3,
+        "functionCount": 3,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "agents/router/brief.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 49,
+      "nonEmptyLines": 41,
+      "functions": [
+        {
+          "name": "_covered_topics",
+          "startLine": 24,
+          "endLine": 25,
+          "params": [
+            "topic_coverage"
+          ]
+        },
+        {
+          "name": "build_brief",
+          "startLine": 28,
+          "endLine": 49,
+          "params": [
+            "tab",
+            "session"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "BriefNotReady",
+          "startLine": 20,
+          "endLine": 21,
+          "methods": [],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "BriefNotReady",
+          "line": 20,
+          "isDefault": false
+        },
+        {
+          "name": "_covered_topics",
+          "line": 24,
+          "isDefault": false
+        },
+        {
+          "name": "build_brief",
+          "line": 28,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "_covered_topics",
+          "callee": "sorted",
+          "lineNumber": 25
+        },
+        {
+          "caller": "_covered_topics",
+          "callee": "(topic_coverage or {}).items",
+          "lineNumber": 25
+        },
+        {
+          "caller": "_covered_topics",
+          "callee": "isinstance",
+          "lineNumber": 25
+        },
+        {
+          "caller": "_covered_topics",
+          "callee": "v.get",
+          "lineNumber": 25
+        },
+        {
+          "caller": "build_brief",
+          "callee": "ValueError",
+          "lineNumber": 31
+        },
+        {
+          "caller": "build_brief",
+          "callee": "session.get",
+          "lineNumber": 32
+        },
+        {
+          "caller": "build_brief",
+          "callee": "session.get",
+          "lineNumber": 36
+        },
+        {
+          "caller": "build_brief",
+          "callee": "(session.get(\"tab_status\") or {}).get",
+          "lineNumber": 38
+        },
+        {
+          "caller": "build_brief",
+          "callee": "session.get",
+          "lineNumber": 38
+        },
+        {
+          "caller": "build_brief",
+          "callee": "BriefNotReady",
+          "lineNumber": 43
+        },
+        {
+          "caller": "build_brief",
+          "callee": "gap.get",
+          "lineNumber": 45
+        },
+        {
+          "caller": "build_brief",
+          "callee": "_covered_topics",
+          "lineNumber": 46
+        },
+        {
+          "caller": "build_brief",
+          "callee": "session.get",
+          "lineNumber": 46
+        },
+        {
+          "caller": "build_brief",
+          "callee": "(session.get(\"difficulty\") or {}).get",
+          "lineNumber": 47
+        },
+        {
+          "caller": "build_brief",
+          "callee": "session.get",
+          "lineNumber": 47
+        },
+        {
+          "caller": "build_brief",
+          "callee": "session.get",
+          "lineNumber": 48
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 3,
+        "functionCount": 2,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "agents/router/tools.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 74,
+      "nonEmptyLines": 57,
+      "functions": [
+        {
+          "name": "_plain",
+          "startLine": 26,
+          "endLine": 34,
+          "params": [
+            "value"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "Context",
+          "startLine": 16,
+          "endLine": 23,
+          "methods": [
+            "__post_init__"
+          ],
+          "properties": [
+            "user_id",
+            "session_id"
+          ]
+        },
+        {
+          "name": "SessionNotFound",
+          "startLine": 37,
+          "endLine": 38,
+          "methods": [],
+          "properties": []
+        },
+        {
+          "name": "RouterTools",
+          "startLine": 41,
+          "endLine": 74,
+          "methods": [
+            "__init__",
+            "_session",
+            "read_session",
+            "build_brief",
+            "set_mode",
+            "next_difficulty"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "Context",
+          "line": 15,
+          "isDefault": false
+        },
+        {
+          "name": "_plain",
+          "line": 26,
+          "isDefault": false
+        },
+        {
+          "name": "SessionNotFound",
+          "line": 37,
+          "isDefault": false
+        },
+        {
+          "name": "RouterTools",
+          "line": 41,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "__post_init__",
+          "callee": "isinstance",
+          "lineNumber": 22
+        },
+        {
+          "caller": "__post_init__",
+          "callee": "value.strip",
+          "lineNumber": 22
+        },
+        {
+          "caller": "__post_init__",
+          "callee": "ValueError",
+          "lineNumber": 23
+        },
+        {
+          "caller": "_plain",
+          "callee": "isinstance",
+          "lineNumber": 28
+        },
+        {
+          "caller": "_plain",
+          "callee": "int",
+          "lineNumber": 29
+        },
+        {
+          "caller": "_plain",
+          "callee": "value.to_integral_value",
+          "lineNumber": 29
+        },
+        {
+          "caller": "_plain",
+          "callee": "float",
+          "lineNumber": 29
+        },
+        {
+          "caller": "_plain",
+          "callee": "isinstance",
+          "lineNumber": 30
+        },
+        {
+          "caller": "_plain",
+          "callee": "_plain",
+          "lineNumber": 31
+        },
+        {
+          "caller": "_plain",
+          "callee": "value.items",
+          "lineNumber": 31
+        },
+        {
+          "caller": "_plain",
+          "callee": "isinstance",
+          "lineNumber": 32
+        },
+        {
+          "caller": "_plain",
+          "callee": "_plain",
+          "lineNumber": 33
+        },
+        {
+          "caller": "_session",
+          "callee": "state.read_session",
+          "lineNumber": 46
+        },
+        {
+          "caller": "_session",
+          "callee": "SessionNotFound",
+          "lineNumber": 48
+        },
+        {
+          "caller": "read_session",
+          "callee": "self._session",
+          "lineNumber": 53
+        },
+        {
+          "caller": "read_session",
+          "callee": "_plain",
+          "lineNumber": 54
+        },
+        {
+          "caller": "read_session",
+          "callee": "row.items",
+          "lineNumber": 54
+        },
+        {
+          "caller": "build_brief",
+          "callee": "self._session",
+          "lineNumber": 59
+        },
+        {
+          "caller": "build_brief",
+          "callee": "state.read_topic_coverage",
+          "lineNumber": 60
+        },
+        {
+          "caller": "build_brief",
+          "callee": "_plain",
+          "lineNumber": 61
+        },
+        {
+          "caller": "build_brief",
+          "callee": "brief.build_brief",
+          "lineNumber": 61
+        },
+        {
+          "caller": "set_mode",
+          "callee": "state.set_mode",
+          "lineNumber": 64
+        },
+        {
+          "caller": "next_difficulty",
+          "callee": "ValueError",
+          "lineNumber": 70
+        },
+        {
+          "caller": "next_difficulty",
+          "callee": "self._session",
+          "lineNumber": 71
+        },
+        {
+          "caller": "next_difficulty",
+          "callee": "(session.get(\"difficulty\") or {}).get",
+          "lineNumber": 72
+        },
+        {
+          "caller": "next_difficulty",
+          "callee": "session.get",
+          "lineNumber": 72
+        },
+        {
+          "caller": "next_difficulty",
+          "callee": "(session.get(\"streak\") or {}).get",
+          "lineNumber": 73
+        },
+        {
+          "caller": "next_difficulty",
+          "callee": "session.get",
+          "lineNumber": 73
+        },
+        {
+          "caller": "next_difficulty",
+          "callee": "difficulty.next_difficulty",
+          "lineNumber": 74
+        },
+        {
+          "caller": "next_difficulty",
+          "callee": "int",
+          "lineNumber": 74
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 4,
+        "functionCount": 1,
+        "classCount": 3
+      }
+    },
+    {
+      "path": "agents/shared/difficulty.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 36,
+      "nonEmptyLines": 30,
+      "functions": [
+        {
+          "name": "next_state",
+          "startLine": 12,
+          "endLine": 30,
+          "params": [
+            "level",
+            "streak",
+            "outcome"
+          ]
+        },
+        {
+          "name": "next_difficulty",
+          "startLine": 33,
+          "endLine": 36,
+          "params": [
+            "tab_difficulty",
+            "tab_streak",
+            "outcome"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "next_state",
+          "line": 12,
+          "isDefault": false
+        },
+        {
+          "name": "next_difficulty",
+          "line": 33,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "next_state",
+          "callee": "isinstance",
+          "lineNumber": 19
+        },
+        {
+          "caller": "next_state",
+          "callee": "isinstance",
+          "lineNumber": 19
+        },
+        {
+          "caller": "next_state",
+          "callee": "abs",
+          "lineNumber": 26
+        },
+        {
+          "caller": "next_state",
+          "callee": "LEVELS.index",
+          "lineNumber": 27
+        },
+        {
+          "caller": "next_state",
+          "callee": "max",
+          "lineNumber": 28
+        },
+        {
+          "caller": "next_state",
+          "callee": "min",
+          "lineNumber": 28
+        },
+        {
+          "caller": "next_state",
+          "callee": "len",
+          "lineNumber": 28
+        },
+        {
+          "caller": "next_difficulty",
+          "callee": "next_state",
+          "lineNumber": 35
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 2,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    }
+  ]
+}

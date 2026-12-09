@@ -2,7 +2,7 @@
 
 ## Direction
 
-**Annotated paper.** A light, flat, warm off-white page with structure drawn in 1px hairlines and no shadows. The layout, type and "detection box" motif are inspired by computer-vision product sites (a reference screenshot is kept locally in `frontend/docs/`, gitignored). We take the feel only: no logos, copy, photos or artwork from the reference. The wordmark is plain text, "Interview Coach", with a small box-and-tag mark drawn in CSS.
+**Annotated paper.** A light, flat, warm off-white page with structure drawn in 1px hairlines. The only shadows are on buttons. The layout, type and "detection box" motif are inspired by computer-vision product sites (a reference screenshot is kept locally in `frontend/docs/`, gitignored). We take the feel only: no logos, copy, photos or artwork from the reference. The wordmark is plain text, "Interview Coach", with a small box-and-tag mark drawn in CSS.
 
 Why this fits: practice is stressful. A quiet light page with dark text keeps the question easy to read, and the detection-box frame and mono label tags make it obvious what you are looking at (which tab, which level, which mode) without extra words.
 
@@ -33,6 +33,7 @@ One light theme. There is no dark theme for now. All values live in `src/theme/t
 | `--plum-tint` | `#E2D3E3`  | Hover and keyboard-focus fill on rows and buttons, Intermediate level tag, dial track                                                                 |
 | `--danger`    | `#8E2A1B`  | Error text                                                                                                                                            |
 | `--dot`       | `#CDB4CF`  | Dot-matrix art only (decorative, not checked)                                                                                                         |
+| `--chassis`, `--chassis-deep`, `--chassis-edge` | `#2E1D44`, `#170A27`, `#6B5A7E` | The laptop in the landing intro only: deck, bezel and dark screen, hairline highlight. Neutral shades of ink, no text on them |
 | `--line`      | ink at 16% | Hairlines (decorative structure; nothing relies on them alone)                                                                                        |
 
 ### Measured contrast (from the test)
@@ -100,7 +101,11 @@ The first-run onboarding title uses a smaller display size (2.5 to 5rem). Body c
 
 ## Space and shape
 
-Spacing steps `--space-1` to `--space-7`: 0.25, 0.5, 0.75, 1, 1.5, 2.25, 3.5rem. Radii are 2px (tags, notes) and 4px (buttons, inputs, wells). Round shapes are only the row icons and the recording dot. No shadows anywhere. Every control is at least 44px tall.
+Spacing steps `--space-1` to `--space-7`: 0.25, 0.5, 0.75, 1, 1.5, 2.25, 3.5rem. Radii are 2px (tags, notes) and 4px (buttons, inputs, wells). Round shapes are only the row icons and the recording dot. Shadows appear on buttons only. Every control is at least 44px tall.
+
+
+**Button shadows and pop.** Filled buttons (`btn-primary`, `btn-dark`, `btn-record`, `btn-danger`) rest with a quiet ink shadow (`--shadow-btn`). On hover with a real pointer, any `.btn` except quiet text buttons lifts 2px and gains a deeper shadow (`--shadow-btn-hover`). The lift is a transform, and the deeper shadow sits on a pseudo-element that fades with opacity, so nothing repaints a box-shadow. With reduced motion the lift is off and only the shadow change remains. Pressed buttons drop back and scale to 0.97. Disabled buttons have no shadow. Rows, tabs and quiet buttons keep their flat hover fill.
+
 
 ## Motion
 
@@ -135,9 +140,34 @@ Spacing steps `--space-1` to `--space-7`: 0.25, 0.5, 0.75, 1, 1.5, 2.25, 3.5rem.
 
 Results reads grades from `GET /sessions/{id}/grades` when the session opens, when the Results tab opens and when a `grading_complete` event arrives. If no event comes 90 seconds after a run starts, the page polls every 10 seconds for a minute, then stops and says so with a "Check again" button. Grill feedback cut to 300 characters ends with a "Shortened" note. Deferred feedback appears only on Results.
 
+## Landing intro
+
+The signed-out page opens with a short motion piece the first time it is shown in a browser session: a closed laptop in the centre opens, its screen shows the sign-in prompt, and the view pushes in until the screen becomes the page. It is the one place the app has an entry sequence.
+
+**Drawing.** HTML and CSS only (`src/intro/LaptopIntro.tsx`, `src/intro/intro.css`), no images, SVG files, WebGL or library. The lid outside is a plum-to-ink gradient with a sand badge, the deck is `--chassis` with a hairline keyboard grid and trackpad in `--chassis-edge`, the front lip is `--chassis-deep` with a sand notch, and the screen is `--paper`. The laptop is sized from one width, `--sw = min(64vw, 62vh)` (`min(66vw, 62vh)` on phones), so it scales with the viewport and never sets the page width. The dot-matrix art shows at 35% around it.
+
+**Beats** (one 4.4s timeline; percentages of it):
+
+| Beat | Time | What happens |
+| --- | --- | --- |
+| 1. Closed | 0 to 0.44s (0-10%) | The closed laptop fades up 14px into place, seen from above and in front. |
+| 2. Opens | 0.44 to 2.1s (10-48%) | The lid swings open on its bottom edge (`rotateX` -90° to 17°, settling back to 14°) while the camera drops from 40° above to 14°. The screen goes from dark to a soft white glow at 1.5 to 2.0s, then to paper. |
+| 3. Prompt | 1.9 to 2.7s (44-62%) | The headline, then the SIGN IN tag and its frame, then "Continue to sign in" rise in 0.4em, about 0.18s apart. |
+| Hold | 2.7 to 3.3s (62-74%) | Still. |
+| 4. Push-in | 3.3 to 4.4s (74-100%) | The whole stage scales by `--k` (2.8, or 5.6 on phones) and moves down so the screen covers the viewport. The miniature copy fades out at 3.6 to 4.0s, the real page fades in from 4.05s and the overlay fades out over the last 0.3s. |
+
+**Rules.**
+
+- Only `transform` and `opacity` animate. `will-change` sits on the moving layers only while `data-intro="playing"` is set, and the overlay is removed from the DOM when the intro ends. The page's own rise-in animations are turned off for the hand-off so nothing replays, and the final page is the same markup and CSS as before.
+- The real heading, text and sign-in button are in the DOM from the first frame. The laptop and its miniature copy are `aria-hidden` and ignore the pointer, so a click where the sign-in button sits reaches it. Focusing anything on the real page ends the intro.
+- "Skip intro" is a `btn btn-dark` fixed at the bottom right and first in the tab order. It and Escape end the intro at once; if Skip had focus, focus moves to the sign-in button.
+- It plays once per browser session (`sessionStorage` key `ic.landingIntro`). With `prefers-reduced-motion: reduce`, or when the flag cannot be read, it never renders. The real page is visible by default and only the `data-intro` attribute hides it, so there is nothing to flash.
+- Text on the laptop screen is ink on paper and white on plum, both already in the contrast test.
+- Mock builds only: `?scenario=signed-out&introFrame=0.35` freezes the intro at that progress (paused animations with a negative delay). `introFrame=1` is the final page. The query is read only inside the mock-mode branch of `main.tsx`.
+
 ## What we leave out on purpose
 
-This is a practice tool, not a landing page. No preloader beyond the loading skeleton, no scroll-jacking or smooth-scroll library, no custom cursor or magnetic buttons, no pinned or horizontal scroll sections, no WebGL, no images for decoration and no animation library.
+This is a practice tool, not a landing page. Apart from the landing intro above, no preloader beyond the loading skeleton, no scroll-jacking or smooth-scroll library, no custom cursor or magnetic buttons, no pinned or horizontal scroll sections, no WebGL, no images for decoration and no animation library.
 
 ## Accessibility rules that win over style
 
