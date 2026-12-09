@@ -10,22 +10,19 @@ export const BRAND = {
 
 export const COLORS = {
   ...BRAND,
-  cream: "#F7EDE2",
+  /** Page background. */
+  paper: "#F3F2EE",
+  /** Wells and secondary surfaces, a step darker than the page. */
+  panel: "#E8E5DE",
   white: "#FFFFFF",
-  /** Ink lifted toward plum: inputs and inset areas on the page background. */
-  inkRaised: "#2C1542",
-  /** Plum pushed toward ink: rows and wells inside a plum card. */
-  plumDeep: "#3D1641",
-  /** Plum lifted: row hover and keyboard focus highlight. */
-  plumHigh: "#62285F",
-  /** Muted cream for secondary lines. */
-  creamMuted: "#D9C8BC",
-  /** Soft error red that reads on ink and plum. */
-  danger: "#FFB4A6",
+  /** Secondary text and the borders of inputs. */
+  muted: "#5C506B",
+  /** Pale plum: selected rows, hover fills, the dot-matrix family. */
+  plumTint: "#E2D3E3",
+  /** Error text. */
+  danger: "#8E2A1B",
 } as const;
-
 export type ColorName = keyof typeof COLORS;
-
 export interface Pair {
   fg: ColorName;
   bg: ColorName;
@@ -33,114 +30,125 @@ export interface Pair {
   use: "text" | "large" | "ui";
   where: string;
 }
-
 /** Every foreground/background pair the stylesheet uses. Add a row when you add a pair. */
 export const PAIRS: Pair[] = [
-  { fg: "cream", bg: "ink", use: "text", where: "body text on the page" },
-  {
-    fg: "cream",
-    bg: "plum",
-    use: "text",
-    where: "text on cards, header and tab bar",
-  },
-  {
-    fg: "cream",
-    bg: "plumDeep",
-    use: "text",
-    where: "text in rows and wells inside cards",
-  },
-  {
-    fg: "cream",
-    bg: "plumHigh",
-    use: "text",
-    where: "text on a highlighted row",
-  },
-  { fg: "cream", bg: "inkRaised", use: "text", where: "text in inputs" },
-  {
-    fg: "creamMuted",
-    bg: "ink",
-    use: "text",
-    where: "secondary text on the page",
-  },
-  {
-    fg: "creamMuted",
-    bg: "plum",
-    use: "text",
-    where: "secondary text on cards",
-  },
-  {
-    fg: "creamMuted",
-    bg: "plumDeep",
-    use: "text",
-    where: "secondary lines in rows",
-  },
-  {
-    fg: "creamMuted",
-    bg: "plumHigh",
-    use: "text",
-    where: "secondary lines on a highlighted row",
-  },
-  {
-    fg: "sand",
-    bg: "ink",
-    use: "text",
-    where: "links and accents on the page",
-  },
-  {
-    fg: "sand",
-    bg: "plum",
-    use: "text",
-    where: "accent text and chips on cards",
-  },
-  { fg: "sand", bg: "plumDeep", use: "text", where: "status text in rows" },
-  {
-    fg: "sand",
-    bg: "plumHigh",
-    use: "text",
-    where: "status text on a highlighted row",
-  },
-  { fg: "sand", bg: "inkRaised", use: "ui", where: "focus ring on inputs" },
+  { fg: "ink", bg: "paper", use: "text", where: "body text on the page" },
   {
     fg: "ink",
-    bg: "sand",
+    bg: "panel",
     use: "text",
-    where: "primary buttons, active tab, selected mode",
+    where: "text in wells (recorder, feedback, hint, plan)",
+  },
+  {
+    fg: "ink",
+    bg: "plumTint",
+    use: "text",
+    where: "selected row and hover fill",
+  },
+  {
+    fg: "muted",
+    bg: "paper",
+    use: "text",
+    where: "secondary text, mono metadata, disabled labels",
+  },
+  { fg: "muted", bg: "panel", use: "text", where: "secondary text in wells" },
+  {
+    fg: "muted",
+    bg: "plumTint",
+    use: "text",
+    where: "secondary line on a selected row",
+  },
+  {
+    fg: "white",
+    bg: "plum",
+    use: "text",
+    where: "accent button, active tab, TAB and domain tags",
+  },
+  {
+    fg: "white",
+    bg: "ink",
+    use: "text",
+    where: "solid dark buttons, record button",
   },
   {
     fg: "white",
     bg: "clay",
     use: "text",
-    where: "record button and Grill marker",
-  },
-  { fg: "danger", bg: "ink", use: "text", where: "error text on the page" },
-  { fg: "danger", bg: "plum", use: "text", where: "error text on cards" },
-  { fg: "sand", bg: "ink", use: "ui", where: "focus ring on the page" },
-  {
-    fg: "sand",
-    bg: "plum",
-    use: "ui",
-    where: "focus ring and progress fill on cards",
+    where: "Grill marker, missed tags, delete button",
   },
   {
-    fg: "creamMuted",
-    bg: "plum",
+    fg: "ink",
+    bg: "sand",
+    use: "text",
+    where: "hint tag, basic-level tag, highlights",
+  },
+  { fg: "plum", bg: "white", use: "text", where: "Learning marker" },
+  {
+    fg: "plum",
+    bg: "paper",
+    use: "text",
+    where: "links and outlined labels on the page",
+  },
+  { fg: "plum", bg: "plumTint", use: "text", where: "intermediate-level tag" },
+  {
+    fg: "plum",
+    bg: "panel",
+    use: "text",
+    where: "status line on the open row",
+  },
+  { fg: "ink", bg: "white", use: "text", where: "text typed into inputs" },
+  { fg: "muted", bg: "white", use: "ui", where: "input borders" },
+  { fg: "danger", bg: "paper", use: "text", where: "error text on the page" },
+  { fg: "danger", bg: "panel", use: "text", where: "error text in wells" },
+  {
+    fg: "plum",
+    bg: "paper",
     use: "ui",
-    where: "input and button borders on cards",
+    where: "focus ring, detection-box frame, progress fill, trend line",
   },
   {
-    fg: "creamMuted",
-    bg: "ink",
+    fg: "plum",
+    bg: "panel",
     use: "ui",
-    where: "input borders on the page",
+    where: "focus ring and progress fill in wells",
+  },
+  {
+    fg: "plum",
+    bg: "plumTint",
+    use: "ui",
+    where: "focus ring on a selected row",
+  },
+  {
+    fg: "muted",
+    bg: "paper",
+    use: "ui",
+    where: "input and button borders on the page",
+  },
+  {
+    fg: "muted",
+    bg: "panel",
+    use: "ui",
+    where: "input and button borders in wells",
+  },
+  {
+    fg: "ink",
+    bg: "paper",
+    use: "ui",
+    where: "outlined button border and tab-bar rule",
   },
   {
     fg: "clay",
-    bg: "ink",
+    bg: "paper",
     use: "ui",
-    where: "recording dot and large decorative shapes",
+    where: "recording dot, failed-tab rule",
+  },
+  {
+    fg: "clay",
+    bg: "panel",
+    use: "ui",
+    where: "rule beside the delete section",
   },
 ];
-
 function channel(value: number): number {
   const c = value / 255;
   return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;

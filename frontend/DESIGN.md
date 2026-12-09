@@ -2,126 +2,148 @@
 
 ## Direction
 
-**Quiet stage.** A dark, warm room where one question at a time sits under a spotlight. It borrows the layered surfaces and soft depth of the "organic fluidity" direction, held back for a tool people use for an hour at a stretch: rounded cards, a frosted header, slow gentle entrances, no bounce. The page is ink, the things you work with are plum, and sand marks what you can act on next.
+**Annotated paper.** A light, flat, warm off-white page with structure drawn in 1px hairlines and no shadows. The layout, type and "detection box" motif are inspired by computer-vision product sites (a reference screenshot is kept locally in `frontend/docs/`, gitignored). We take the feel only: no logos, copy, photos or artwork from the reference. The wordmark is plain text, "Interview Coach", with a small box-and-tag mark drawn in CSS.
 
-Why this fits: practice is stressful. A dark, low-glare surface with one bright accent keeps attention on the prompt and the record button, and the serif display face gives the questions the weight of a real interview.
+Why this fits: practice is stressful. A quiet light page with dark text keeps the question easy to read, and the detection-box frame and mono label tags make it obvious what you are looking at (which tab, which level, which mode) without extra words.
 
-Layout borrows the account-picker pattern: a centred card with a large heading and a small subtitle (sign-in), and list rows with a round icon, a primary line, a secondary line and a quiet status line (the session picker and the card list in each tab). The last row of the session picker is "New job description" with a plus icon. Rows highlight across their full width on hover and keyboard focus.
+Patterns:
+
+- **Grid header.** Three cells split by vertical hairlines with a hairline under the bar: wordmark on the left, session picker and mode toggle in the middle, account and Settings on the right. On a phone (48rem and below) the cells stack into rows, each separated by a hairline.
+- **Display headline.** Very large, semi-bold, tight. Used on sign-in and on the first-run onboarding page only. Inside the app, sizes stay calm so cards stay readable.
+- **Detection box.** A 1px rectangle with a small filled tag on its top edge in uppercase mono. Used for the practice card, the sign-in card, and the plan and deferred-feedback items on Results.
+- **Rows.** Round outlined icon, a primary line, a secondary mono line and a status line, separated by hairlines (session picker, card list, sign-in). The last row of the session picker is "New job description" with a plus.
+- **Dot-matrix art.** Pale plum square dots in blocky shapes flanking the sign-in headline. Inline SVG patterns, `aria-hidden`, no images, hidden on phone width.
 
 ## Colour
 
-All values live in `src/theme/tokens.css`, mirrored in `src/theme/tokens.ts`. `src/theme/tokens.test.ts` fails the build if the two disagree or if any listed pair drops below WCAG 2.1 AA (4.5:1 text, 3:1 large text and UI parts).
+One light theme. There is no dark theme for now. All values live in `src/theme/tokens.css`, mirrored in `src/theme/tokens.ts`. `src/theme/tokens.test.ts` fails the build if the two disagree, if a listed pair drops below WCAG 2.1 AA (4.5:1 text, 3:1 large text and UI parts), if sand is listed as a foreground, or if a dark theme appears.
 
-| Token           | Value     | Role                                                                          |
-| --------------- | --------- | ----------------------------------------------------------------------------- |
-| `--ink`         | `#210F37` | Page background; text on sand                                                 |
-| `--plum`        | `#4F1C51` | Raised surfaces: cards, header, tab bar, picker, toasts                       |
-| `--clay`        | `#A55B4B` | Secondary accent: record button, Grill marker, hover borders, failed-tab rule |
-| `--sand`        | `#DCA06D` | Primary actions, focus ring, active tab, selected mode, progress, row icons   |
-| `--cream`       | `#F7EDE2` | Text                                                                          |
-| `--white`       | `#FFFFFF` | Text on clay only                                                             |
-| `--ink-raised`  | `#2C1542` | Inputs                                                                        |
-| `--plum-deep`   | `#3D1641` | Wells inside a card: recorder, feedback, card list, mode toggle track         |
-| `--plum-high`   | `#62285F` | Row and button hover, keyboard-focused row, skeleton bars                     |
-| `--cream-muted` | `#D9C8BC` | Secondary text, borders of inputs and buttons, disabled labels                |
-| `--danger`      | `#FFB4A6` | Error text                                                                    |
+### Palette mapping
 
-Measured contrast for the pairs in use (from the test):
+| Token         | Value      | Role                                                                                                                                                  |
+| ------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--ink`       | `#210F37`  | Text; solid dark buttons (record); outlined button borders; tab bar and picker frames; the Company tag                                                |
+| `--plum`      | `#4F1C51`  | Primary accent: solid accent button, active tab, selected Learning mode, focus ring, card frame and its tab tag, progress, dial, trend, Technical tag |
+| `--clay`      | `#A55B4B`  | Annotation colour: Grill marker and selected Grill mode, delete button, recording dot, failed-tab and delete-section rules, Behavioral tag            |
+| `--sand`      | `#DCA06D`  | Annotation colour: hint box border, "Answer recorded" rule, Basic level tag, Experience tag. Fill or border only, never text                          |
+| `--paper`     | `#F3F2EE`  | Page background                                                                                                                                       |
+| `--panel`     | `#E8E5DE`  | Wells: recorder, feedback, hint, onboarding steps' inner well, skeletons, progress track, open row                                                    |
+| `--white`     | `#FFFFFF`  | Inputs; text on plum, ink and clay fills; the Learning marker fill                                                                                    |
+| `--muted`     | `#5C506B`  | Secondary text and mono metadata, disabled labels and borders, input borders                                                                          |
+| `--plum-tint` | `#E2D3E3`  | Hover and keyboard-focus fill on rows and buttons, Intermediate level tag, dial track                                                                 |
+| `--danger`    | `#8E2A1B`  | Error text                                                                                                                                            |
+| `--dot`       | `#CDB4CF`  | Dot-matrix art only (decorative, not checked)                                                                                                         |
+| `--line`      | ink at 16% | Hairlines (decorative structure; nothing relies on them alone)                                                                                        |
 
-| Pair                                              | Ratio                  | Use                                  |
-| ------------------------------------------------- | ---------------------- | ------------------------------------ |
-| cream on ink                                      | 15.3                   | body text                            |
-| cream on plum                                     | 11.2                   | text on cards                        |
-| cream on plum-deep / plum-high                    | 13.1 / 9.1             | text in wells and highlighted rows   |
-| cream-muted on ink / plum / plum-deep / plum-high | 10.9 / 8.0 / 9.3 / 6.5 | secondary text, borders              |
-| sand on ink / plum / plum-deep / plum-high        | 7.8 / 5.8 / 6.7 / 4.7  | accents, status lines, focus ring    |
-| ink on sand                                       | 7.8                    | primary buttons, active tab          |
-| white on clay                                     | 5.0                    | record button, selected Grill mode   |
-| danger on ink / plum                              | 10.4 / 7.6             | errors                               |
-| clay on ink                                       | 3.5                    | UI only: recording dot, large shapes |
+### Measured contrast (from the test)
+
+| Pair                                      | Ratio                     | Use                                                    |
+| ----------------------------------------- | ------------------------- | ------------------------------------------------------ |
+| ink on paper / panel / plum-tint / white  | 16.5 / 14.6 / 12.3 / 17.9 | body text, wells, selected rows, inputs                |
+| muted on paper / panel / plum-tint        | 6.7 / 5.9 / 5.2           | secondary text, mono metadata, disabled labels         |
+| white on plum                             | 13.0                      | accent button, active tab, tags                        |
+| white on ink                              | 17.9                      | dark buttons, Company tag                              |
+| white on clay                             | 5.0                       | Grill marker, delete button, Behavioral tag            |
+| ink on sand                               | 7.8                       | Basic tag, Experience tag                              |
+| plum on white / paper / plum-tint / panel | 13.0 / 12.0 / 9.1 / 10.3  | Learning marker, links, Intermediate tag, status lines |
+| danger on paper / panel                   | 7.5 / 6.7                 | errors                                                 |
+| plum on paper / panel (UI)                | 12.0 / 10.3               | focus ring, card frame, progress, trend                |
+| muted on paper / panel / white (UI)       | 6.7 / 5.9 / 7.5           | input and disabled borders                             |
+| clay on paper / panel (UI)                | 4.5 / 4.0                 | recording dot, failed and delete rules                 |
 
 Rules:
 
-- Clay is never used for text. On ink (3.5:1) it may draw large shapes, borders and icons of 24px or more. On plum (2.6:1) it is decoration only, never the sole cue for anything.
-- Text on a clay fill is white (5.0:1). Cream on clay is 4.3:1 and is not used.
-- Hover borders in clay sit next to a change in fill (plum-high), so the clay is never the only hover cue.
-- Disabled controls keep readable labels (cream-muted) and switch to a dashed border instead of fading.
+- Sand is 2.0:1 on paper, so it is never text and never the only cue. It is a fill behind ink text or a border next to words that say the same thing.
+- Clay is not used for text. Text on a clay fill is white (5.0:1).
+- Colour never carries meaning alone: every tag has a word in it, and every coloured rule sits next to a heading or message.
+- Disabled controls keep readable labels (muted) and switch to a dashed border.
+- Colours switch instantly; only `transform` animates, so a state change never passes through a low-contrast mix.
+
+### Tag colours
+
+| Tag             | Fill              | Text  |
+| --------------- | ----------------- | ----- |
+| TECHNICAL       | plum              | white |
+| BEHAVIORAL      | clay              | white |
+| EXPERIENCE      | sand              | ink   |
+| COMPANY         | ink               | white |
+| BASIC           | sand              | ink   |
+| INTERMEDIATE    | plum-tint         | plum  |
+| ADVANCED        | ink               | white |
+| LEARNING marker | white, plum frame | plum  |
+| GRILL marker    | clay              | white |
+
+The card frame is always plum. The tab tag sits on its top-left edge (filled from `data-tab`), and the mode marker on its top-right edge (from `data-mode`). Both are CSS generated content; the same information is in the tab bar and the mode toggle for assistive tech.
 
 ## Type
 
-Two variable fonts, bundled from npm (`@fontsource-variable/fraunces`, `@fontsource-variable/inter`) and served from our own origin. No font CDN.
+Two variable fonts, bundled from npm and served from our own origin (the CSP allows only `'self'`). No font CDN.
 
-- Display: Fraunces Variable, weight 500 for prompts, 650 for headings.
-- Body and controls: Inter Variable, 400 to 650.
+- `@fontsource-variable/inter-tight`: display and body, a neo-grotesk. Headings 600, display 600 at -0.04em, body 400.
+- `@fontsource-variable/jetbrains-mono`: buttons, labels, tags, metadata, the recording clock. Buttons and tags are uppercase with 0.06 to 0.1em tracking.
+
+The serif display face (Fraunces) and Inter were removed.
 
 Fluid scale (`clamp()`):
 
-| Step        | Size             | Use                                               |
-| ----------- | ---------------- | ------------------------------------------------- |
-| `--step--1` | 0.875 to 0.94rem | secondary lines, notes                            |
-| `--step-0`  | 1 to 1.125rem    | body                                              |
-| `--step-1`  | 1.2 to 1.45rem   | section headings, brand                           |
-| `--step-2`  | 1.5 to 2.05rem   | page titles, the card prompt, the recording clock |
-| `--step-3`  | 2 to 3.1rem      | sign-in heading                                   |
+| Step             | Size                  | Use                                     |
+| ---------------- | --------------------- | --------------------------------------- |
+| `--mono-s`       | 0.8125rem             | buttons, labels, secondary mono lines   |
+| `--step--1`      | 0.875 to 0.94rem      | notes                                   |
+| `--step-0`       | 1 to 1.125rem         | body                                    |
+| `--step-1`       | 1.2 to 1.45rem        | section headings, wordmark              |
+| `--step-2`       | 1.5 to 2.05rem        | page titles, the card prompt, the clock |
+| `--step-3`       | 2 to 3.1rem           | score number                            |
+| `--step-display` | 2.75rem to 8rem (9vw) | sign-in headline, line-height 0.95      |
 
-Body copy never drops below 16px. Prompts are capped at 40ch so they read as one spoken question.
+The first-run onboarding title uses a smaller display size (2.5 to 5rem). Body copy never drops below 16px; tags are 12px uppercase mono with a word in them. Prompts are capped at 40ch.
 
 ## Space and shape
 
-Spacing steps `--space-1` to `--space-7`: 0.25, 0.5, 0.75, 1, 1.5, 2.25, 3.5rem. Radii: 10px (inputs, notes), 16px (wells, rows, toasts), 24px (cards, header, picker), pill for buttons and tabs. Every control is at least 44px tall.
-
-## Surface
-
-- A fine SVG noise layer over the page at 5% opacity, `mix-blend-mode: overlay`, `pointer-events: none`.
-- Two soft radial glows (plum top left, clay top right) in the page background.
-- The sticky header is frosted plum glass (`backdrop-filter: blur(16px)`), falling back to solid plum where the filter is not supported. Text on it always sits over plum or darker, so contrast does not depend on what scrolls under it.
+Spacing steps `--space-1` to `--space-7`: 0.25, 0.5, 0.75, 1, 1.5, 2.25, 3.5rem. Radii are 2px (tags, notes) and 4px (buttons, inputs, wells). Round shapes are only the row icons and the recording dot. No shadows anywhere. Every control is at least 44px tall.
 
 ## Motion
 
 | Token       | Value                            | Use                                   |
 | ----------- | -------------------------------- | ------------------------------------- |
-| `--fast`    | 140ms                            | press and hover                       |
-| `--base`    | 260ms                            | panels, toasts, picker                |
-| `--slow`    | 460ms                            | tab and card entrances, progress fill |
+| `--fast`    | 140ms                            | press                                 |
+| `--base`    | 260ms                            | sign-in, panels, toasts, picker       |
+| `--slow`    | 460ms                            | tab, card and row entrances; progress |
 | `--stagger` | 55ms                             | delay between siblings                |
 | `--ease`    | `cubic-bezier(0.2, 0.8, 0.2, 1)` | everything                            |
 
-- Only `transform` and `opacity` animate. The progress bar fills with `scaleX`, not `width`.
-- Tabs, the parts of a card and list rows rise in with a stagger.
+- Only `transform` and `opacity` animate. The progress bar fills with `scaleX`.
+- Tabs, card parts, rows and Results sections rise in with a stagger; the dot art fades in.
 - The recording dot pulses and loading bars shimmer while work is happening.
 - All of this sits inside `@media (prefers-reduced-motion: no-preference)`. With reduced motion the UI is static and complete.
-- Hover lift and hover colour sit inside `@media (hover: hover) and (pointer: fine)`, so touch screens never get stuck hover states. Press feedback (`scale(0.97)`) works everywhere motion is allowed.
+- Hover fills sit inside `@media (hover: hover) and (pointer: fine)`. Press feedback (`scale(0.97)`) works wherever motion is allowed.
 
-## Results
+## Views
 
-The Results tab is a debrief, laid out as a column of plum-deep wells on the plum panel.
+- **Sign-in.** Grid header, display headline with dot art either side, then a sign-in detection box (tag "SIGN IN") with a short subtitle and one "Continue to sign in" row.
+- **Onboarding.** Display-size title on first run, then two outlined steps (resume, job description) with mono labels and white inputs.
+- **Practice.** Hairline segmented tab bar (active tab solid plum), then the card detection box: level tag and progress, the prompt as text, play button, hint (Learning only), recorder well, feedback well. The card list follows as hairline rows.
+- **Recorder.** Mono clock; a pulsing clay dot while recording; record is the solid dark button, submit is the solid plum one. Every state is also written in words.
+- **Hint and feedback.** The hint sits in a panel well with a sand rule. Feedback is a panel well; in Grill mode it only says feedback is held.
+- **Toasts.** Paper with an ink frame and a plum left rule; errors use a clay rule and an alert role.
+- **Results.** Hairline sections: score dial (plum on plum-tint), By area with the four domain tags and plum bars, the improvement plan and deferred feedback as detection boxes in each domain's colour, and the trend line in plum.
+- **Settings.** The delete section is a panel well with a 6px clay rule; "Delete everything" is white on clay.
+- **Index-refresh dialog.** A paper card with an ink frame over ink at 55%.
 
-- **Start and status.** One sand primary button ("Get my readiness score", then "Grade again"). While grading, the button says "Grading…" and a live region says what is happening. A failed run shows its plain message as an alert and keeps the last result on screen.
-- **Score dial.** An SVG ring: plum-high track, sand arc. The number and "out of 100" are always written next to it as text; the ring is decoration. A session with nothing answered shows words instead of a dial, never a zero.
-- **By area.** Four rows with the area name, a bar (the progress bar style on an ink track) and the value as text. An area with no answers says "Not answered yet".
-- **Improvement plan.** Up to three items, each with a sand left rule, the area in small caps, the weakness, what to practice and "Retry card" buttons. A retry button opens the card's tab, puts that card on screen and moves focus to it. If the card is not loaded, it opens the tab.
-- **Trend.** An SVG line of readiness over time in sand with a dashed 50 guide, readable with one point. A visually hidden table carries the same numbers for screen readers.
-- **Deferred feedback.** Only when the grade carries it (Grill mode). It appears on Results and nowhere else.
+## Results data rules
 
-The entrance is the same staggered rise as cards, inside the reduced-motion query. Results reads the session's grades from `GET /sessions/{id}/grades` when the session opens, when the Results tab opens and when a `grading_complete` event arrives, so a reload shows the last grade and nothing is kept in the browser. If no event comes 90 seconds after a run starts, the page polls every 10 seconds for a minute, then stops and says in the status line that the grade is taking longer than usual, with a "Check again" button. Grill feedback that was cut to 300 characters ends with a small "Shortened" note in cream-muted.
-
-## Settings
-
-The header has a quiet "Settings" button next to "Sign out". Settings opens in the main panel in place of the tabs, and the same button reads "Back to practice" while it is open.
-
-- **Delete my data.** A plum-deep well with a 6px clay left rule (decoration; the heading carries the meaning). It lists what is removed in plain words and says the sign-in account stays.
-- **Confirm.** "Delete my data" opens a text field labelled "Type DELETE to confirm" and moves focus into it. "Delete everything" (white on clay, `.btn-danger`) stays disabled with its dashed border until the word matches. Cancel puts focus back on the first button.
-- **Progress and done.** While the request runs, the button says "Deleting…" and a status line says the deletion is starting. When it is accepted, focus moves to the heading "Your data is being deleted", a status line explains it finishes in the background, and the app signs out after a few seconds or straight away from "Sign out now". A failure is an alert that says nothing was removed.
+Results reads grades from `GET /sessions/{id}/grades` when the session opens, when the Results tab opens and when a `grading_complete` event arrives. If no event comes 90 seconds after a run starts, the page polls every 10 seconds for a minute, then stops and says so with a "Check again" button. Grill feedback cut to 300 characters ends with a "Shortened" note. Deferred feedback appears only on Results.
 
 ## What we leave out on purpose
 
-This is a practice tool, not a landing page. No preloader beyond the loading skeleton, no scroll-jacking or smooth-scroll library, no custom cursor or magnetic buttons, no pinned or horizontal scroll sections, no WebGL, and no animation library: CSS covers the transitions.
+This is a practice tool, not a landing page. No preloader beyond the loading skeleton, no scroll-jacking or smooth-scroll library, no custom cursor or magnetic buttons, no pinned or horizontal scroll sections, no WebGL, no images for decoration and no animation library.
 
 ## Accessibility rules that win over style
 
 - WCAG 2.1 AA contrast, checked by the token test and by axe in the Playwright flows.
-- A 3px sand focus ring on every control, offset so it reads on ink and plum.
-- Full keyboard use: a skip link, arrow keys, Home and End on the tab bar, Escape closes the session picker.
+- A 3px plum focus ring on every control, offset 3px so it reads next to filled buttons.
+- Full keyboard use: a skip link, arrow keys, Home and End on the tab bar, Escape closes the session picker and the dialog.
 - Every control has a visible label or an accessible name. The mode toggle is a radio group.
 - The prompt is always shown as text next to its play button.
-- Recording, processing, failed and "answer recorded" states are written out in words and announced through live regions, not shown by colour alone.
+- Recording, processing, failed and "answer recorded" states are written in words and announced through live regions.
+- Grill mode never shows feedback or hints and never asks for evaluation criteria.

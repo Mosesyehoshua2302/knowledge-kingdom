@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { CardView as Card, Tab } from "../api/types";
+import { TAB_LABELS, type CardView as Card, type Tab } from "../api/types";
 import { useApp } from "../state/StoreContext";
 import type { RecorderDeps } from "../audio/useRecorder";
 import { AudioButton } from "./AudioButton";
@@ -57,11 +57,13 @@ export function CardView({
       ref={ref}
       tabIndex={-1}
       className="card"
+      data-tab={TAB_LABELS[tab]}
+      data-mode={mode}
       aria-labelledby="card-prompt"
       data-card-id={card.card_id}
     >
       <header className="card-head">
-        <span className="chip">{DIFFICULTY[card.difficulty]}</span>
+        <span className={`chip chip-${card.difficulty}`}>{DIFFICULTY[card.difficulty]}</span>
         <ProgressBar
           done={progress.done}
           total={progress.total}

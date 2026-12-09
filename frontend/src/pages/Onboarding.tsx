@@ -70,7 +70,7 @@ export function Onboarding({ api, resumeOnFile, hasSessions, onResumeUploaded, o
 
   return (
     <div className="onboarding">
-      <h2 className="page-title">Start a practice session</h2>
+      <h2 className={hasSessions ? "page-title" : "page-title display"}>Start a practice session</h2>
 
       <section aria-labelledby="resume-heading" className="panel">
         <h3 id="resume-heading">1. Your resume</h3>
