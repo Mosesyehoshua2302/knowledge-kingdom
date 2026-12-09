@@ -1,0 +1,146 @@
+{
+ "nodes": [
+  {
+   "id": "document:.kiro/specs/03-profiler-agent/design.md",
+   "type": "document",
+   "name": "design.md",
+   "filePath": ".kiro/specs/03-profiler-agent/design.md",
+   "summary": "Design for the Profiler agent: file layout, two context-bound retrieval tools, schema plus source-citation validation, user-scoped state writes, and golden-fixture tests.",
+   "tags": [
+    "documentation",
+    "design-spec",
+    "agent",
+    "gap-analysis",
+    "validation"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "document:.kiro/specs/03-profiler-agent/requirements.md",
+   "type": "document",
+   "name": "requirements.md",
+   "filePath": ".kiro/specs/03-profiler-agent/requirements.md",
+   "summary": "Requirements for the Profiler agent to produce a schema-validated gap analysis from resume and JD chunks, retry once on invalid output, cite real chunk ids, and run on AgentCore.",
+   "tags": [
+    "documentation",
+    "requirements",
+    "agent",
+    "gap-analysis"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "document:.kiro/specs/03-profiler-agent/tasks.md",
+   "type": "document",
+   "name": "tasks.md",
+   "filePath": ".kiro/specs/03-profiler-agent/tasks.md",
+   "summary": "Completed task checklist for spec 03: validator and gap analysis schema, state helpers, Profiler tools and verbatim prompt, retry-once entrypoint, citation checks and fixture tests.",
+   "tags": [
+    "documentation",
+    "task-list",
+    "agent"
+   ],
+   "complexity": "simple"
+  }
+ ],
+ "edges": [
+  {
+   "source": "document:.kiro/specs/03-profiler-agent/design.md",
+   "target": "file:agents/profiler/agent.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/03-profiler-agent/design.md",
+   "target": "document:agents/profiler/prompt.txt",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/03-profiler-agent/design.md",
+   "target": "file:agents/shared/validate.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/03-profiler-agent/design.md",
+   "target": "file:agents/shared/state.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/03-profiler-agent/design.md",
+   "target": "file:agents/shared/retrieval.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/03-profiler-agent/requirements.md",
+   "target": "file:agents/profiler/agent.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/03-profiler-agent/requirements.md",
+   "target": "file:agents/shared/validate.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/03-profiler-agent/requirements.md",
+   "target": "document:.kiro/steering/agent-prompts.md",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/03-profiler-agent/tasks.md",
+   "target": "file:agents/shared/validate.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/03-profiler-agent/tasks.md",
+   "target": "file:agents/shared/state.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/03-profiler-agent/tasks.md",
+   "target": "file:agents/profiler/agent.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/03-profiler-agent/tasks.md",
+   "target": "config:agents/profiler/agentcore.yaml",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/03-profiler-agent/tasks.md",
+   "target": "document:.kiro/specs/03-profiler-agent/requirements.md",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/03-profiler-agent/design.md",
+   "target": "document:.kiro/specs/03-profiler-agent/requirements.md",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  }
+ ]
+}

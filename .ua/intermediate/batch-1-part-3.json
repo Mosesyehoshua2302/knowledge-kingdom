@@ -1,0 +1,1230 @@
+{
+ "nodes": [
+  {
+   "id": "file:agents/shared/guardrail.py",
+   "type": "file",
+   "name": "guardrail.py",
+   "filePath": "agents/shared/guardrail.py",
+   "summary": "Wraps Bedrock ApplyGuardrail to check model-written text against the CDK-provisioned guardrail before storage.",
+   "tags": [
+    "guardrail",
+    "safety",
+    "bedrock",
+    "utility"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:agents/shared/jd_tools.py",
+   "type": "file",
+   "name": "jd_tools.py",
+   "filePath": "agents/shared/jd_tools.py",
+   "summary": "Shared job-description retrieval tool scoped to a user and session, used by JD-reading specialists.",
+   "tags": [
+    "tools",
+    "retrieval",
+    "tenant-scoped",
+    "shared"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:agents/shared/model.py",
+   "type": "file",
+   "name": "model.py",
+   "filePath": "agents/shared/model.py",
+   "summary": "Bedrock Converse adapter exposing the complete(system, user) interface, with the model id read from a caller-named env var.",
+   "tags": [
+    "bedrock",
+    "adapter",
+    "model",
+    "shared"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:agents/shared/postchecks.py",
+   "type": "file",
+   "name": "postchecks.py",
+   "filePath": "agents/shared/postchecks.py",
+   "summary": "Post-schema quality checks on generated cards and evaluations, returning plain-English problems used for a model retry.",
+   "tags": [
+    "validation",
+    "quality-check",
+    "shared",
+    "cards"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "file:agents/shared/retrieval.py",
+   "type": "file",
+   "name": "retrieval.py",
+   "filePath": "agents/shared/retrieval.py",
+   "summary": "Single gateway for Knowledge Base retrieval that always builds a user- and version-scoped metadata filter.",
+   "tags": [
+    "retrieval",
+    "knowledge-base",
+    "security",
+    "shared"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "file:agents/shared/specialist.py",
+   "type": "file",
+   "name": "specialist.py",
+   "filePath": "agents/shared/specialist.py",
+   "summary": "Base class for card specialists handling prompt composition, model calls, schema validation, post-checks, guardrail checks and one retry for card generation and answer evaluation.",
+   "tags": [
+    "base-class",
+    "agent",
+    "validation",
+    "shared",
+    "guardrail"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "file:agents/shared/state.py",
+   "type": "file",
+   "name": "state.py",
+   "filePath": "agents/shared/state.py",
+   "summary": "Typed DynamoDB helpers for SessionState and GradingHistory with tenant-scoped credentials, covering session reads, gap analysis, tab lifecycle, progress and mode updates.",
+   "tags": [
+    "data-access",
+    "dynamodb",
+    "state",
+    "tenant-scoped",
+    "shared"
+   ],
+   "complexity": "complex"
+  },
+  {
+   "id": "class:agents/shared/guardrail.py:Verdict",
+   "type": "class",
+   "name": "Verdict",
+   "filePath": "agents/shared/guardrail.py",
+   "lineRange": [
+    23,
+    25
+   ],
+   "summary": "Result of a guardrail check.",
+   "tags": [
+    "data-model",
+    "python"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:agents/shared/guardrail.py:guardrail_id",
+   "type": "function",
+   "name": "guardrail_id",
+   "filePath": "agents/shared/guardrail.py",
+   "lineRange": [
+    35,
+    36
+   ],
+   "summary": "Returns the configured guardrail id.",
+   "tags": [
+    "config",
+    "python"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:agents/shared/guardrail.py:apply",
+   "type": "function",
+   "name": "apply",
+   "filePath": "agents/shared/guardrail.py",
+   "lineRange": [
+    39,
+    54
+   ],
+   "summary": "Checks text against the Bedrock guardrail with grounding sources.",
+   "tags": [
+    "guardrail",
+    "safety",
+    "python"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "class:agents/shared/jd_tools.py:Context",
+   "type": "class",
+   "name": "Context",
+   "filePath": "agents/shared/jd_tools.py",
+   "lineRange": [
+    10,
+    12
+   ],
+   "summary": "Scope record for user and session.",
+   "tags": [
+    "data-model",
+    "scope",
+    "python"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "class:agents/shared/jd_tools.py:JDTools",
+   "type": "class",
+   "name": "JDTools",
+   "filePath": "agents/shared/jd_tools.py",
+   "lineRange": [
+    13,
+    24
+   ],
+   "summary": "Scoped JD retrieval tool.",
+   "tags": [
+    "class",
+    "tools",
+    "retrieval"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "class:agents/shared/model.py:BedrockModel",
+   "type": "class",
+   "name": "BedrockModel",
+   "filePath": "agents/shared/model.py",
+   "lineRange": [
+    9,
+    23
+   ],
+   "summary": "Claude via Bedrock Converse behind complete(system, user).",
+   "tags": [
+    "class",
+    "bedrock",
+    "adapter"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:agents/shared/postchecks.py:word_count",
+   "type": "function",
+   "name": "word_count",
+   "filePath": "agents/shared/postchecks.py",
+   "lineRange": [
+    18,
+    19
+   ],
+   "summary": "Counts words in text.",
+   "tags": [
+    "utility",
+    "python"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:agents/shared/postchecks.py:normalise",
+   "type": "function",
+   "name": "normalise",
+   "filePath": "agents/shared/postchecks.py",
+   "lineRange": [
+    22,
+    25
+   ],
+   "summary": "Normalises text into lowercase singular tokens.",
+   "tags": [
+    "utility",
+    "text",
+    "python"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:agents/shared/postchecks.py:covered_overlap",
+   "type": "function",
+   "name": "covered_overlap",
+   "filePath": "agents/shared/postchecks.py",
+   "lineRange": [
+    28,
+    36
+   ],
+   "summary": "Finds covered topics repeated in a question.",
+   "tags": [
+    "quality-check",
+    "python"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:agents/shared/postchecks.py:check_card",
+   "type": "function",
+   "name": "check_card",
+   "filePath": "agents/shared/postchecks.py",
+   "lineRange": [
+    39,
+    64
+   ],
+   "summary": "Lists problems with one schema-valid card.",
+   "tags": [
+    "validation",
+    "cards",
+    "python"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:agents/shared/postchecks.py:check_cards",
+   "type": "function",
+   "name": "check_cards",
+   "filePath": "agents/shared/postchecks.py",
+   "lineRange": [
+    67,
+    78
+   ],
+   "summary": "Runs card checks across a card list.",
+   "tags": [
+    "validation",
+    "cards",
+    "python"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:agents/shared/postchecks.py:sentence_count",
+   "type": "function",
+   "name": "sentence_count",
+   "filePath": "agents/shared/postchecks.py",
+   "lineRange": [
+    81,
+    82
+   ],
+   "summary": "Counts sentences in text.",
+   "tags": [
+    "utility",
+    "python"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:agents/shared/postchecks.py:check_evaluation",
+   "type": "function",
+   "name": "check_evaluation",
+   "filePath": "agents/shared/postchecks.py",
+   "lineRange": [
+    85,
+    123
+   ],
+   "summary": "Lists problems with an evaluation result for a card.",
+   "tags": [
+    "validation",
+    "evaluation",
+    "python"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:agents/shared/retrieval.py:build_filter",
+   "type": "function",
+   "name": "build_filter",
+   "filePath": "agents/shared/retrieval.py",
+   "lineRange": [
+    20,
+    40
+   ],
+   "summary": "Builds the metadata filter for one user's chunks at one version.",
+   "tags": [
+    "security",
+    "filter",
+    "python"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:agents/shared/retrieval.py:retrieve",
+   "type": "function",
+   "name": "retrieve",
+   "filePath": "agents/shared/retrieval.py",
+   "lineRange": [
+    43,
+    80
+   ],
+   "summary": "Queries the Knowledge Base with a scoped filter and returns chunks.",
+   "tags": [
+    "retrieval",
+    "knowledge-base",
+    "python"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "class:agents/shared/specialist.py:SpecialistError",
+   "type": "class",
+   "name": "SpecialistError",
+   "filePath": "agents/shared/specialist.py",
+   "lineRange": [
+    22,
+    23
+   ],
+   "summary": "Raised when model output fails validation twice.",
+   "tags": [
+    "exception",
+    "python"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:agents/shared/specialist.py:order_key",
+   "type": "function",
+   "name": "order_key",
+   "filePath": "agents/shared/specialist.py",
+   "lineRange": [
+    32,
+    34
+   ],
+   "summary": "Natural sort key for bullet ids.",
+   "tags": [
+    "utility",
+    "sorting",
+    "python"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "class:agents/shared/specialist.py:Specialist",
+   "type": "class",
+   "name": "Specialist",
+   "filePath": "agents/shared/specialist.py",
+   "lineRange": [
+    37,
+    196
+   ],
+   "summary": "Base specialist with generate_cards and evaluate, schema and post-checks, guardrail blocking and one retry.",
+   "tags": [
+    "base-class",
+    "validation",
+    "guardrail"
+   ],
+   "complexity": "complex"
+  },
+  {
+   "id": "function:agents/shared/state.py:use_tenant",
+   "type": "function",
+   "name": "use_tenant",
+   "filePath": "agents/shared/state.py",
+   "lineRange": [
+    23,
+    49
+   ],
+   "summary": "Switches DynamoDB access to credentials scoped to a user via a tagged role session.",
+   "tags": [
+    "security",
+    "tenant-isolation",
+    "python"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:agents/shared/state.py:table",
+   "type": "function",
+   "name": "table",
+   "filePath": "agents/shared/state.py",
+   "lineRange": [
+    62,
+    64
+   ],
+   "summary": "Returns the SessionState table under tenant credentials.",
+   "tags": [
+    "dynamodb",
+    "python"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:agents/shared/state.py:grading_table",
+   "type": "function",
+   "name": "grading_table",
+   "filePath": "agents/shared/state.py",
+   "lineRange": [
+    67,
+    69
+   ],
+   "summary": "Returns the GradingHistory table under tenant credentials.",
+   "tags": [
+    "dynamodb",
+    "python"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:agents/shared/state.py:read_session",
+   "type": "function",
+   "name": "read_session",
+   "filePath": "agents/shared/state.py",
+   "lineRange": [
+    72,
+    75
+   ],
+   "summary": "Reads a user's session row.",
+   "tags": [
+    "dynamodb",
+    "read",
+    "python"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:agents/shared/state.py:read_recent_grades",
+   "type": "function",
+   "name": "read_recent_grades",
+   "filePath": "agents/shared/state.py",
+   "lineRange": [
+    78,
+    89
+   ],
+   "summary": "Queries the user's latest grades newest first.",
+   "tags": [
+    "dynamodb",
+    "read",
+    "python"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:agents/shared/state.py:write_gap_analysis",
+   "type": "function",
+   "name": "write_gap_analysis",
+   "filePath": "agents/shared/state.py",
+   "lineRange": [
+    92,
+    108
+   ],
+   "summary": "Validates and stores a gap analysis on an existing session row.",
+   "tags": [
+    "dynamodb",
+    "write",
+    "python"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:agents/shared/state.py:_update_with_progress",
+   "type": "function",
+   "name": "_update_with_progress",
+   "filePath": "agents/shared/state.py",
+   "lineRange": [
+    133,
+    151
+   ],
+   "summary": "Runs an update that sets tab_progress, creating the map for older sessions.",
+   "tags": [
+    "dynamodb",
+    "compat",
+    "python"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:agents/shared/state.py:read_topic_coverage",
+   "type": "function",
+   "name": "read_topic_coverage",
+   "filePath": "agents/shared/state.py",
+   "lineRange": [
+    154,
+    156
+   ],
+   "summary": "Reads recorded topic coverage for a session.",
+   "tags": [
+    "dynamodb",
+    "read",
+    "python"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:agents/shared/state.py:set_tab_status",
+   "type": "function",
+   "name": "set_tab_status",
+   "filePath": "agents/shared/state.py",
+   "lineRange": [
+    159,
+    171
+   ],
+   "summary": "Sets one tab's status.",
+   "tags": [
+    "dynamodb",
+    "write",
+    "python"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:agents/shared/state.py:begin_tab",
+   "type": "function",
+   "name": "begin_tab",
+   "filePath": "agents/shared/state.py",
+   "lineRange": [
+    174,
+    200
+   ],
+   "summary": "Marks a tab provisioning unless it already has cards or is in use.",
+   "tags": [
+    "tab-lifecycle",
+    "conditional-write",
+    "python"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:agents/shared/state.py:set_progress",
+   "type": "function",
+   "name": "set_progress",
+   "filePath": "agents/shared/state.py",
+   "lineRange": [
+    203,
+    238
+   ],
+   "summary": "Records a provisioning tab's percent and step.",
+   "tags": [
+    "progress",
+    "conditional-write",
+    "python"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:agents/shared/state.py:fail_tab",
+   "type": "function",
+   "name": "fail_tab",
+   "filePath": "agents/shared/state.py",
+   "lineRange": [
+    241,
+    260
+   ],
+   "summary": "Marks a provisioning tab failed.",
+   "tags": [
+    "tab-lifecycle",
+    "conditional-write",
+    "python"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:agents/shared/state.py:write_tab",
+   "type": "function",
+   "name": "write_tab",
+   "filePath": "agents/shared/state.py",
+   "lineRange": [
+    263,
+    297
+   ],
+   "summary": "Validates and appends a tab's cards and marks it ready in one update.",
+   "tags": [
+    "tab-lifecycle",
+    "write",
+    "python"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:agents/shared/state.py:set_mode",
+   "type": "function",
+   "name": "set_mode",
+   "filePath": "agents/shared/state.py",
+   "lineRange": [
+    300,
+    311
+   ],
+   "summary": "Changes the session mode.",
+   "tags": [
+    "dynamodb",
+    "write",
+    "python"
+   ],
+   "complexity": "simple"
+  }
+ ],
+ "edges": [
+  {
+   "source": "file:agents/shared/jd_tools.py",
+   "target": "file:agents/shared/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:agents/shared/jd_tools.py",
+   "target": "file:agents/shared/retrieval.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:agents/shared/specialist.py",
+   "target": "file:agents/shared/contract.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:agents/shared/specialist.py",
+   "target": "file:agents/shared/guardrail.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:agents/shared/specialist.py",
+   "target": "file:agents/shared/postchecks.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:agents/shared/specialist.py",
+   "target": "file:agents/shared/state.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:agents/shared/specialist.py",
+   "target": "file:agents/shared/validate.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:agents/shared/state.py",
+   "target": "file:agents/shared/validate.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:agents/shared/guardrail.py",
+   "target": "class:agents/shared/guardrail.py:Verdict",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/shared/guardrail.py",
+   "target": "class:agents/shared/guardrail.py:Verdict",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/shared/guardrail.py",
+   "target": "function:agents/shared/guardrail.py:guardrail_id",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/shared/guardrail.py",
+   "target": "function:agents/shared/guardrail.py:guardrail_id",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/shared/guardrail.py",
+   "target": "function:agents/shared/guardrail.py:apply",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/shared/guardrail.py",
+   "target": "function:agents/shared/guardrail.py:apply",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/shared/jd_tools.py",
+   "target": "class:agents/shared/jd_tools.py:Context",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/shared/jd_tools.py",
+   "target": "class:agents/shared/jd_tools.py:Context",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/shared/jd_tools.py",
+   "target": "class:agents/shared/jd_tools.py:JDTools",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/shared/jd_tools.py",
+   "target": "class:agents/shared/jd_tools.py:JDTools",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/shared/model.py",
+   "target": "class:agents/shared/model.py:BedrockModel",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/shared/model.py",
+   "target": "class:agents/shared/model.py:BedrockModel",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/shared/postchecks.py",
+   "target": "function:agents/shared/postchecks.py:word_count",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/shared/postchecks.py",
+   "target": "function:agents/shared/postchecks.py:word_count",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/shared/postchecks.py",
+   "target": "function:agents/shared/postchecks.py:normalise",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/shared/postchecks.py",
+   "target": "function:agents/shared/postchecks.py:normalise",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/shared/postchecks.py",
+   "target": "function:agents/shared/postchecks.py:covered_overlap",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/shared/postchecks.py",
+   "target": "function:agents/shared/postchecks.py:covered_overlap",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/shared/postchecks.py",
+   "target": "function:agents/shared/postchecks.py:check_card",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/shared/postchecks.py",
+   "target": "function:agents/shared/postchecks.py:check_card",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/shared/postchecks.py",
+   "target": "function:agents/shared/postchecks.py:check_cards",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/shared/postchecks.py",
+   "target": "function:agents/shared/postchecks.py:check_cards",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/shared/postchecks.py",
+   "target": "function:agents/shared/postchecks.py:sentence_count",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/shared/postchecks.py",
+   "target": "function:agents/shared/postchecks.py:sentence_count",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/shared/postchecks.py",
+   "target": "function:agents/shared/postchecks.py:check_evaluation",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/shared/postchecks.py",
+   "target": "function:agents/shared/postchecks.py:check_evaluation",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/shared/retrieval.py",
+   "target": "function:agents/shared/retrieval.py:build_filter",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/shared/retrieval.py",
+   "target": "function:agents/shared/retrieval.py:build_filter",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/shared/retrieval.py",
+   "target": "function:agents/shared/retrieval.py:retrieve",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/shared/retrieval.py",
+   "target": "function:agents/shared/retrieval.py:retrieve",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/shared/specialist.py",
+   "target": "class:agents/shared/specialist.py:SpecialistError",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/shared/specialist.py",
+   "target": "class:agents/shared/specialist.py:SpecialistError",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/shared/specialist.py",
+   "target": "function:agents/shared/specialist.py:order_key",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/shared/specialist.py",
+   "target": "function:agents/shared/specialist.py:order_key",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/shared/specialist.py",
+   "target": "class:agents/shared/specialist.py:Specialist",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/shared/specialist.py",
+   "target": "class:agents/shared/specialist.py:Specialist",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/shared/state.py",
+   "target": "function:agents/shared/state.py:use_tenant",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/shared/state.py",
+   "target": "function:agents/shared/state.py:use_tenant",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/shared/state.py",
+   "target": "function:agents/shared/state.py:table",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/shared/state.py",
+   "target": "function:agents/shared/state.py:table",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/shared/state.py",
+   "target": "function:agents/shared/state.py:grading_table",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/shared/state.py",
+   "target": "function:agents/shared/state.py:grading_table",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/shared/state.py",
+   "target": "function:agents/shared/state.py:read_session",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/shared/state.py",
+   "target": "function:agents/shared/state.py:read_session",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/shared/state.py",
+   "target": "function:agents/shared/state.py:read_recent_grades",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/shared/state.py",
+   "target": "function:agents/shared/state.py:read_recent_grades",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/shared/state.py",
+   "target": "function:agents/shared/state.py:write_gap_analysis",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/shared/state.py",
+   "target": "function:agents/shared/state.py:write_gap_analysis",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/shared/state.py",
+   "target": "function:agents/shared/state.py:_update_with_progress",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/shared/state.py",
+   "target": "function:agents/shared/state.py:read_topic_coverage",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/shared/state.py",
+   "target": "function:agents/shared/state.py:read_topic_coverage",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/shared/state.py",
+   "target": "function:agents/shared/state.py:set_tab_status",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/shared/state.py",
+   "target": "function:agents/shared/state.py:set_tab_status",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/shared/state.py",
+   "target": "function:agents/shared/state.py:begin_tab",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/shared/state.py",
+   "target": "function:agents/shared/state.py:begin_tab",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/shared/state.py",
+   "target": "function:agents/shared/state.py:set_progress",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/shared/state.py",
+   "target": "function:agents/shared/state.py:set_progress",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/shared/state.py",
+   "target": "function:agents/shared/state.py:fail_tab",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/shared/state.py",
+   "target": "function:agents/shared/state.py:fail_tab",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/shared/state.py",
+   "target": "function:agents/shared/state.py:write_tab",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/shared/state.py",
+   "target": "function:agents/shared/state.py:write_tab",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/shared/state.py",
+   "target": "function:agents/shared/state.py:set_mode",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/shared/state.py",
+   "target": "function:agents/shared/state.py:set_mode",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "class:agents/shared/jd_tools.py:JDTools",
+   "target": "function:agents/shared/retrieval.py:retrieve",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:agents/shared/retrieval.py:retrieve",
+   "target": "function:agents/shared/retrieval.py:build_filter",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "class:agents/shared/specialist.py:Specialist",
+   "target": "function:agents/shared/contract.py:compose",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "class:agents/shared/specialist.py:Specialist",
+   "target": "function:agents/shared/validate.py:validate",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "class:agents/shared/specialist.py:Specialist",
+   "target": "function:agents/shared/validate.py:parse_json",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "class:agents/shared/specialist.py:Specialist",
+   "target": "function:agents/shared/guardrail.py:apply",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "class:agents/shared/specialist.py:Specialist",
+   "target": "function:agents/shared/postchecks.py:check_cards",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "class:agents/shared/specialist.py:Specialist",
+   "target": "function:agents/shared/postchecks.py:check_evaluation",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:agents/shared/postchecks.py:check_cards",
+   "target": "function:agents/shared/postchecks.py:check_card",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:agents/shared/postchecks.py:check_evaluation",
+   "target": "function:agents/shared/postchecks.py:check_card",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:agents/shared/state.py:write_gap_analysis",
+   "target": "function:agents/shared/validate.py:validate",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:agents/shared/state.py:write_tab",
+   "target": "function:agents/shared/validate.py:validate",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:agents/shared/state.py:set_progress",
+   "target": "function:agents/shared/state.py:_update_with_progress",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  }
+ ]
+}

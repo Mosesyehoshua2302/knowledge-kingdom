@@ -1,0 +1,97 @@
+{
+ "nodes": [
+  {
+   "id": "document:agents/router/README.md",
+   "type": "document",
+   "name": "README.md",
+   "filePath": "agents/router/README.md",
+   "summary": "Explains the Router agent: tenant-scoped RouterTools, allow-list brief building per tab, the action-based handler, why it is plain Python without Strands, and which session fields each specialist brief receives.",
+   "tags": [
+    "documentation",
+    "agent",
+    "router",
+    "orchestration"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "document:agents/router/prompt.txt",
+   "type": "document",
+   "name": "prompt.txt",
+   "filePath": "agents/router/prompt.txt",
+   "summary": "Router system prompt (prompt 3.2): orchestration rules for calling the Profiler, provisioning specialists in parallel, adaptive difficulty, Learning vs Grill mode, transcription and grading, all scoped to user and session.",
+   "tags": [
+    "prompt-engineering",
+    "llm",
+    "router",
+    "orchestration"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "document:agents/router/requirements.txt",
+   "type": "document",
+   "name": "requirements.txt",
+   "filePath": "agents/router/requirements.txt",
+   "summary": "Python dependencies for the Router runtime: boto3, jsonschema and bedrock-agentcore.",
+   "tags": [
+    "dependencies",
+    "python",
+    "router",
+    "build-system"
+   ],
+   "complexity": "simple"
+  }
+ ],
+ "edges": [
+  {
+   "source": "document:agents/router/README.md",
+   "target": "file:agents/router/agent.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:agents/router/README.md",
+   "target": "file:agents/router/tools.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:agents/router/README.md",
+   "target": "file:agents/router/brief.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:agents/router/README.md",
+   "target": "document:agents/router/prompt.txt",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:agents/router/prompt.txt",
+   "target": "file:agents/router/agent.py",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:agents/router/prompt.txt",
+   "target": "document:.kiro/steering/agent-prompts.md",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:agents/router/requirements.txt",
+   "target": "file:agents/router/agent.py",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  }
+ ]
+}

@@ -1,0 +1,2113 @@
+{
+ "scriptCompleted": true,
+ "entryPointCandidates": [
+  {
+   "id": "document:README.md",
+   "score": 5,
+   "name": "README.md",
+   "type": "document",
+   "summary": "Project README, currently empty."
+  },
+  {
+   "id": "file:frontend/src/App.tsx",
+   "score": 4,
+   "name": "App.tsx",
+   "type": "file",
+   "summary": "Root React component that drives sign-in phases (loading, signed-out, ready) and, once signed in, builds the API client, app store and notifier, then renders the session shell with tabs, session picker, mode toggle, refresh dialog and the onboarding, practice, results and settings pages."
+  },
+  {
+   "id": "file:frontend/src/main.tsx",
+   "score": 4,
+   "name": "main.tsx",
+   "type": "file",
+   "summary": "Application bootstrap that loads runtime config and auth (or mock API, stub auth and screenshot scenarios in mock mode) and renders the App root, with a fallback error screen."
+  },
+  {
+   "id": "file:infra/app.py",
+   "score": 4,
+   "name": "app.py",
+   "type": "file",
+   "summary": "CDK app entry point: builds a cdk.App with the default account/region environment, creates every stack via build_app with cdk-nag enabled, and synthesizes."
+  },
+  {
+   "id": "file:frontend/src/mocks/server.ts",
+   "score": 3,
+   "name": "server.ts",
+   "type": "file",
+   "summary": "In-memory MSW mock of the REST API and notifications WebSocket mirroring the voice service views, including Grill rules, tab provisioning progress, stalls, retries and persisted grading history."
+  }
+ ],
+ "fanInRanking": [
+  {
+   "id": "file:agents/shared/state.py",
+   "fanIn": 20,
+   "name": "state.py"
+  },
+  {
+   "id": "file:agents/shared/__init__.py",
+   "fanIn": 18,
+   "name": "__init__.py"
+  },
+  {
+   "id": "file:frontend/src/api/types.ts",
+   "fanIn": 18,
+   "name": "types.ts"
+  },
+  {
+   "id": "file:agents/shared/validate.py",
+   "fanIn": 17,
+   "name": "validate.py"
+  },
+  {
+   "id": "file:infra/config.py",
+   "fanIn": 17,
+   "name": "config.py"
+  },
+  {
+   "id": "file:infra/nag.py",
+   "fanIn": 14,
+   "name": "nag.py"
+  },
+  {
+   "id": "file:agents/profiler/agent.py",
+   "fanIn": 10,
+   "name": "agent.py"
+  },
+  {
+   "id": "file:frontend/src/state/store.ts",
+   "fanIn": 10,
+   "name": "store.ts"
+  },
+  {
+   "id": "file:agents/shared/retrieval.py",
+   "fanIn": 9,
+   "name": "retrieval.py"
+  },
+  {
+   "id": "file:infra/app.py",
+   "fanIn": 9,
+   "name": "app.py"
+  },
+  {
+   "id": "file:infra/iam_helpers.py",
+   "fanIn": 9,
+   "name": "iam_helpers.py"
+  },
+  {
+   "id": "file:agents/router/agent.py",
+   "fanIn": 8,
+   "name": "agent.py"
+  },
+  {
+   "id": "document:.kiro/steering/agent-prompts.md",
+   "fanIn": 8,
+   "name": "agent-prompts.md"
+  },
+  {
+   "id": "file:agents/shared/specialist.py",
+   "fanIn": 7,
+   "name": "specialist.py"
+  },
+  {
+   "id": "file:agents/shared/difficulty.py",
+   "fanIn": 7,
+   "name": "difficulty.py"
+  },
+  {
+   "id": "document:.kiro/steering/tech.md",
+   "fanIn": 7,
+   "name": "tech.md"
+  },
+  {
+   "id": "file:frontend/scripts/gen-types.mjs",
+   "fanIn": 7,
+   "name": "gen-types.mjs"
+  },
+  {
+   "id": "file:frontend/src/api/client.ts",
+   "fanIn": 6,
+   "name": "client.ts"
+  },
+  {
+   "id": "file:frontend/src/auth/auth.ts",
+   "fanIn": 6,
+   "name": "auth.ts"
+  },
+  {
+   "id": "file:frontend/src/state/StoreContext.tsx",
+   "fanIn": 6,
+   "name": "StoreContext.tsx"
+  }
+ ],
+ "fanOutRanking": [
+  {
+   "id": "file:frontend/src/App.tsx",
+   "fanOut": 17,
+   "name": "App.tsx"
+  },
+  {
+   "id": "file:infra/stacks/__init__.py",
+   "fanOut": 14,
+   "name": "__init__.py"
+  },
+  {
+   "id": "file:services/voice/handlers.py",
+   "fanOut": 10,
+   "name": "handlers.py"
+  },
+  {
+   "id": "document:.kiro/specs/01-infrastructure/design.md",
+   "fanOut": 10,
+   "name": "design.md"
+  },
+  {
+   "id": "file:frontend/src/components/CardView.tsx",
+   "fanOut": 9,
+   "name": "CardView.tsx"
+  },
+  {
+   "id": "file:services/grading/handlers.py",
+   "fanOut": 8,
+   "name": "handlers.py"
+  },
+  {
+   "id": "file:services/provisioning/handlers.py",
+   "fanOut": 8,
+   "name": "handlers.py"
+  },
+  {
+   "id": "file:frontend/src/pages/Practice.tsx",
+   "fanOut": 8,
+   "name": "Practice.tsx"
+  },
+  {
+   "id": "file:infra/stacks/api.py",
+   "fanOut": 8,
+   "name": "api.py"
+  },
+  {
+   "id": "document:.kiro/specs/04-router-provisioning/design.md",
+   "fanOut": 8,
+   "name": "design.md"
+  },
+  {
+   "id": "document:.kiro/specs/07-frontend/design.md",
+   "fanOut": 8,
+   "name": "design.md"
+  },
+  {
+   "id": "file:agents/company_researcher/agent.py",
+   "fanOut": 7,
+   "name": "agent.py"
+  },
+  {
+   "id": "file:agents/grading/agent.py",
+   "fanOut": 7,
+   "name": "agent.py"
+  },
+  {
+   "id": "file:services/ingestion/indexer.py",
+   "fanOut": 7,
+   "name": "indexer.py"
+  },
+  {
+   "id": "document:.kiro/specs/02-ingestion-indexing/design.md",
+   "fanOut": 7,
+   "name": "design.md"
+  },
+  {
+   "id": "document:.kiro/specs/02-ingestion-indexing/tasks.md",
+   "fanOut": 7,
+   "name": "tasks.md"
+  },
+  {
+   "id": "document:.kiro/specs/06-voice-answer-loop/design.md",
+   "fanOut": 7,
+   "name": "design.md"
+  },
+  {
+   "id": "document:.kiro/specs/08-specialists-and-grading/design.md",
+   "fanOut": 7,
+   "name": "design.md"
+  },
+  {
+   "id": "document:.kiro/specs/09-history-reindex-isolation/design.md",
+   "fanOut": 7,
+   "name": "design.md"
+  },
+  {
+   "id": "file:agents/behavioral/agent.py",
+   "fanOut": 6,
+   "name": "agent.py"
+  }
+ ],
+ "bfsTraversal": {
+  "startNode": "file:frontend/src/App.tsx",
+  "order": [
+   "file:frontend/src/App.tsx",
+   "file:frontend/src/api/client.ts",
+   "file:frontend/src/api/types.ts",
+   "file:frontend/src/auth/auth.ts",
+   "file:frontend/src/components/ModeToggle.tsx",
+   "file:frontend/src/components/RefreshDialog.tsx",
+   "file:frontend/src/components/SessionPicker.tsx",
+   "file:frontend/src/components/TabBar.tsx",
+   "file:frontend/src/components/Toasts.tsx",
+   "file:frontend/src/config.ts",
+   "file:frontend/src/pages/Onboarding.tsx",
+   "file:frontend/src/pages/Practice.tsx",
+   "file:frontend/src/pages/Results.tsx",
+   "file:frontend/src/pages/Settings.tsx",
+   "file:frontend/src/pages/SignedOut.tsx",
+   "file:frontend/src/state/StoreContext.tsx",
+   "file:frontend/src/state/notifier.ts",
+   "file:frontend/src/state/store.ts",
+   "file:frontend/src/api/generated/schemas.ts",
+   "file:frontend/src/audio/useRecorder.ts",
+   "file:frontend/src/components/BuildProgress.tsx",
+   "file:frontend/src/components/CardList.tsx",
+   "file:frontend/src/components/CardView.tsx",
+   "file:frontend/src/state/cards.ts",
+   "file:frontend/src/components/DotArt.tsx",
+   "file:frontend/src/intro/LaptopIntro.tsx",
+   "file:frontend/src/intro/landingIntro.ts",
+   "file:frontend/src/components/AudioButton.tsx",
+   "file:frontend/src/components/FeedbackPanel.tsx",
+   "file:frontend/src/components/HintButton.tsx",
+   "file:frontend/src/components/ProgressBar.tsx",
+   "file:frontend/src/components/Recorder.tsx",
+   "file:frontend/src/audio/wav.ts"
+  ],
+  "depthMap": {
+   "file:frontend/src/App.tsx": 0,
+   "file:frontend/src/api/client.ts": 1,
+   "file:frontend/src/api/types.ts": 1,
+   "file:frontend/src/auth/auth.ts": 1,
+   "file:frontend/src/components/ModeToggle.tsx": 1,
+   "file:frontend/src/components/RefreshDialog.tsx": 1,
+   "file:frontend/src/components/SessionPicker.tsx": 1,
+   "file:frontend/src/components/TabBar.tsx": 1,
+   "file:frontend/src/components/Toasts.tsx": 1,
+   "file:frontend/src/config.ts": 1,
+   "file:frontend/src/pages/Onboarding.tsx": 1,
+   "file:frontend/src/pages/Practice.tsx": 1,
+   "file:frontend/src/pages/Results.tsx": 1,
+   "file:frontend/src/pages/Settings.tsx": 1,
+   "file:frontend/src/pages/SignedOut.tsx": 1,
+   "file:frontend/src/state/StoreContext.tsx": 1,
+   "file:frontend/src/state/notifier.ts": 1,
+   "file:frontend/src/state/store.ts": 1,
+   "file:frontend/src/api/generated/schemas.ts": 2,
+   "file:frontend/src/audio/useRecorder.ts": 2,
+   "file:frontend/src/components/BuildProgress.tsx": 2,
+   "file:frontend/src/components/CardList.tsx": 2,
+   "file:frontend/src/components/CardView.tsx": 2,
+   "file:frontend/src/state/cards.ts": 2,
+   "file:frontend/src/components/DotArt.tsx": 2,
+   "file:frontend/src/intro/LaptopIntro.tsx": 2,
+   "file:frontend/src/intro/landingIntro.ts": 2,
+   "file:frontend/src/components/AudioButton.tsx": 3,
+   "file:frontend/src/components/FeedbackPanel.tsx": 3,
+   "file:frontend/src/components/HintButton.tsx": 3,
+   "file:frontend/src/components/ProgressBar.tsx": 3,
+   "file:frontend/src/components/Recorder.tsx": 3,
+   "file:frontend/src/audio/wav.ts": 4
+  },
+  "byDepth": {
+   "0": [
+    "file:frontend/src/App.tsx"
+   ],
+   "1": [
+    "file:frontend/src/api/client.ts",
+    "file:frontend/src/api/types.ts",
+    "file:frontend/src/auth/auth.ts",
+    "file:frontend/src/components/ModeToggle.tsx",
+    "file:frontend/src/components/RefreshDialog.tsx",
+    "file:frontend/src/components/SessionPicker.tsx",
+    "file:frontend/src/components/TabBar.tsx",
+    "file:frontend/src/components/Toasts.tsx",
+    "file:frontend/src/config.ts",
+    "file:frontend/src/pages/Onboarding.tsx",
+    "file:frontend/src/pages/Practice.tsx",
+    "file:frontend/src/pages/Results.tsx",
+    "file:frontend/src/pages/Settings.tsx",
+    "file:frontend/src/pages/SignedOut.tsx",
+    "file:frontend/src/state/StoreContext.tsx",
+    "file:frontend/src/state/notifier.ts",
+    "file:frontend/src/state/store.ts"
+   ],
+   "2": [
+    "file:frontend/src/api/generated/schemas.ts",
+    "file:frontend/src/audio/useRecorder.ts",
+    "file:frontend/src/components/BuildProgress.tsx",
+    "file:frontend/src/components/CardList.tsx",
+    "file:frontend/src/components/CardView.tsx",
+    "file:frontend/src/state/cards.ts",
+    "file:frontend/src/components/DotArt.tsx",
+    "file:frontend/src/intro/LaptopIntro.tsx",
+    "file:frontend/src/intro/landingIntro.ts"
+   ],
+   "3": [
+    "file:frontend/src/components/AudioButton.tsx",
+    "file:frontend/src/components/FeedbackPanel.tsx",
+    "file:frontend/src/components/HintButton.tsx",
+    "file:frontend/src/components/ProgressBar.tsx",
+    "file:frontend/src/components/Recorder.tsx"
+   ],
+   "4": [
+    "file:frontend/src/audio/wav.ts"
+   ]
+  }
+ },
+ "nonCodeFiles": {
+  "documentation": [
+   {
+    "id": "document:.kiro/specs/01-infrastructure/design.md",
+    "name": "design.md",
+    "type": "document",
+    "summary": "Design for the CDK infrastructure: six stacks (Security, Identity, Data, Storage, Knowledge, Api) wired by constructor props, user_id-prefix access control, and snapshot plus cdk-nag testing."
+   },
+   {
+    "id": "document:.kiro/specs/01-infrastructure/requirements.md",
+    "name": "requirements.md",
+    "type": "document",
+    "summary": "EARS-style requirements for the shared AWS resources: Cognito federation, three DynamoDB tables, KMS-encrypted S3 bucket, Bedrock Knowledge Base with tenant metadata, REST/WebSocket APIs and least-privilege roles."
+   },
+   {
+    "id": "document:.kiro/specs/01-infrastructure/tasks.md",
+    "name": "tasks.md",
+    "type": "document",
+    "summary": "Completed task checklist for spec 01: scaffolding the Python CDK app, each stack, least-privilege role helpers, cdk-nag/tenancy tests, and synth/diff only."
+   },
+   {
+    "id": "document:.kiro/specs/02-ingestion-indexing/design.md",
+    "name": "design.md",
+    "type": "document",
+    "summary": "Design for resume and JD ingestion: upload Lambda, S3-triggered indexer with a custom section splitter producing stable context_pointer chunk ids, ingestion-job polling, retention cleanup, and the shared retrieve() helper."
+   },
+   {
+    "id": "document:.kiro/specs/02-ingestion-indexing/requirements.md",
+    "name": "requirements.md",
+    "type": "document",
+    "summary": "Requirements for uploading resumes and JDs, versioned S3 storage, section chunking with tenant metadata, two-version retention, validation errors, and a retrieval helper that always filters on user_id and version."
+   },
+   {
+    "id": "document:.kiro/specs/02-ingestion-indexing/tasks.md",
+    "name": "tasks.md",
+    "type": "document",
+    "summary": "Completed task checklist for spec 02 covering text extraction, the section splitter, upload handlers, indexing and completion Lambdas, retention cleanup, the retrieve() helper and CDK wiring."
+   },
+   {
+    "id": "document:.kiro/specs/03-profiler-agent/design.md",
+    "name": "design.md",
+    "type": "document",
+    "summary": "Design for the Profiler agent: file layout, two context-bound retrieval tools, schema plus source-citation validation, user-scoped state writes, and golden-fixture tests."
+   },
+   {
+    "id": "document:.kiro/specs/03-profiler-agent/requirements.md",
+    "name": "requirements.md",
+    "type": "document",
+    "summary": "Requirements for the Profiler agent to produce a schema-validated gap analysis from resume and JD chunks, retry once on invalid output, cite real chunk ids, and run on AgentCore."
+   },
+   {
+    "id": "document:.kiro/specs/03-profiler-agent/tasks.md",
+    "name": "tasks.md",
+    "type": "document",
+    "summary": "Completed task checklist for spec 03: validator and gap analysis schema, state helpers, Profiler tools and verbatim prompt, retry-once entrypoint, citation checks and fixture tests."
+   },
+   {
+    "id": "document:.kiro/specs/04-router-provisioning/design.md",
+    "name": "design.md",
+    "type": "document",
+    "summary": "Design for session provisioning: the ProvisionSession Step Functions machine with parallel specialist branches, idempotent per-tab re-runs and retry_tab, a thin Router agent, nested-path DynamoDB writes and user-scoped WebSocket notifications."
+   },
+   {
+    "id": "document:.kiro/specs/04-router-provisioning/requirements.md",
+    "name": "requirements.md",
+    "type": "document",
+    "summary": "Requirements for provisioning tabs after JD indexing: Profiler first, parallel specialists with Behavioral waiting on the company brief, scoped briefs, per-tab ready/failed status, idempotent retries and mode changes."
+   },
+   {
+    "id": "document:.kiro/specs/04-router-provisioning/tasks.md",
+    "name": "tasks.md",
+    "type": "document",
+    "summary": "Completed task checklist for spec 04: difficulty rule, state helpers, Router agent, brief builder, specialist stubs, the ProvisionSession state machine, WriteTab and WebSocket Lambdas, and isolation tests."
+   },
+   {
+    "id": "document:.kiro/specs/05-experience-auditor-contract/design.md",
+    "name": "design.md",
+    "type": "document",
+    "summary": "Design for the shared Specialist base class (prompt composition with the contract, generate/evaluate calls, code-side post-checks, retry once, code-assigned card ids) and the Experience Auditor built on it."
+   },
+   {
+    "id": "document:.kiro/specs/05-experience-auditor-contract/requirements.md",
+    "name": "requirements.md",
+    "type": "document",
+    "summary": "Requirements for Flashcard and Evaluation Result schemas, the Shared Specialist Contract module, and the Experience Auditor's card generation, evaluation outcomes, follow-ups and mode-dependent feedback."
+   },
+   {
+    "id": "document:.kiro/specs/05-experience-auditor-contract/tasks.md",
+    "name": "tasks.md",
+    "type": "document",
+    "summary": "Task checklist for spec 05 with schemas, contract loader, Specialist base, post-checks, Experience Auditor and state-machine wiring done, and an open review checkpoint for sample cards."
+   },
+   {
+    "id": "document:.kiro/specs/06-voice-answer-loop/design.md",
+    "name": "design.md",
+    "type": "document",
+    "summary": "Design for the voice answer loop: presigned audio upload, the EvaluateAnswer state machine (Transcribe, evaluate, ApplyResult, notify), where each rule lives, Polly caching and failure handling."
+   },
+   {
+    "id": "document:.kiro/specs/06-voice-answer-loop/requirements.md",
+    "name": "requirements.md",
+    "type": "document",
+    "summary": "Requirements for recorded-answer upload, Transcribe-based evaluation, adaptive difficulty streaks, Learning vs Grill feedback and hints, Polly prompts, transcription failure handling, retention and idempotency."
+   },
+   {
+    "id": "document:.kiro/specs/06-voice-answer-loop/tasks.md",
+    "name": "tasks.md",
+    "type": "document",
+    "summary": "Completed task checklist for spec 06: answer upload, EvaluateAnswer state machine, idempotent ApplyResult, Grill-safe response builder, hint gating, Polly cache, failure paths, retention and CDK wiring."
+   },
+   {
+    "id": "document:.kiro/specs/07-frontend/design.md",
+    "name": "design.md",
+    "type": "document",
+    "summary": "Design for the Vite/React frontend: source layout, server-as-truth state with WebSocket-triggered refetch, schema-generated types, API-enforced Grill privacy, MediaRecorder recording, MSW mocks and Playwright/axe tests."
+   },
+   {
+    "id": "document:.kiro/specs/07-frontend/requirements.md",
+    "name": "requirements.md",
+    "type": "document",
+    "summary": "Requirements for the tab-based UI: Cognito sign-in, per-tab loading/ready/failed states, tab_ready toasts, one-card-at-a-time practice, mode-gated hints and feedback, recording limits and WCAG 2.1 AA."
+   },
+   {
+    "id": "document:.kiro/specs/07-frontend/tasks.md",
+    "name": "tasks.md",
+    "type": "document",
+    "summary": "Completed task checklist for spec 07: scaffold and generated types, MSW mocks, auth, app shell, onboarding, WebSocket toasts, card and recorder components, answer flow, Results placeholder, Playwright and hosting config."
+   },
+   {
+    "id": "document:.kiro/specs/08-specialists-and-grading/design.md",
+    "name": "design.md",
+    "type": "document",
+    "summary": "Design for the Technical, Behavioral and Company Researcher specialists (tools, brief fields, pluggable search_web) and the grading pipeline with code-computed scores validated against the Grading Agent's output."
+   },
+   {
+    "id": "document:.kiro/specs/08-specialists-and-grading/requirements.md",
+    "name": "requirements.md",
+    "type": "document",
+    "summary": "Requirements for the remaining card specialists, sourced company briefs with unknowns, and session grading with difficulty weights, hint penalty, null domains, improvement plans, trend comparison and Grill feedback attachment."
+   },
+   {
+    "id": "document:.kiro/specs/08-specialists-and-grading/tasks.md",
+    "name": "tasks.md",
+    "type": "document",
+    "summary": "Completed task checklist for spec 08: three specialists, company brief schema and null search provider, real agents in ProvisionSession, grade schema, scoring, Grading Agent, grade handler and Results view."
+   },
+   {
+    "id": "document:.kiro/specs/09-history-reindex-isolation/design.md",
+    "name": "design.md",
+    "type": "document",
+    "summary": "Design for session history via the GSI, re-index refresh with pending_index_version, the DELETE /profile Step Functions workflow, Bedrock Guardrails in the specialist base, and the tenant isolation test strategy."
+   },
+   {
+    "id": "document:.kiro/specs/09-history-reindex-isolation/requirements.md",
+    "name": "requirements.md",
+    "type": "document",
+    "summary": "Requirements for listing and reloading sessions, accepting or declining re-index refreshes, complete user deletion, guardrailed outputs, and tests proving user A can never touch user B's data."
+   },
+   {
+    "id": "document:.kiro/specs/09-history-reindex-isolation/tasks.md",
+    "name": "tasks.md",
+    "type": "document",
+    "summary": "Completed task checklist for spec 09: session list and reload, last_active_at updates, index refresh, refresh dialog, deletion workflow, Guardrail in CDK, isolation test matrix, user-scope lint and final synth/diff."
+   },
+   {
+    "id": "document:.kiro/steering/agent-prompts.md",
+    "name": "agent-prompts.md",
+    "type": "document",
+    "summary": "Final system prompts for every agent: Profiler gap-analysis JSON, Router orchestration rules, the Shared Specialist Contract for card generation and answer evaluation, and the Technical, Behavioral, Experience Auditor, Company Researcher and Grading prompts. Loaded by Kiro for files under agents/."
+   },
+   {
+    "id": "document:.kiro/steering/aws-safety.md",
+    "name": "aws-safety.md",
+    "type": "document",
+    "summary": "Project steering rules for AWS safety: no deploys or destructive calls without explicit request, least-privilege profiles, no reading credentials or printing secrets."
+   },
+   {
+    "id": "document:.kiro/steering/product.md",
+    "name": "product.md",
+    "type": "document",
+    "summary": "Product definition of the AI Interview Coach: multi-tenant voice-enabled flashcard practice tailored to a resume and JD, Learning vs Grill modes, v1 scope, and build rules such as tenant scoping and strict JSON agent outputs."
+   },
+   {
+    "id": "document:.kiro/steering/structure.md",
+    "name": "structure.md",
+    "type": "document",
+    "summary": "Repository layout (infra, agents, services, frontend, tests), per-agent folder conventions, shared JSON schema location, and the nine-step build order for Kiro specs."
+   },
+   {
+    "id": "document:.kiro/steering/tech.md",
+    "name": "tech.md",
+    "type": "document",
+    "summary": "Source-of-truth technical design: hub-and-spoke Router/Specialist agent roles, AWS service mapping (AgentCore, Cognito, DynamoDB, Knowledge Bases, S3, Transcribe/Polly, Step Functions, WebSockets, KMS), workflow, coordination rules, DynamoDB schemas and interface contracts."
+   },
+   {
+    "id": "document:.kiro/steering/writing-style.md",
+    "name": "writing-style.md",
+    "type": "document",
+    "summary": "Writing style rules for all project prose: natural human voice, concise and direct, and no AI attribution in docs, commits or PRs."
+   },
+   {
+    "id": "document:AI Interview Coach – Technical Specification.md",
+    "name": "AI Interview Coach – Technical Specification.md",
+    "type": "document",
+    "summary": "Full technical specification of the AI Interview Coach: goals, hub-and-spoke architecture, agent roles, data stores and versioned RAG index, flashcard and evaluation contracts, workflow, prompt strategy for every agent, security/tenancy and resolved design decisions."
+   },
+   {
+    "id": "document:README.md",
+    "name": "README.md",
+    "type": "document",
+    "summary": "Project README, currently empty."
+   },
+   {
+    "id": "document:agents/profiler/README.md",
+    "name": "README.md",
+    "type": "document",
+    "summary": "Explains the Profiler agent: prompt copy check, retrieval tools scoped by the Router, the single-call validate-and-retry flow in agent.py, local golden-case runs with stubs, and that nothing is deployed yet."
+   },
+   {
+    "id": "document:agents/profiler/prompt.txt",
+    "name": "prompt.txt",
+    "type": "document",
+    "summary": "Profiler system prompt (prompt 3.1): a senior recruiter persona that compares resume and JD chunks and returns strict gap-analysis JSON with cited sources, or an error object."
+   },
+   {
+    "id": "document:agents/profiler/requirements.txt",
+    "name": "requirements.txt",
+    "type": "document",
+    "summary": "Python dependencies for the Profiler runtime: boto3, jsonschema and bedrock-agentcore."
+   },
+   {
+    "id": "document:agents/router/README.md",
+    "name": "README.md",
+    "type": "document",
+    "summary": "Explains the Router agent: tenant-scoped RouterTools, allow-list brief building per tab, the action-based handler, why it is plain Python without Strands, and which session fields each specialist brief receives."
+   },
+   {
+    "id": "document:agents/router/prompt.txt",
+    "name": "prompt.txt",
+    "type": "document",
+    "summary": "Router system prompt (prompt 3.2): orchestration rules for calling the Profiler, provisioning specialists in parallel, adaptive difficulty, Learning vs Grill mode, transcription and grading, all scoped to user and session."
+   },
+   {
+    "id": "document:agents/router/requirements.txt",
+    "name": "requirements.txt",
+    "type": "document",
+    "summary": "Python dependencies for the Router runtime: boto3, jsonschema and bedrock-agentcore."
+   },
+   {
+    "id": "document:frontend/DESIGN.md",
+    "name": "DESIGN.md",
+    "type": "document",
+    "summary": "Frontend design system doc for the \"annotated paper\" direction: palette mapping with measured contrast, tag colours, type, spacing, motion, views, results data rules, the landing intro and accessibility rules that override style."
+   },
+   {
+    "id": "document:infra/README.md",
+    "name": "README.md",
+    "type": "document",
+    "summary": "Infrastructure guide for the Python CDK app: the stack list, CDK context configuration, design decisions, least-privilege and tenant scoping, cdk-nag, agents and provisioning, voice loop, grading, profile deletion, guardrail, web hosting, S3 event rules and commands."
+   },
+   {
+    "id": "document:infra/requirements.txt",
+    "name": "requirements.txt",
+    "type": "document",
+    "summary": "Python dependencies for the CDK app: pinned aws-cdk-lib and cdk-nag, constructs v10 and pytest."
+   },
+   {
+    "id": "document:.kiro/skills/premium-frontend-ui/SKILL.md",
+    "name": "SKILL.md",
+    "type": "document",
+    "summary": "Workspace skill guide for building premium, immersive frontend UIs, covering creative direction, motion, typography, layout structure and performance standards."
+   },
+   {
+    "id": "document:.kiro/specs/README.md",
+    "name": "README.md",
+    "type": "document",
+    "summary": "Spec index listing the nine ordered build specs (infrastructure through history/isolation) with their dependencies, plus project-wide assumptions, decisions and build rules every spec inherits."
+   },
+   {
+    "id": "document:agents/behavioral/prompt.txt",
+    "name": "prompt.txt",
+    "type": "document",
+    "summary": "System prompt for the Behavioral agent: a hiring-manager persona asking STAR-based situational and past-behavior questions tied to JD competencies and the company brief."
+   },
+   {
+    "id": "document:agents/behavioral/requirements.txt",
+    "name": "requirements.txt",
+    "type": "document",
+    "summary": "Python dependency list for the Behavioral agent runtime: boto3, jsonschema and bedrock-agentcore."
+   },
+   {
+    "id": "document:agents/company_researcher/prompt.txt",
+    "name": "prompt.txt",
+    "type": "document",
+    "summary": "System prompt for the Company Researcher agent: a researcher that builds a sourced company brief (mission, values, products, news, themes) and creates company cards."
+   },
+   {
+    "id": "document:agents/company_researcher/requirements.txt",
+    "name": "requirements.txt",
+    "type": "document",
+    "summary": "Python dependency list for the Company Researcher agent runtime: boto3, jsonschema and bedrock-agentcore."
+   },
+   {
+    "id": "document:agents/experience_auditor/prompt.txt",
+    "name": "prompt.txt",
+    "type": "document",
+    "summary": "System prompt for the Experience Auditor agent: a skeptical Bar Raiser persona probing the candidate's resume claims for role, decisions, trade-offs and measurable impact."
+   },
+   {
+    "id": "document:agents/experience_auditor/requirements.txt",
+    "name": "requirements.txt",
+    "type": "document",
+    "summary": "Python dependency list for the Experience Auditor agent runtime: boto3, jsonschema and bedrock-agentcore."
+   },
+   {
+    "id": "document:agents/grading/prompt.txt",
+    "name": "prompt.txt",
+    "type": "document",
+    "summary": "System prompt for the Grading agent: a debrief lead that computes domain scores, a 0-100 readiness score, an improvement plan and history comparison as GradingHistory JSON."
+   },
+   {
+    "id": "document:agents/grading/requirements.txt",
+    "name": "requirements.txt",
+    "type": "document",
+    "summary": "Python dependency list for the Grading agent runtime: boto3, jsonschema and bedrock-agentcore."
+   },
+   {
+    "id": "document:agents/technical/prompt.txt",
+    "name": "prompt.txt",
+    "type": "document",
+    "summary": "System prompt for the Technical agent: a senior technical interviewer testing hard skills starting from critical gaps, using JD context from the knowledge base."
+   },
+   {
+    "id": "document:agents/technical/requirements.txt",
+    "name": "requirements.txt",
+    "type": "document",
+    "summary": "Python dependency list for the Technical agent runtime: boto3, jsonschema and bedrock-agentcore."
+   },
+   {
+    "id": "document:agents/shared/contract.txt",
+    "name": "contract.txt",
+    "type": "document",
+    "summary": "Shared Specialist Contract text appended to specialist prompts: rules for generating 8-12 flashcards per tab, evaluating transcribed answers (cleared/follow_up/failed), and Learning vs Grill mode feedback."
+   },
+   {
+    "id": "document:docs/post-deploy-checks.md",
+    "name": "post-deploy-checks.md",
+    "type": "document",
+    "summary": "Ordered, read-only checklist to run after the first real AWS deploy, covering CDK bootstrap, the seven AgentCore runtimes, presigned audio uploads with retention tags, and other per-spec pass/fail checks."
+   },
+   {
+    "id": "document:services/deletion/requirements.txt",
+    "name": "requirements.txt",
+    "type": "document",
+    "summary": "Python dependencies bundled into the deletion Lambda asset: only jsonschema for shared schema validation, since boto3 ships with the runtime."
+   },
+   {
+    "id": "document:services/grading/requirements.txt",
+    "name": "requirements.txt",
+    "type": "document",
+    "summary": "Grading Lambda dependencies, which reuse the provisioning requirements because the grading asset bundles provisioning's notify and common modules."
+   },
+   {
+    "id": "document:services/ingestion/requirements.txt",
+    "name": "requirements.txt",
+    "type": "document",
+    "summary": "Ingestion Lambda dependencies: a pinned pypdf for extracting resume and JD text."
+   },
+   {
+    "id": "document:services/provisioning/requirements.txt",
+    "name": "requirements.txt",
+    "type": "document",
+    "summary": "Provisioning Lambda dependencies: jsonschema for schema validation and PyJWT plus cryptography for token handling."
+   },
+   {
+    "id": "document:services/requirements-dev.txt",
+    "name": "requirements-dev.txt",
+    "type": "document",
+    "summary": "Development and test dependencies for all services: ingestion requirements plus boto3, moto for DynamoDB/S3 mocks, pytest, jsonschema, PyJWT and cryptography."
+   },
+   {
+    "id": "document:services/voice/requirements.txt",
+    "name": "requirements.txt",
+    "type": "document",
+    "summary": "Voice Lambda dependencies, which reuse the provisioning requirements because the voice asset bundles provisioning's notify module."
+   },
+   {
+    "id": "document:services/ingestion/README.md",
+    "name": "README.md",
+    "type": "document",
+    "summary": "Ingestion service guide describing the upload-to-index flow (validation, S3 layout, EventBridge queue, chunking with metadata sidecars, Knowledge Base ingestion, two-version retention), chunk id format, request format and tests."
+   }
+  ],
+  "infrastructure": [
+   {
+    "id": "pipeline:.github/workflows/ci.yml",
+    "name": "ci.yml",
+    "type": "pipeline",
+    "summary": "GitHub Actions CI on pull requests and pushes: runs Python service/agent and infra pytest suites, an offline CDK synth with cdk-nag, frontend type checks, lint, unit tests, build and Playwright e2e, plus a cdk diff job against the real account."
+   },
+   {
+    "id": "pipeline:.github/workflows/claude-review.yml",
+    "name": "claude-review.yml",
+    "type": "pipeline",
+    "summary": "GitHub Actions workflow that runs an automated Claude code review on non-draft pull requests from the same repository, with per-PR concurrency cancellation."
+   },
+   {
+    "id": "pipeline:.github/workflows/deploy.yml",
+    "name": "deploy.yml",
+    "type": "pipeline",
+    "summary": "Production deploy workflow on merge to main or manual run: reruns backend and frontend tests, assumes an OIDC deploy role, optionally bootstraps and deploys all CDK stacks, then publishes the web build to S3 with a generated config.json and invalidates CloudFront."
+   }
+  ],
+  "data": [],
+  "config": [
+   {
+    "id": "config:pytest.ini",
+    "name": "pytest.ini",
+    "type": "config",
+    "summary": "Root pytest configuration listing test paths for ingestion services and every agent package, and adding the repo root, services and tests to the Python path. Infra tests run separately."
+   },
+   {
+    "id": "config:agents/profiler/agentcore.yaml",
+    "name": "agentcore.yaml",
+    "type": "config",
+    "summary": "AgentCore Runtime settings for the Profiler: entrypoint, Python 3.12 runtime, requirements, HTTP protocol, empty per-environment model/Knowledge Base/table variables, and the least-privilege permissions the execution role needs."
+   },
+   {
+    "id": "config:agents/shared/schemas/cards.schema.json",
+    "name": "cards.schema.json",
+    "type": "config",
+    "summary": "JSON Schema for a non-empty list of flashcards, wrapping items by $ref to the Flashcard schema; the shape specialist agents return when generating a deck."
+   },
+   {
+    "id": "config:agents/shared/schemas/company_brief.schema.json",
+    "name": "company_brief.schema.json",
+    "type": "config",
+    "summary": "JSON Schema for the Company Researcher brief (mission, values, products, recent news, likely themes), where every fact is either sourced with a source and ISO date or explicitly unknown."
+   },
+   {
+    "id": "config:agents/shared/schemas/evaluation_result.schema.json",
+    "name": "evaluation_result.schema.json",
+    "type": "config",
+    "summary": "JSON Schema for grading a single spoken answer: met and missed criteria, outcome (cleared, failed, follow_up), 0-100 score, feedback and an optional follow-up flashcard required only when the outcome is follow_up."
+   },
+   {
+    "id": "config:agents/shared/schemas/flashcard.schema.json",
+    "name": "flashcard.schema.json",
+    "type": "config",
+    "summary": "JSON Schema for one practice flashcard: id, type (technical, behavioral, experience, company), difficulty, speakable prompt, 3-5 evaluation criteria, hint, context chunk pointer, status and parent card id."
+   },
+   {
+    "id": "config:agents/shared/schemas/gap_analysis.schema.json",
+    "name": "gap_analysis.schema.json",
+    "type": "config",
+    "summary": "JSON Schema for the Profiler gap analysis (matched skills, critical gaps, verification points, competencies, company, fit score and rationale), expressed as a oneOf with an error alternative."
+   },
+   {
+    "id": "config:agents/shared/schemas/grade.schema.json",
+    "name": "grade.schema.json",
+    "type": "config",
+    "summary": "JSON Schema for a session grade (a GradingHistory item without its keys): mode, readiness and per-domain scores, rationale, up to three improvement-plan weaknesses with retry cards, comparison and deferred feedback."
+   },
+   {
+    "id": "config:frontend/config.example.json",
+    "name": "config.example.json",
+    "type": "config",
+    "summary": "Example runtime config for the web app listing region, REST API base URL, WebSocket notifications URL and Cognito user pool, client and hosted domain; the real config.json is written at deploy time."
+   },
+   {
+    "id": "config:frontend/package.json",
+    "name": "package.json",
+    "type": "config",
+    "summary": "npm manifest for the React 19 + Vite frontend with zustand state, scripts for dev (including MSW mock mode), build, lint, Vitest, Playwright e2e and screenshots, and JSON-schema type generation."
+   },
+   {
+    "id": "config:frontend/tsconfig.json",
+    "name": "tsconfig.json",
+    "type": "config",
+    "summary": "TypeScript config for the frontend: ES2022 target, bundler resolution, react-jsx, strict mode with unchecked index access, no emit, covering src, e2e and the Vite and Playwright configs."
+   },
+   {
+    "id": "config:infra/cdk.json",
+    "name": "cdk.json",
+    "type": "config",
+    "summary": "CDK app config that runs app.py from the venv and sets context defaults: dev environment, Sonnet 4.6 model ID, Titan v2 embeddings at 1024 dimensions, Cognito callback and logout URLs, identity providers and provision-on-index."
+   },
+   {
+    "id": "config:infra/pytest.ini",
+    "name": "pytest.ini",
+    "type": "config",
+    "summary": "pytest config for the infra package pointing test discovery at tests and adding the package root and tests to the Python path."
+   }
+  ]
+ },
+ "clusters": [
+  {
+   "nodes": [
+    "file:services/ingestion/common.py",
+    "file:services/ingestion/extract.py",
+    "file:services/ingestion/handlers.py",
+    "file:services/ingestion/indexer.py",
+    "file:services/ingestion/notify.py"
+   ],
+   "edgeCount": 16
+  },
+  {
+   "nodes": [
+    "file:agents/shared/validate.py",
+    "file:agents/company_researcher/agent.py",
+    "file:agents/shared/specialist.py",
+    "file:agents/shared/state.py",
+    "file:services/grading/handlers.py"
+   ],
+   "edgeCount": 15
+  },
+  {
+   "nodes": [
+    "file:infra/stacks/provisioning.py",
+    "file:infra/stacks/__init__.py",
+    "file:infra/stacks/api.py",
+    "file:infra/stacks/grading.py",
+    "file:infra/bundling.py"
+   ],
+   "edgeCount": 15
+  },
+  {
+   "nodes": [
+    "file:services/ingestion/aws.py",
+    "file:services/ingestion/handlers.py",
+    "file:services/ingestion/indexer.py",
+    "file:services/ingestion/notify.py",
+    "file:services/ingestion/retention.py"
+   ],
+   "edgeCount": 14
+  },
+  {
+   "nodes": [
+    "file:agents/shared/specialist.py",
+    "file:agents/behavioral/agent.py",
+    "file:agents/shared/state.py",
+    "file:agents/shared/validate.py",
+    "file:agents/technical/agent.py"
+   ],
+   "edgeCount": 13
+  },
+  {
+   "nodes": [
+    "file:infra/config.py",
+    "file:infra/stacks/__init__.py",
+    "file:infra/stacks/agents.py",
+    "file:infra/stacks/api.py",
+    "file:infra/stacks/data.py"
+   ],
+   "edgeCount": 11
+  },
+  {
+   "nodes": [
+    "file:agents/router/agent.py",
+    "file:agents/router/brief.py",
+    "file:agents/router/tools.py",
+    "file:agents/shared/__init__.py",
+    "file:agents/shared/state.py"
+   ],
+   "edgeCount": 11
+  },
+  {
+   "nodes": [
+    "file:frontend/src/state/StoreContext.tsx",
+    "file:frontend/src/App.tsx",
+    "file:frontend/src/components/TabBar.tsx",
+    "file:frontend/src/pages/Onboarding.tsx",
+    "file:frontend/src/pages/Practice.tsx"
+   ],
+   "edgeCount": 11
+  },
+  {
+   "nodes": [
+    "file:agents/grading/agent.py",
+    "file:agents/grading/feedback.py",
+    "file:agents/grading/scoring.py",
+    "document:.kiro/specs/08-specialists-and-grading/design.md",
+    "document:.kiro/specs/08-specialists-and-grading/requirements.md"
+   ],
+   "edgeCount": 11
+  },
+  {
+   "nodes": [
+    "file:services/ingestion/split.py",
+    "file:services/ingestion/handlers.py",
+    "file:services/ingestion/indexer.py",
+    "document:.kiro/specs/02-ingestion-indexing/design.md",
+    "document:.kiro/specs/02-ingestion-indexing/tasks.md"
+   ],
+   "edgeCount": 11
+  }
+ ],
+ "layers": {
+  "count": 8,
+  "list": [
+   {
+    "id": "layer:frontend-ui",
+    "name": "Frontend UI",
+    "description": "React pages, components, the laptop landing intro, and theme tokens and styles that make up the interview practice screens."
+   },
+   {
+    "id": "layer:frontend-client",
+    "name": "Frontend Client Logic",
+    "description": "Browser-side API client and generated schema types, Zustand store, Cognito auth, audio recording, runtime config, and MSW mocks and test fakes that back the React UI."
+   },
+   {
+    "id": "layer:agents",
+    "name": "Bedrock Agents",
+    "description": "AgentCore agents (profiler, router, behavioral, technical, company researcher, experience auditor, grading) with their system prompts, runtime settings and dependency lists."
+   },
+   {
+    "id": "layer:agent-shared",
+    "name": "Shared Agent Library",
+    "description": "Common agent code used by every agent and several Lambdas: Bedrock model adapter, specialist base class, guardrail, Knowledge Base retrieval, DynamoDB state helpers, JSON Schemas and validation, plus stub specialists."
+   },
+   {
+    "id": "layer:services",
+    "name": "Lambda Services",
+    "description": "Python Lambda handlers for document ingestion, tab provisioning, voice practice, grading and data deletion, along with their bundled requirements."
+   },
+   {
+    "id": "layer:infrastructure",
+    "name": "Infrastructure and CI/CD",
+    "description": "AWS CDK app, stacks, tenancy and IAM helpers that provision the platform, plus GitHub Actions workflows for CI, deploy and PR review."
+   },
+   {
+    "id": "layer:documentation",
+    "name": "Specs and Documentation",
+    "description": "Technical specification, README, Kiro specs and steering docs, the frontend design system and post-deploy checks that define and describe the product."
+   },
+   {
+    "id": "layer:config",
+    "name": "Build and Tooling Config",
+    "description": "Frontend build, lint, test and type-generation tooling (Vite, ESLint, Playwright, tsconfig, package.json), pytest settings and analysis tool files."
+   }
+  ]
+ },
+ "nodeSummaryIndex": {
+  "file:agents/behavioral/agent.py": {
+   "name": "agent.py",
+   "type": "file",
+   "summary": "Behavioral Specialist agent that retrieves JD chunks per competency and makes one model call to produce STAR-based behavioral cards, with generate and evaluate actions exposed through an AgentCore handler."
+  },
+  "file:agents/behavioral/tools.py": {
+   "name": "tools.py",
+   "type": "file",
+   "summary": "Scoped retrieval tools for the Behavioral Specialist, extending the shared JD tool with access to the Router-provided company brief."
+  },
+  "file:agents/company_researcher/agent.py": {
+   "name": "agent.py",
+   "type": "file",
+   "summary": "Company Researcher agent that builds a sourced company brief from JD chunks and web search, enforces the unknown-source rule in code, then generates company cards."
+  },
+  "file:agents/company_researcher/search.py": {
+   "name": "search.py",
+   "type": "file",
+   "summary": "Pluggable web search abstraction for the Company Researcher; v1 ships a null provider and failures count as finding nothing."
+  },
+  "file:agents/experience_auditor/agent.py": {
+   "name": "agent.py",
+   "type": "file",
+   "summary": "Experience Auditor agent that retrieves resume chunks per verification point and generates cards probing the candidate's own resume claims."
+  },
+  "file:agents/experience_auditor/tools.py": {
+   "name": "tools.py",
+   "type": "file",
+   "summary": "Resume retrieval tool for the Experience Auditor, scoped to one user and resume index version so the model cannot read other users' chunks."
+  },
+  "file:agents/grading/agent.py": {
+   "name": "agent.py",
+   "type": "file",
+   "summary": "Grading Agent producing the end-of-session debrief: code computes scores, comparison and deferred feedback, and the model writes rationale and plan, checked against computed values and the guardrail."
+  },
+  "file:agents/grading/feedback.py": {
+   "name": "feedback.py",
+   "type": "file",
+   "summary": "Collects deferred (Grill-mode) feedback verbatim from stored evaluations for inclusion in the debrief."
+  },
+  "file:agents/grading/scoring.py": {
+   "name": "scoring.py",
+   "type": "file",
+   "summary": "Deterministic readiness scoring: difficulty-weighted card scores with hint penalties, aggregated into domain and readiness scores."
+  },
+  "file:agents/profiler/agent.py": {
+   "name": "agent.py",
+   "type": "file",
+   "summary": "Profiler agent running resume and JD retrieval plus one model call to produce a validated gap analysis that is written to session state."
+  },
+  "file:agents/profiler/local.py": {
+   "name": "local.py",
+   "type": "file",
+   "summary": "Local runner for the Profiler against golden fixtures, using stub Knowledge Base and model so no AWS calls are made."
+  },
+  "file:agents/profiler/tools.py": {
+   "name": "tools.py",
+   "type": "file",
+   "summary": "Profiler retrieval tools for resume and JD chunks, scoped at construction time to the user, session and index version."
+  },
+  "file:agents/shared/__init__.py": {
+   "name": "__init__.py",
+   "type": "file",
+   "summary": "Empty package marker for the shared agent library."
+  },
+  "file:agents/shared/contract.py": {
+   "name": "contract.py",
+   "type": "file",
+   "summary": "Composes a specialist's system prompt from its own prompt plus the Shared Specialist Contract."
+  },
+  "file:agents/shared/guardrail.py": {
+   "name": "guardrail.py",
+   "type": "file",
+   "summary": "Wraps Bedrock ApplyGuardrail to check model-written text against the CDK-provisioned guardrail before storage."
+  },
+  "file:agents/shared/jd_tools.py": {
+   "name": "jd_tools.py",
+   "type": "file",
+   "summary": "Shared job-description retrieval tool scoped to a user and session, used by JD-reading specialists."
+  },
+  "file:agents/shared/model.py": {
+   "name": "model.py",
+   "type": "file",
+   "summary": "Bedrock Converse adapter exposing the complete(system, user) interface, with the model id read from a caller-named env var."
+  },
+  "file:agents/shared/postchecks.py": {
+   "name": "postchecks.py",
+   "type": "file",
+   "summary": "Post-schema quality checks on generated cards and evaluations, returning plain-English problems used for a model retry."
+  },
+  "file:agents/shared/retrieval.py": {
+   "name": "retrieval.py",
+   "type": "file",
+   "summary": "Single gateway for Knowledge Base retrieval that always builds a user- and version-scoped metadata filter."
+  },
+  "file:agents/shared/specialist.py": {
+   "name": "specialist.py",
+   "type": "file",
+   "summary": "Base class for card specialists handling prompt composition, model calls, schema validation, post-checks, guardrail checks and one retry for card generation and answer evaluation."
+  },
+  "file:agents/shared/state.py": {
+   "name": "state.py",
+   "type": "file",
+   "summary": "Typed DynamoDB helpers for SessionState and GradingHistory with tenant-scoped credentials, covering session reads, gap analysis, tab lifecycle, progress and mode updates."
+  },
+  "file:agents/shared/validate.py": {
+   "name": "validate.py",
+   "type": "file",
+   "summary": "JSON Schema validation and source checking for agent output, with strict JSON parsing; nothing is stored before it passes."
+  },
+  "file:agents/technical/agent.py": {
+   "name": "agent.py",
+   "type": "file",
+   "summary": "Technical Specialist agent that retrieves JD chunks per critical gap and generates hard-skill interview cards, with generate and evaluate actions."
+  },
+  "file:services/grading/common.py": {
+   "name": "common.py",
+   "type": "file",
+   "summary": "Limits and helpers for the grading Lambdas: microsecond UTC timestamps and Step Functions execution names."
+  },
+  "file:services/grading/handlers.py": {
+   "name": "handlers.py",
+   "type": "file",
+   "summary": "Lambda entry points for grading: start and list grade API routes plus the GradeSession steps that store grades and notify the user over WebSocket."
+  },
+  "file:services/provisioning/__init__.py": {
+   "name": "__init__.py",
+   "type": "file",
+   "summary": "Package marker for the provisioning Lambda handlers."
+  },
+  "file:services/provisioning/aws.py": {
+   "name": "aws.py",
+   "type": "file",
+   "summary": "Cached boto3 client factories (DynamoDB, API Gateway management, AgentCore, Step Functions) that tests monkeypatch."
+  },
+  "file:services/provisioning/common.py": {
+   "name": "common.py",
+   "type": "file",
+   "summary": "Shared environment lookup, HTTP response building, Cognito user id extraction and JSON body parsing for provisioning handlers."
+  },
+  "file:services/provisioning/handlers.py": {
+   "name": "handlers.py",
+   "type": "file",
+   "summary": "Lambda entry points for the ProvisionSession state machine (agent invocation, tab planning, progress, tab writes), session mode PATCH, tab retry and WebSocket connect/authorize."
+  },
+  "file:services/provisioning/notify.py": {
+   "name": "notify.py",
+   "type": "file",
+   "summary": "Pushes typed events to all of one user's open WebSocket connections, with a quiet variant that never fails the caller."
+  },
+  "file:services/provisioning/progress.py": {
+   "name": "progress.py",
+   "type": "file",
+   "summary": "Fixed progress stage table mapping each tab-build stage to a percent and label, independent of model output."
+  },
+  "file:services/provisioning/retry.py": {
+   "name": "retry.py",
+   "type": "file",
+   "summary": "Detects stalled tabs and restarts ProvisionSession for a single failed or stalled tab via Step Functions."
+  },
+  "file:frontend/src/App.tsx": {
+   "name": "App.tsx",
+   "type": "file",
+   "summary": "Root React component that drives sign-in phases (loading, signed-out, ready) and, once signed in, builds the API client, app store and notifier, then renders the session shell with tabs, session picker, mode toggle, refresh dialog and the onboarding, practice, results and settings pages."
+  },
+  "file:frontend/src/api/client.ts": {
+   "name": "client.ts",
+   "type": "file",
+   "summary": "Typed HTTP client for the interview coach REST API: attaches the Cognito ID token, maps errors to ApiError (triggering sign-out on 401), validates upload documents and exposes session, card, hint, answer, grade and profile operations."
+  },
+  "file:frontend/src/api/generated/schemas.ts": {
+   "name": "schemas.ts",
+   "type": "file",
+   "summary": "Auto-generated TypeScript interfaces (Flashcard, EvaluationResult, Grade and related types) produced from the shared agent JSON schemas by scripts/gen-types.mjs; not edited by hand."
+  },
+  "file:frontend/src/api/types.ts": {
+   "name": "types.ts",
+   "type": "file",
+   "summary": "Frontend domain types for the API: tabs, modes, card views, request and response shapes, server-push evaluation and grading events, plus the TABS list, TAB_LABELS and an isTab guard, built on the generated schema types."
+  },
+  "file:frontend/src/audio/useRecorder.ts": {
+   "name": "useRecorder.ts",
+   "type": "file",
+   "summary": "React hook wrapping MediaRecorder to capture a spoken answer with a time limit, mime-type selection, friendly microphone error messages and a clock formatter."
+  },
+  "file:frontend/src/audio/wav.ts": {
+   "name": "wav.ts",
+   "type": "file",
+   "summary": "Encodes PCM samples as 16-bit mono WAV and converts a recorded blob into an uploadable WAV file at a fixed sample rate."
+  },
+  "file:frontend/src/auth/auth.ts": {
+   "name": "auth.ts",
+   "type": "file",
+   "summary": "Cognito hosted-UI authentication client implementing the OAuth authorization-code flow with PKCE, token storage in sessionStorage, JWT decoding and refresh, sign-in/sign-out redirects, plus a stub auth client for mock builds."
+  },
+  "file:frontend/src/components/AudioButton.tsx": {
+   "name": "AudioButton.tsx",
+   "type": "file",
+   "summary": "Play/stop button for a card's spoken audio clip that tracks playback state and reports when the browser cannot play the URL (for example an expired link)."
+  },
+  "file:frontend/src/components/BuildProgress.tsx": {
+   "name": "BuildProgress.tsx",
+   "type": "file",
+   "summary": "Shows the build state of a tab as an accessible progress bar with the server-reported step, a stalled note and a Retry action."
+  },
+  "file:frontend/src/components/CardList.tsx": {
+   "name": "CardList.tsx",
+   "type": "file",
+   "summary": "Lists the flashcards of a tab with status and difficulty labels and lets the user pick a card to practise."
+  },
+  "file:frontend/src/components/CardView.tsx": {
+   "name": "CardView.tsx",
+   "type": "file",
+   "summary": "Practice view for a single flashcard: shows the prompt, audio playback, hint button, recorder and feedback panel, wiring them to the app store."
+  },
+  "file:frontend/src/components/DotArt.tsx": {
+   "name": "DotArt.tsx",
+   "type": "file",
+   "summary": "Decorative dot-matrix SVG art rendered on either side of the signed-out page, hidden from assistive technology."
+  },
+  "file:frontend/src/components/FeedbackPanel.tsx": {
+   "name": "FeedbackPanel.tsx",
+   "type": "file",
+   "summary": "Displays the grading outcome or failure for a submitted answer, with Learning-mode feedback and a waiting state."
+  },
+  "file:frontend/src/components/HintButton.tsx": {
+   "name": "HintButton.tsx",
+   "type": "file",
+   "summary": "Learning-mode-only button that requests and reveals a card's hint; renders nothing in Grill mode."
+  },
+  "file:frontend/src/components/ModeToggle.tsx": {
+   "name": "ModeToggle.tsx",
+   "type": "file",
+   "summary": "Radio-style toggle between Learning and Grill practice modes with help text for each."
+  },
+  "file:frontend/src/components/ProgressBar.tsx": {
+   "name": "ProgressBar.tsx",
+   "type": "file",
+   "summary": "Simple labelled progress bar showing done out of total."
+  },
+  "file:frontend/src/components/Recorder.tsx": {
+   "name": "Recorder.tsx",
+   "type": "file",
+   "summary": "Answer recorder UI built on useRecorder: start/stop with a countdown clock, preview, and submit of the recording as a WAV upload."
+  },
+  "file:frontend/src/components/RefreshDialog.tsx": {
+   "name": "RefreshDialog.tsx",
+   "type": "file",
+   "summary": "Accessible modal asking whether to move the open session to the newest resume index, trapping focus and treating Escape as 'Not now'."
+  },
+  "file:frontend/src/components/SessionPicker.tsx": {
+   "name": "SessionPicker.tsx",
+   "type": "file",
+   "summary": "Dropdown for switching between interview sessions, with helpers that label sessions, describe last activity and summarise tab progress."
+  },
+  "file:frontend/src/components/TabBar.tsx": {
+   "name": "TabBar.tsx",
+   "type": "file",
+   "summary": "Accessible tab bar for the interview-prep tabs, showing per-tab build/ready status and exposing tab and panel id helpers for ARIA wiring."
+  },
+  "file:frontend/src/components/Toasts.tsx": {
+   "name": "Toasts.tsx",
+   "type": "file",
+   "summary": "Renders the store's toast notifications as a dismissible list; toasts persist until the user closes them."
+  },
+  "file:frontend/src/config.ts": {
+   "name": "config.ts",
+   "type": "file",
+   "summary": "Defines the runtime AppConfig shape, validates and loads config.json written by the deploy workflow, and provides a fixed MOCK_CONFIG for mock builds."
+  },
+  "file:frontend/src/intro/LaptopIntro.tsx": {
+   "name": "LaptopIntro.tsx",
+   "type": "file",
+   "summary": "Decorative HTML/CSS laptop illustration used by the signed-out landing intro animation, hidden from assistive technology."
+  },
+  "file:frontend/src/intro/landingIntro.ts": {
+   "name": "landingIntro.ts",
+   "type": "file",
+   "summary": "Logic and React hook controlling the one-time landing intro animation, honoring reduced-motion preferences and a sessionStorage played flag."
+  },
+  "file:frontend/src/main.tsx": {
+   "name": "main.tsx",
+   "type": "file",
+   "summary": "Application bootstrap that loads runtime config and auth (or mock API, stub auth and screenshot scenarios in mock mode) and renders the App root, with a fallback error screen."
+  },
+  "file:frontend/src/mocks/browser.ts": {
+   "name": "browser.ts",
+   "type": "file",
+   "summary": "Starts the MSW browser worker with the in-memory mock API and socket handlers, supporting an empty-sessions scenario."
+  },
+  "file:frontend/src/mocks/fixtures.ts": {
+   "name": "fixtures.ts",
+   "type": "file",
+   "summary": "Fixture data for the mock build: sample interview cards, follow-ups, sessions, grades and grading criteria."
+  },
+  "file:frontend/src/mocks/server.ts": {
+   "name": "server.ts",
+   "type": "file",
+   "summary": "In-memory MSW mock of the REST API and notifications WebSocket mirroring the voice service views, including Grill rules, tab provisioning progress, stalls, retries and persisted grading history."
+  },
+  "file:frontend/src/pages/Onboarding.tsx": {
+   "name": "Onboarding.tsx",
+   "type": "file",
+   "summary": "Onboarding page where the user uploads and validates a resume and job description to start building practice tabs."
+  },
+  "file:frontend/src/pages/Practice.tsx": {
+   "name": "Practice.tsx",
+   "type": "file",
+   "summary": "Practice page showing the active tab's card list, current card and recorder, with build progress and stall detection."
+  },
+  "file:frontend/src/pages/Results.tsx": {
+   "name": "Results.tsx",
+   "type": "file",
+   "summary": "Results page rendering grading outcomes: score dial, domain breakdown, improvement plan, score trend chart and deferred/stalled states."
+  },
+  "file:frontend/src/pages/Settings.tsx": {
+   "name": "Settings.tsx",
+   "type": "file",
+   "summary": "Settings page whose v1 feature is a typed-confirmation flow to delete the user's data, then sign out, with focus management."
+  },
+  "file:frontend/src/pages/SignedOut.tsx": {
+   "name": "SignedOut.tsx",
+   "type": "file",
+   "summary": "Signed-out landing page with headline, dot-matrix art and sign-in card, fronted by a skippable laptop intro animation with focus handling."
+  },
+  "file:frontend/src/state/StoreContext.tsx": {
+   "name": "StoreContext.tsx",
+   "type": "file",
+   "summary": "React context provider and hooks exposing the zustand app store to components."
+  },
+  "file:frontend/src/state/cards.ts": {
+   "name": "cards.ts",
+   "type": "file",
+   "summary": "Pure helpers deciding which cards can take answers, computing tab progress and picking the card to display per mode."
+  },
+  "file:frontend/src/state/notifier.ts": {
+   "name": "notifier.ts",
+   "type": "file",
+   "summary": "WebSocket client for /notifications that authenticates via token query param, parses server events and reconnects with backoff."
+  },
+  "file:frontend/src/state/store.ts": {
+   "name": "store.ts",
+   "type": "file",
+   "summary": "Central zustand store for app state: tabs, cards, answers, feedback, grading lifecycle with event-or-poll fallback and stall detection, toasts and API actions."
+  },
+  "file:frontend/src/test/fakes.ts": {
+   "name": "fakes.ts",
+   "type": "file",
+   "summary": "Test helpers producing fake cards, cards responses and a fully mocked Api for unit tests."
+  },
+  "file:infra/app.py": {
+   "name": "app.py",
+   "type": "file",
+   "summary": "CDK app entry point: builds a cdk.App with the default account/region environment, creates every stack via build_app with cdk-nag enabled, and synthesizes."
+  },
+  "file:infra/bundling.py": {
+   "name": "bundling.py",
+   "type": "file",
+   "summary": "Docker-free local bundler that pip-downloads arm64 Linux wheels and copies source trees into code zips for AgentCore Runtime agents and Lambda functions."
+  },
+  "file:infra/config.py": {
+   "name": "config.py",
+   "type": "file",
+   "summary": "Loads and validates deployment settings (env name, origins, callback URLs, feature flags) from CDK context into a frozen Config dataclass shared by every stack."
+  },
+  "file:infra/iam_helpers.py": {
+   "name": "iam_helpers.py",
+   "type": "file",
+   "summary": "Least-privilege IAM grant helpers for Lambda and agent roles: tenant-scoped DynamoDB/S3 access via the user_id principal tag, explicitly reasoned service-wide grants, permissions-boundary roles and KMS key use."
+  },
+  "file:infra/nag.py": {
+   "name": "nag.py",
+   "type": "file",
+   "summary": "Tiny wrapper around CDK validation acknowledgements that forces every cdk-nag suppression to carry a written reason."
+  },
+  "file:infra/stacks/__init__.py": {
+   "name": "__init__.py",
+   "type": "file",
+   "summary": "Composition root for the CDK app: builds all stacks in dependency order (security, identity, data, storage, knowledge, agents, API, provisioning, grading, voice, deletion, hosting) and wires resources between them through constructor props."
+  },
+  "file:infra/stacks/agents.py": {
+   "name": "agents.py",
+   "type": "file",
+   "summary": "Defines AgentCore Runtime deployments, one per AgentSpec, shipped as code zips with narrowly scoped execution roles for Bedrock models, DynamoDB state and the Knowledge Base."
+  },
+  "file:infra/stacks/api.py": {
+   "name": "api.py",
+   "type": "file",
+   "summary": "API stack: Cognito-authorized REST API with routes for profile, sessions, voice, grading and deletion, plus a WebSocket notifications API with a Lambda authorizer and a connections table."
+  },
+  "file:infra/stacks/data.py": {
+   "name": "data.py",
+   "type": "file",
+   "summary": "DynamoDB stack defining the user profile, session state and grading history tables, including the session-history GSI, encrypted with the shared KMS key."
+  },
+  "file:infra/stacks/deletion.py": {
+   "name": "deletion.py",
+   "type": "file",
+   "summary": "Profile deletion (spec 09): the DELETE /profile start Lambda and the DeleteProfile Step Functions state machine that removes rows, files, vectors and sockets with idempotent retried tasks."
+  },
+  "file:infra/stacks/grading.py": {
+   "name": "grading.py",
+   "type": "file",
+   "summary": "Grading (spec 08): start_grade and list_grades Lambdas for the API and the GradeSession state machine that runs the Grading Agent, stores the grade once and notifies the user."
+  },
+  "file:infra/stacks/hosting.py": {
+   "name": "hosting.py",
+   "type": "file",
+   "summary": "Web hosting stack: private S3 bucket behind CloudFront with Origin Access Control, a strict content security policy, /v1/* passthrough to the REST API and outputs for the app's config.json."
+  },
+  "file:infra/stacks/identity.py": {
+   "name": "identity.py",
+   "type": "file",
+   "summary": "Cognito user pool with federated sign-in only, hosted UI domain and app client; the federated sub becomes the user_id used for tenant scoping everywhere."
+  },
+  "file:infra/stacks/ingestion.py": {
+   "name": "ingestion.py",
+   "type": "file",
+   "summary": "Resume and JD ingestion (spec 02): upload handler Lambdas for the API plus the indexer and cleanup functions fed by S3 upload events through an EventBridge rule and SQS queue."
+  },
+  "file:infra/stacks/knowledge.py": {
+   "name": "knowledge.py",
+   "type": "file",
+   "summary": "Bedrock Knowledge Base stack backed by an S3 Vectors index and fed from the documents bucket's chunk files."
+  },
+  "file:infra/stacks/provisioning.py": {
+   "name": "provisioning.py",
+   "type": "file",
+   "summary": "ProvisionSession Step Functions flow that builds a session's four tabs with progress reporting and stalled-tab retries, plus the shared provisioning Lambda asset reused by the API stack."
+  },
+  "file:infra/stacks/security.py": {
+   "name": "security.py",
+   "type": "file",
+   "summary": "Security stack: the rotating KMS data key (with S3 Vectors grant), the permissions boundary listing allowed service actions, and the Bedrock guardrail with contextual grounding for card and grade text."
+  },
+  "file:infra/stacks/storage.py": {
+   "name": "storage.py",
+   "type": "file",
+   "summary": "Documents S3 bucket for resumes, JDs, audio and KB chunk files, KMS-encrypted with user-id-prefixed keys, CORS for browser origins and 30-day audio retention by tag."
+  },
+  "file:infra/stacks/voice.py": {
+   "name": "voice.py",
+   "type": "file",
+   "summary": "Voice answer loop (spec 06): submit_answer, request_hint, list_cards and delete_audio Lambdas for the API and the EvaluateAnswer state machine (Transcribe, evaluate, apply, notify) triggered by S3 recordings."
+  },
+  "file:services/deletion/aws.py": {
+   "name": "aws.py",
+   "type": "file",
+   "summary": "Lazily cached boto3 clients (S3, DynamoDB, Bedrock Agent, Step Functions) for the profile deletion Lambdas, replaceable in tests."
+  },
+  "file:services/deletion/common.py": {
+   "name": "common.py",
+   "type": "file",
+   "summary": "Shared helpers for profile deletion: env lookup, JSON responses, user id validation from Cognito claims, error types and hashed Step Functions execution names."
+  },
+  "file:services/deletion/handlers.py": {
+   "name": "handlers.py",
+   "type": "file",
+   "summary": "Lambda entry point for DELETE /profile plus the idempotent DeleteProfile state machine steps that stop runs and remove a user's DynamoDB rows, S3 files, Knowledge Base vectors and WebSocket connections."
+  },
+  "file:services/voice/__init__.py": {
+   "name": "__init__.py",
+   "type": "file",
+   "summary": "Empty package marker for the voice answer loop service."
+  },
+  "file:services/voice/audio.py": {
+   "name": "audio.py",
+   "type": "file",
+   "summary": "On-request deletion of a user's audio recordings and leftover Transcribe output from S3, ahead of the 30-day lifecycle expiry."
+  },
+  "file:services/voice/aws.py": {
+   "name": "aws.py",
+   "type": "file",
+   "summary": "AWS client factory for the voice loop that can switch S3 and DynamoDB onto a per-user tenant role via STS assume-role with session tags."
+  },
+  "file:services/voice/common.py": {
+   "name": "common.py",
+   "type": "file",
+   "summary": "Limits, S3 key layout, error type and request parsing helpers for the voice answer loop (audio, transcript and TTS keys, id and voice validation)."
+  },
+  "file:services/voice/handlers.py": {
+   "name": "handlers.py",
+   "type": "file",
+   "summary": "Lambda entry points for the voice loop: API handlers for answer upload, hints, card listing and audio deletion, plus EvaluateAnswer state machine steps for upload parsing, Transcribe, result application and notification."
+  },
+  "file:services/voice/store.py": {
+   "name": "store.py",
+   "type": "file",
+   "summary": "SessionState DynamoDB writes for voice answer attempts: create/claim/update attempts with conditional writes, mark hints and card progress, and idempotently apply evaluation results with adaptive difficulty."
+  },
+  "file:services/voice/tts.py": {
+   "name": "tts.py",
+   "type": "file",
+   "summary": "Polly neural text-to-speech with a per-card S3 cache, returning presigned URLs for card prompt and Learning-mode feedback audio."
+  },
+  "file:services/voice/views.py": {
+   "name": "views.py",
+   "type": "file",
+   "summary": "Allow-list response builder deciding what card, progress, hint, evaluation and failure data reaches the client, hiding outcomes in Grill mode."
+  },
+  "file:services/ingestion/aws.py": {
+   "name": "aws.py",
+   "type": "file",
+   "summary": "Holds lazily cached boto3 clients for S3, DynamoDB, Bedrock Agent, Lambda, Step Functions and API Gateway WebSocket, and swaps S3/DynamoDB to per-user STS-scoped credentials for tenant isolation."
+  },
+  "file:services/ingestion/common.py": {
+   "name": "common.py",
+   "type": "file",
+   "summary": "Shared constants, the IngestionError type, env and HTTP response helpers, request parsing and validation, and the S3 key layout for resumes, job descriptions and Knowledge Base chunk files."
+  },
+  "file:services/ingestion/extract.py": {
+   "name": "extract.py",
+   "type": "file",
+   "summary": "Extracts and normalizes plain text from PDF, DOCX and TXT uploads, raising 4xx IngestionErrors for unsupported, encrypted or empty documents."
+  },
+  "file:services/ingestion/handlers.py": {
+   "name": "handlers.py",
+   "type": "file",
+   "summary": "Lambda entry points for the ingestion service: API handlers for resume upload, session creation, session listing and index refresh, plus the SQS-driven document indexer and the cleanup handler."
+  },
+  "file:services/ingestion/indexer.py": {
+   "name": "indexer.py",
+   "type": "file",
+   "summary": "Orchestrates document indexing: reads an uploaded object, extracts and splits it into chunks, writes chunk files with Bedrock metadata sidecars, runs the Knowledge Base ingestion job, records the outcome and kicks off session provisioning and retention cleanup."
+  },
+  "file:services/ingestion/notify.py": {
+   "name": "notify.py",
+   "type": "file",
+   "summary": "Pushes typed JSON events to every open WebSocket connection a user has, pruning stale connections that API Gateway reports as gone."
+  },
+  "file:services/ingestion/retention.py": {
+   "name": "retention.py",
+   "type": "file",
+   "summary": "Enforces resume retention by keeping only the two newest resume versions per user and deleting older uploads and chunk prefixes from S3."
+  },
+  "file:services/ingestion/split.py": {
+   "name": "split.py",
+   "type": "file",
+   "summary": "Section splitters that turn resume and job description text into stable, addressable Chunk records (by heading, role, bullet and paragraph), and a heuristic reader for the JD title and company."
+  },
+  "file:services/ingestion/store.py": {
+   "name": "store.py",
+   "type": "file",
+   "summary": "DynamoDB data access for UserProfile and SessionState tables: resume versioning and status, session CRUD, and conditional updates that track which resume index version each session uses."
+  },
+  "file:agents/router/agent.py": {
+   "name": "agent.py",
+   "type": "file",
+   "summary": "Router agent entry point: validates user/session scope from the invocation, binds the tenant, and dispatches assign, set_mode, next_difficulty and read_session actions to RouterTools, exposed as a Bedrock AgentCore Runtime app."
+  },
+  "file:agents/router/brief.py": {
+   "name": "brief.py",
+   "type": "file",
+   "summary": "Builds per-tab specialist briefs from the session row using a strict field allow-list, adding covered topics, the tab's difficulty and the mode so no other session data leaks to a specialist."
+  },
+  "file:agents/router/tools.py": {
+   "name": "tools.py",
+   "type": "file",
+   "summary": "Router tool layer bound to a fixed user/session Context so the model can never target another tenant; reads sessions, builds briefs, sets the mode and computes next difficulty, converting DynamoDB Decimals to plain numbers."
+  },
+  "file:agents/shared/difficulty.py": {
+   "name": "difficulty.py",
+   "type": "file",
+   "summary": "Adaptive difficulty rule shared by agents: a signed streak moves a tab's level up after two cleared cards and down after two failed cards across basic, intermediate and advanced."
+  },
+  "pipeline:.github/workflows/ci.yml": {
+   "name": "ci.yml",
+   "type": "pipeline",
+   "summary": "GitHub Actions CI on pull requests and pushes: runs Python service/agent and infra pytest suites, an offline CDK synth with cdk-nag, frontend type checks, lint, unit tests, build and Playwright e2e, plus a cdk diff job against the real account."
+  },
+  "pipeline:.github/workflows/claude-review.yml": {
+   "name": "claude-review.yml",
+   "type": "pipeline",
+   "summary": "GitHub Actions workflow that runs an automated Claude code review on non-draft pull requests from the same repository, with per-PR concurrency cancellation."
+  },
+  "pipeline:.github/workflows/deploy.yml": {
+   "name": "deploy.yml",
+   "type": "pipeline",
+   "summary": "Production deploy workflow on merge to main or manual run: reruns backend and frontend tests, assumes an OIDC deploy role, optionally bootstraps and deploys all CDK stacks, then publishes the web build to S3 with a generated config.json and invalidates CloudFront."
+  },
+  "document:.kiro/specs/01-infrastructure/design.md": {
+   "name": "design.md",
+   "type": "document",
+   "summary": "Design for the CDK infrastructure: six stacks (Security, Identity, Data, Storage, Knowledge, Api) wired by constructor props, user_id-prefix access control, and snapshot plus cdk-nag testing."
+  },
+  "document:.kiro/specs/01-infrastructure/requirements.md": {
+   "name": "requirements.md",
+   "type": "document",
+   "summary": "EARS-style requirements for the shared AWS resources: Cognito federation, three DynamoDB tables, KMS-encrypted S3 bucket, Bedrock Knowledge Base with tenant metadata, REST/WebSocket APIs and least-privilege roles."
+  },
+  "document:.kiro/specs/01-infrastructure/tasks.md": {
+   "name": "tasks.md",
+   "type": "document",
+   "summary": "Completed task checklist for spec 01: scaffolding the Python CDK app, each stack, least-privilege role helpers, cdk-nag/tenancy tests, and synth/diff only."
+  },
+  "document:.kiro/specs/02-ingestion-indexing/design.md": {
+   "name": "design.md",
+   "type": "document",
+   "summary": "Design for resume and JD ingestion: upload Lambda, S3-triggered indexer with a custom section splitter producing stable context_pointer chunk ids, ingestion-job polling, retention cleanup, and the shared retrieve() helper."
+  },
+  "document:.kiro/specs/02-ingestion-indexing/requirements.md": {
+   "name": "requirements.md",
+   "type": "document",
+   "summary": "Requirements for uploading resumes and JDs, versioned S3 storage, section chunking with tenant metadata, two-version retention, validation errors, and a retrieval helper that always filters on user_id and version."
+  },
+  "document:.kiro/specs/02-ingestion-indexing/tasks.md": {
+   "name": "tasks.md",
+   "type": "document",
+   "summary": "Completed task checklist for spec 02 covering text extraction, the section splitter, upload handlers, indexing and completion Lambdas, retention cleanup, the retrieve() helper and CDK wiring."
+  },
+  "document:.kiro/specs/03-profiler-agent/design.md": {
+   "name": "design.md",
+   "type": "document",
+   "summary": "Design for the Profiler agent: file layout, two context-bound retrieval tools, schema plus source-citation validation, user-scoped state writes, and golden-fixture tests."
+  },
+  "document:.kiro/specs/03-profiler-agent/requirements.md": {
+   "name": "requirements.md",
+   "type": "document",
+   "summary": "Requirements for the Profiler agent to produce a schema-validated gap analysis from resume and JD chunks, retry once on invalid output, cite real chunk ids, and run on AgentCore."
+  },
+  "document:.kiro/specs/03-profiler-agent/tasks.md": {
+   "name": "tasks.md",
+   "type": "document",
+   "summary": "Completed task checklist for spec 03: validator and gap analysis schema, state helpers, Profiler tools and verbatim prompt, retry-once entrypoint, citation checks and fixture tests."
+  },
+  "document:.kiro/specs/04-router-provisioning/design.md": {
+   "name": "design.md",
+   "type": "document",
+   "summary": "Design for session provisioning: the ProvisionSession Step Functions machine with parallel specialist branches, idempotent per-tab re-runs and retry_tab, a thin Router agent, nested-path DynamoDB writes and user-scoped WebSocket notifications."
+  },
+  "document:.kiro/specs/04-router-provisioning/requirements.md": {
+   "name": "requirements.md",
+   "type": "document",
+   "summary": "Requirements for provisioning tabs after JD indexing: Profiler first, parallel specialists with Behavioral waiting on the company brief, scoped briefs, per-tab ready/failed status, idempotent retries and mode changes."
+  },
+  "document:.kiro/specs/04-router-provisioning/tasks.md": {
+   "name": "tasks.md",
+   "type": "document",
+   "summary": "Completed task checklist for spec 04: difficulty rule, state helpers, Router agent, brief builder, specialist stubs, the ProvisionSession state machine, WriteTab and WebSocket Lambdas, and isolation tests."
+  },
+  "document:.kiro/specs/05-experience-auditor-contract/design.md": {
+   "name": "design.md",
+   "type": "document",
+   "summary": "Design for the shared Specialist base class (prompt composition with the contract, generate/evaluate calls, code-side post-checks, retry once, code-assigned card ids) and the Experience Auditor built on it."
+  },
+  "document:.kiro/specs/05-experience-auditor-contract/requirements.md": {
+   "name": "requirements.md",
+   "type": "document",
+   "summary": "Requirements for Flashcard and Evaluation Result schemas, the Shared Specialist Contract module, and the Experience Auditor's card generation, evaluation outcomes, follow-ups and mode-dependent feedback."
+  },
+  "document:.kiro/specs/05-experience-auditor-contract/tasks.md": {
+   "name": "tasks.md",
+   "type": "document",
+   "summary": "Task checklist for spec 05 with schemas, contract loader, Specialist base, post-checks, Experience Auditor and state-machine wiring done, and an open review checkpoint for sample cards."
+  },
+  "document:.kiro/specs/06-voice-answer-loop/design.md": {
+   "name": "design.md",
+   "type": "document",
+   "summary": "Design for the voice answer loop: presigned audio upload, the EvaluateAnswer state machine (Transcribe, evaluate, ApplyResult, notify), where each rule lives, Polly caching and failure handling."
+  },
+  "document:.kiro/specs/06-voice-answer-loop/requirements.md": {
+   "name": "requirements.md",
+   "type": "document",
+   "summary": "Requirements for recorded-answer upload, Transcribe-based evaluation, adaptive difficulty streaks, Learning vs Grill feedback and hints, Polly prompts, transcription failure handling, retention and idempotency."
+  },
+  "document:.kiro/specs/06-voice-answer-loop/tasks.md": {
+   "name": "tasks.md",
+   "type": "document",
+   "summary": "Completed task checklist for spec 06: answer upload, EvaluateAnswer state machine, idempotent ApplyResult, Grill-safe response builder, hint gating, Polly cache, failure paths, retention and CDK wiring."
+  },
+  "document:.kiro/specs/07-frontend/design.md": {
+   "name": "design.md",
+   "type": "document",
+   "summary": "Design for the Vite/React frontend: source layout, server-as-truth state with WebSocket-triggered refetch, schema-generated types, API-enforced Grill privacy, MediaRecorder recording, MSW mocks and Playwright/axe tests."
+  },
+  "document:.kiro/specs/07-frontend/requirements.md": {
+   "name": "requirements.md",
+   "type": "document",
+   "summary": "Requirements for the tab-based UI: Cognito sign-in, per-tab loading/ready/failed states, tab_ready toasts, one-card-at-a-time practice, mode-gated hints and feedback, recording limits and WCAG 2.1 AA."
+  },
+  "document:.kiro/specs/07-frontend/tasks.md": {
+   "name": "tasks.md",
+   "type": "document",
+   "summary": "Completed task checklist for spec 07: scaffold and generated types, MSW mocks, auth, app shell, onboarding, WebSocket toasts, card and recorder components, answer flow, Results placeholder, Playwright and hosting config."
+  },
+  "document:.kiro/specs/08-specialists-and-grading/design.md": {
+   "name": "design.md",
+   "type": "document",
+   "summary": "Design for the Technical, Behavioral and Company Researcher specialists (tools, brief fields, pluggable search_web) and the grading pipeline with code-computed scores validated against the Grading Agent's output."
+  },
+  "document:.kiro/specs/08-specialists-and-grading/requirements.md": {
+   "name": "requirements.md",
+   "type": "document",
+   "summary": "Requirements for the remaining card specialists, sourced company briefs with unknowns, and session grading with difficulty weights, hint penalty, null domains, improvement plans, trend comparison and Grill feedback attachment."
+  },
+  "document:.kiro/specs/08-specialists-and-grading/tasks.md": {
+   "name": "tasks.md",
+   "type": "document",
+   "summary": "Completed task checklist for spec 08: three specialists, company brief schema and null search provider, real agents in ProvisionSession, grade schema, scoring, Grading Agent, grade handler and Results view."
+  },
+  "document:.kiro/specs/09-history-reindex-isolation/design.md": {
+   "name": "design.md",
+   "type": "document",
+   "summary": "Design for session history via the GSI, re-index refresh with pending_index_version, the DELETE /profile Step Functions workflow, Bedrock Guardrails in the specialist base, and the tenant isolation test strategy."
+  },
+  "document:.kiro/specs/09-history-reindex-isolation/requirements.md": {
+   "name": "requirements.md",
+   "type": "document",
+   "summary": "Requirements for listing and reloading sessions, accepting or declining re-index refreshes, complete user deletion, guardrailed outputs, and tests proving user A can never touch user B's data."
+  },
+  "document:.kiro/specs/09-history-reindex-isolation/tasks.md": {
+   "name": "tasks.md",
+   "type": "document",
+   "summary": "Completed task checklist for spec 09: session list and reload, last_active_at updates, index refresh, refresh dialog, deletion workflow, Guardrail in CDK, isolation test matrix, user-scope lint and final synth/diff."
+  },
+  "document:.kiro/steering/agent-prompts.md": {
+   "name": "agent-prompts.md",
+   "type": "document",
+   "summary": "Final system prompts for every agent: Profiler gap-analysis JSON, Router orchestration rules, the Shared Specialist Contract for card generation and answer evaluation, and the Technical, Behavioral, Experience Auditor, Company Researcher and Grading prompts. Loaded by Kiro for files under agents/."
+  },
+  "document:.kiro/steering/aws-safety.md": {
+   "name": "aws-safety.md",
+   "type": "document",
+   "summary": "Project steering rules for AWS safety: no deploys or destructive calls without explicit request, least-privilege profiles, no reading credentials or printing secrets."
+  },
+  "document:.kiro/steering/product.md": {
+   "name": "product.md",
+   "type": "document",
+   "summary": "Product definition of the AI Interview Coach: multi-tenant voice-enabled flashcard practice tailored to a resume and JD, Learning vs Grill modes, v1 scope, and build rules such as tenant scoping and strict JSON agent outputs."
+  },
+  "document:.kiro/steering/structure.md": {
+   "name": "structure.md",
+   "type": "document",
+   "summary": "Repository layout (infra, agents, services, frontend, tests), per-agent folder conventions, shared JSON schema location, and the nine-step build order for Kiro specs."
+  },
+  "document:.kiro/steering/tech.md": {
+   "name": "tech.md",
+   "type": "document",
+   "summary": "Source-of-truth technical design: hub-and-spoke Router/Specialist agent roles, AWS service mapping (AgentCore, Cognito, DynamoDB, Knowledge Bases, S3, Transcribe/Polly, Step Functions, WebSockets, KMS), workflow, coordination rules, DynamoDB schemas and interface contracts."
+  },
+  "document:.kiro/steering/writing-style.md": {
+   "name": "writing-style.md",
+   "type": "document",
+   "summary": "Writing style rules for all project prose: natural human voice, concise and direct, and no AI attribution in docs, commits or PRs."
+  },
+  "document:AI Interview Coach – Technical Specification.md": {
+   "name": "AI Interview Coach – Technical Specification.md",
+   "type": "document",
+   "summary": "Full technical specification of the AI Interview Coach: goals, hub-and-spoke architecture, agent roles, data stores and versioned RAG index, flashcard and evaluation contracts, workflow, prompt strategy for every agent, security/tenancy and resolved design decisions."
+  },
+  "document:README.md": {
+   "name": "README.md",
+   "type": "document",
+   "summary": "Project README, currently empty."
+  },
+  "config:pytest.ini": {
+   "name": "pytest.ini",
+   "type": "config",
+   "summary": "Root pytest configuration listing test paths for ingestion services and every agent package, and adding the repo root, services and tests to the Python path. Infra tests run separately."
+  },
+  "document:agents/profiler/README.md": {
+   "name": "README.md",
+   "type": "document",
+   "summary": "Explains the Profiler agent: prompt copy check, retrieval tools scoped by the Router, the single-call validate-and-retry flow in agent.py, local golden-case runs with stubs, and that nothing is deployed yet."
+  },
+  "config:agents/profiler/agentcore.yaml": {
+   "name": "agentcore.yaml",
+   "type": "config",
+   "summary": "AgentCore Runtime settings for the Profiler: entrypoint, Python 3.12 runtime, requirements, HTTP protocol, empty per-environment model/Knowledge Base/table variables, and the least-privilege permissions the execution role needs."
+  },
+  "document:agents/profiler/prompt.txt": {
+   "name": "prompt.txt",
+   "type": "document",
+   "summary": "Profiler system prompt (prompt 3.1): a senior recruiter persona that compares resume and JD chunks and returns strict gap-analysis JSON with cited sources, or an error object."
+  },
+  "document:agents/profiler/requirements.txt": {
+   "name": "requirements.txt",
+   "type": "document",
+   "summary": "Python dependencies for the Profiler runtime: boto3, jsonschema and bedrock-agentcore."
+  },
+  "document:agents/router/README.md": {
+   "name": "README.md",
+   "type": "document",
+   "summary": "Explains the Router agent: tenant-scoped RouterTools, allow-list brief building per tab, the action-based handler, why it is plain Python without Strands, and which session fields each specialist brief receives."
+  },
+  "document:agents/router/prompt.txt": {
+   "name": "prompt.txt",
+   "type": "document",
+   "summary": "Router system prompt (prompt 3.2): orchestration rules for calling the Profiler, provisioning specialists in parallel, adaptive difficulty, Learning vs Grill mode, transcription and grading, all scoped to user and session."
+  },
+  "document:agents/router/requirements.txt": {
+   "name": "requirements.txt",
+   "type": "document",
+   "summary": "Python dependencies for the Router runtime: boto3, jsonschema and bedrock-agentcore."
+  },
+  "config:agents/shared/schemas/cards.schema.json": {
+   "name": "cards.schema.json",
+   "type": "config",
+   "summary": "JSON Schema for a non-empty list of flashcards, wrapping items by $ref to the Flashcard schema; the shape specialist agents return when generating a deck."
+  },
+  "config:agents/shared/schemas/company_brief.schema.json": {
+   "name": "company_brief.schema.json",
+   "type": "config",
+   "summary": "JSON Schema for the Company Researcher brief (mission, values, products, recent news, likely themes), where every fact is either sourced with a source and ISO date or explicitly unknown."
+  },
+  "config:agents/shared/schemas/evaluation_result.schema.json": {
+   "name": "evaluation_result.schema.json",
+   "type": "config",
+   "summary": "JSON Schema for grading a single spoken answer: met and missed criteria, outcome (cleared, failed, follow_up), 0-100 score, feedback and an optional follow-up flashcard required only when the outcome is follow_up."
+  },
+  "config:agents/shared/schemas/flashcard.schema.json": {
+   "name": "flashcard.schema.json",
+   "type": "config",
+   "summary": "JSON Schema for one practice flashcard: id, type (technical, behavioral, experience, company), difficulty, speakable prompt, 3-5 evaluation criteria, hint, context chunk pointer, status and parent card id."
+  },
+  "config:agents/shared/schemas/gap_analysis.schema.json": {
+   "name": "gap_analysis.schema.json",
+   "type": "config",
+   "summary": "JSON Schema for the Profiler gap analysis (matched skills, critical gaps, verification points, competencies, company, fit score and rationale), expressed as a oneOf with an error alternative."
+  },
+  "config:agents/shared/schemas/grade.schema.json": {
+   "name": "grade.schema.json",
+   "type": "config",
+   "summary": "JSON Schema for a session grade (a GradingHistory item without its keys): mode, readiness and per-domain scores, rationale, up to three improvement-plan weaknesses with retry cards, comparison and deferred feedback."
+  },
+  "document:frontend/DESIGN.md": {
+   "name": "DESIGN.md",
+   "type": "document",
+   "summary": "Frontend design system doc for the \"annotated paper\" direction: palette mapping with measured contrast, tag colours, type, spacing, motion, views, results data rules, the landing intro and accessibility rules that override style."
+  },
+  "config:frontend/config.example.json": {
+   "name": "config.example.json",
+   "type": "config",
+   "summary": "Example runtime config for the web app listing region, REST API base URL, WebSocket notifications URL and Cognito user pool, client and hosted domain; the real config.json is written at deploy time."
+  },
+  "file:frontend/index.html": {
+   "name": "index.html",
+   "type": "file",
+   "summary": "Vite HTML entry page that sets the title and theme colour and mounts the React app at #root by loading src/main.tsx as a module."
+  },
+  "config:frontend/package.json": {
+   "name": "package.json",
+   "type": "config",
+   "summary": "npm manifest for the React 19 + Vite frontend with zustand state, scripts for dev (including MSW mock mode), build, lint, Vitest, Playwright e2e and screenshots, and JSON-schema type generation."
+  },
+  "config:frontend/tsconfig.json": {
+   "name": "tsconfig.json",
+   "type": "config",
+   "summary": "TypeScript config for the frontend: ES2022 target, bundler resolution, react-jsx, strict mode with unchecked index access, no emit, covering src, e2e and the Vite and Playwright configs."
+  },
+  "document:infra/README.md": {
+   "name": "README.md",
+   "type": "document",
+   "summary": "Infrastructure guide for the Python CDK app: the stack list, CDK context configuration, design decisions, least-privilege and tenant scoping, cdk-nag, agents and provisioning, voice loop, grading, profile deletion, guardrail, web hosting, S3 event rules and commands."
+  },
+  "config:infra/cdk.json": {
+   "name": "cdk.json",
+   "type": "config",
+   "summary": "CDK app config that runs app.py from the venv and sets context defaults: dev environment, Sonnet 4.6 model ID, Titan v2 embeddings at 1024 dimensions, Cognito callback and logout URLs, identity providers and provision-on-index."
+  },
+  "config:infra/pytest.ini": {
+   "name": "pytest.ini",
+   "type": "config",
+   "summary": "pytest config for the infra package pointing test discovery at tests and adding the package root and tests to the Python path."
+  },
+  "document:infra/requirements.txt": {
+   "name": "requirements.txt",
+   "type": "document",
+   "summary": "Python dependencies for the CDK app: pinned aws-cdk-lib and cdk-nag, constructs v10 and pytest."
+  },
+  "document:.kiro/skills/premium-frontend-ui/SKILL.md": {
+   "name": "SKILL.md",
+   "type": "document",
+   "summary": "Workspace skill guide for building premium, immersive frontend UIs, covering creative direction, motion, typography, layout structure and performance standards."
+  },
+  "document:.kiro/specs/README.md": {
+   "name": "README.md",
+   "type": "document",
+   "summary": "Spec index listing the nine ordered build specs (infrastructure through history/isolation) with their dependencies, plus project-wide assumptions, decisions and build rules every spec inherits."
+  },
+  "file:agents/__init__.py": {
+   "name": "__init__.py",
+   "type": "file",
+   "summary": "Root Python package marker for the agents tree, letting agent modules import each other as `agents.*`."
+  },
+  "file:agents/behavioral/__init__.py": {
+   "name": "__init__.py",
+   "type": "file",
+   "summary": "Empty package marker that makes the Behavioral specialist agent directory importable as a Python package."
+  },
+  "file:agents/company_researcher/__init__.py": {
+   "name": "__init__.py",
+   "type": "file",
+   "summary": "Empty package marker that makes the Company Researcher agent directory importable as a Python package."
+  },
+  "file:agents/experience_auditor/__init__.py": {
+   "name": "__init__.py",
+   "type": "file",
+   "summary": "Empty package marker that makes the Experience Auditor agent directory importable as a Python package."
+  },
+  "file:agents/grading/__init__.py": {
+   "name": "__init__.py",
+   "type": "file",
+   "summary": "Empty package marker that makes the Grading agent directory importable as a Python package."
+  },
+  "file:agents/profiler/__init__.py": {
+   "name": "__init__.py",
+   "type": "file",
+   "summary": "Empty package marker that makes the Profiler agent directory importable as a Python package."
+  },
+  "file:agents/router/__init__.py": {
+   "name": "__init__.py",
+   "type": "file",
+   "summary": "Empty package marker that makes the Router orchestrator agent directory importable as a Python package."
+  },
+  "file:agents/stubs/__init__.py": {
+   "name": "__init__.py",
+   "type": "file",
+   "summary": "Empty package marker that makes the stub specialists directory importable as a Python package."
+  },
+  "file:agents/technical/__init__.py": {
+   "name": "__init__.py",
+   "type": "file",
+   "summary": "Empty package marker that makes the Technical specialist agent directory importable as a Python package."
+  },
+  "document:agents/behavioral/prompt.txt": {
+   "name": "prompt.txt",
+   "type": "document",
+   "summary": "System prompt for the Behavioral agent: a hiring-manager persona asking STAR-based situational and past-behavior questions tied to JD competencies and the company brief."
+  },
+  "document:agents/behavioral/requirements.txt": {
+   "name": "requirements.txt",
+   "type": "document",
+   "summary": "Python dependency list for the Behavioral agent runtime: boto3, jsonschema and bedrock-agentcore."
+  },
+  "document:agents/company_researcher/prompt.txt": {
+   "name": "prompt.txt",
+   "type": "document",
+   "summary": "System prompt for the Company Researcher agent: a researcher that builds a sourced company brief (mission, values, products, news, themes) and creates company cards."
+  },
+  "document:agents/company_researcher/requirements.txt": {
+   "name": "requirements.txt",
+   "type": "document",
+   "summary": "Python dependency list for the Company Researcher agent runtime: boto3, jsonschema and bedrock-agentcore."
+  },
+  "document:agents/experience_auditor/prompt.txt": {
+   "name": "prompt.txt",
+   "type": "document",
+   "summary": "System prompt for the Experience Auditor agent: a skeptical Bar Raiser persona probing the candidate's resume claims for role, decisions, trade-offs and measurable impact."
+  },
+  "document:agents/experience_auditor/requirements.txt": {
+   "name": "requirements.txt",
+   "type": "document",
+   "summary": "Python dependency list for the Experience Auditor agent runtime: boto3, jsonschema and bedrock-agentcore."
+  },
+  "document:agents/grading/prompt.txt": {
+   "name": "prompt.txt",
+   "type": "document",
+   "summary": "System prompt for the Grading agent: a debrief lead that computes domain scores, a 0-100 readiness score, an improvement plan and history comparison as GradingHistory JSON."
+  },
+  "document:agents/grading/requirements.txt": {
+   "name": "requirements.txt",
+   "type": "document",
+   "summary": "Python dependency list for the Grading agent runtime: boto3, jsonschema and bedrock-agentcore."
+  },
+  "document:agents/technical/prompt.txt": {
+   "name": "prompt.txt",
+   "type": "document",
+   "summary": "System prompt for the Technical agent: a senior technical interviewer testing hard skills starting from critical gaps, using JD context from the knowledge base."
+  },
+  "document:agents/technical/requirements.txt": {
+   "name": "requirements.txt",
+   "type": "document",
+   "summary": "Python dependency list for the Technical agent runtime: boto3, jsonschema and bedrock-agentcore."
+  },
+  "document:agents/shared/contract.txt": {
+   "name": "contract.txt",
+   "type": "document",
+   "summary": "Shared Specialist Contract text appended to specialist prompts: rules for generating 8-12 flashcards per tab, evaluating transcribed answers (cleared/follow_up/failed), and Learning vs Grill mode feedback."
+  },
+  "file:agents/stubs/specialists.py": {
+   "name": "specialists.py",
+   "type": "file",
+   "summary": "Stand-in specialist implementations for local runs and tests that return schema-valid fixture flashcards per tab (plus a fixture company brief) and can be told to fail to exercise error paths."
+  },
+  "document:docs/post-deploy-checks.md": {
+   "name": "post-deploy-checks.md",
+   "type": "document",
+   "summary": "Ordered, read-only checklist to run after the first real AWS deploy, covering CDK bootstrap, the seven AgentCore runtimes, presigned audio uploads with retention tags, and other per-spec pass/fail checks."
+  },
+  "file:frontend/eslint.config.js": {
+   "name": "eslint.config.js",
+   "type": "file",
+   "summary": "ESLint flat config for the frontend combining recommended JS, typescript-eslint, jsx-a11y and react-hooks rules, ignoring generated API types and the MSW worker, with Node globals for scripts and config files."
+  },
+  "file:frontend/mock-public/mockServiceWorker.js": {
+   "name": "mockServiceWorker.js",
+   "type": "file",
+   "summary": "Vendored Mock Service Worker (MSW 3.0.9) script served only in mock mode; it intercepts fetches from registered clients and relays them to the page so the app can run against mocked APIs without AWS."
+  },
+  "file:frontend/playwright.config.ts": {
+   "name": "playwright.config.ts",
+   "type": "file",
+   "summary": "Playwright config for headless end-to-end tests against the MSW mock dev server, with a fake pre-allowed microphone, CI-aware retries and reporters, and a configurable port."
+  },
+  "file:frontend/playwright.screenshots.config.ts": {
+   "name": "playwright.screenshots.config.ts",
+   "type": "file",
+   "summary": "Separate Playwright config that runs only the screenshot and intro capture scripts to write design screenshots, outside the normal e2e run."
+  },
+  "file:frontend/scripts/gen-types.mjs": {
+   "name": "gen-types.mjs",
+   "type": "file",
+   "summary": "Build script that compiles the agents' shared JSON schemas into src/api/generated/schemas.ts with json-schema-to-typescript, with a --check mode that fails CI when the generated file is stale."
+  },
+  "file:frontend/src/intro/intro.css": {
+   "name": "intro.css",
+   "type": "file",
+   "summary": "Stylesheet for the landing intro animation: a laptop opens, shows the sign-in prompt and pushes in to the page on one percentage-keyed timeline that can be frozen at any progress for screenshots."
+  },
+  "file:frontend/src/styles.css": {
+   "name": "styles.css",
+   "type": "file",
+   "summary": "Main application stylesheet for layout and components (header, sign-in, buttons, mode toggle, session picker, tabs, flashcards, progress, results, settings, dialogs and motion), drawing every colour from the theme tokens."
+  },
+  "file:frontend/src/test/setup.ts": {
+   "name": "setup.ts",
+   "type": "file",
+   "summary": "Vitest setup that loads jest-dom matchers and cleans up React Testing Library renders after each test."
+  },
+  "file:frontend/src/theme/tokens.css": {
+   "name": "tokens.css",
+   "type": "file",
+   "summary": "Design tokens as CSS custom properties: brand and derived colours, hairlines, dot-matrix art, type families and other scales for the single light theme, mirroring tokens.ts."
+  },
+  "file:frontend/src/theme/tokens.ts": {
+   "name": "tokens.ts",
+   "type": "file",
+   "summary": "Single source of the colour palette and the list of foreground/background pairs the UI uses, plus WCAG relative-luminance and contrast helpers so a unit test can enforce AA contrast and parity with tokens.css."
+  },
+  "file:frontend/src/vite-env.d.ts": {
+   "name": "vite-env.d.ts",
+   "type": "file",
+   "summary": "Ambient type reference that pulls in Vite client types for the frontend TypeScript build."
+  },
+  "file:frontend/vite.config.ts": {
+   "name": "vite.config.ts",
+   "type": "file",
+   "summary": "Vite and Vitest configuration: React plugin, MSW public dir only in mock mode, fixed dev port, no sourcemaps, and a jsdom test environment with the shared setup file."
+  },
+  "file:infra/tenancy.py": {
+   "name": "tenancy.py",
+   "type": "file",
+   "summary": "Tenant-isolation checker for synthesized CDK templates: verifies every DynamoDB table and IAM policy on data paths is scoped to the user_id principal tag, with documented table and role exceptions."
+  },
+  "file:services/deletion/__init__.py": {
+   "name": "__init__.py",
+   "type": "file",
+   "summary": "Empty package marker for the deletion service, which holds the Lambda handlers that delete all of a user's data."
+  },
+  "file:services/grading/__init__.py": {
+   "name": "__init__.py",
+   "type": "file",
+   "summary": "Empty package marker for the grading service, which holds the Lambda handlers that grade interview sessions."
+  },
+  "file:services/ingestion/__init__.py": {
+   "name": "__init__.py",
+   "type": "file",
+   "summary": "Empty package marker for the ingestion service, which holds the resume and job description upload and indexing handlers."
+  },
+  "document:services/deletion/requirements.txt": {
+   "name": "requirements.txt",
+   "type": "document",
+   "summary": "Python dependencies bundled into the deletion Lambda asset: only jsonschema for shared schema validation, since boto3 ships with the runtime."
+  },
+  "document:services/grading/requirements.txt": {
+   "name": "requirements.txt",
+   "type": "document",
+   "summary": "Grading Lambda dependencies, which reuse the provisioning requirements because the grading asset bundles provisioning's notify and common modules."
+  },
+  "document:services/ingestion/requirements.txt": {
+   "name": "requirements.txt",
+   "type": "document",
+   "summary": "Ingestion Lambda dependencies: a pinned pypdf for extracting resume and JD text."
+  },
+  "document:services/provisioning/requirements.txt": {
+   "name": "requirements.txt",
+   "type": "document",
+   "summary": "Provisioning Lambda dependencies: jsonschema for schema validation and PyJWT plus cryptography for token handling."
+  },
+  "document:services/requirements-dev.txt": {
+   "name": "requirements-dev.txt",
+   "type": "document",
+   "summary": "Development and test dependencies for all services: ingestion requirements plus boto3, moto for DynamoDB/S3 mocks, pytest, jsonschema, PyJWT and cryptography."
+  },
+  "document:services/voice/requirements.txt": {
+   "name": "requirements.txt",
+   "type": "document",
+   "summary": "Voice Lambda dependencies, which reuse the provisioning requirements because the voice asset bundles provisioning's notify module."
+  },
+  "document:services/ingestion/README.md": {
+   "name": "README.md",
+   "type": "document",
+   "summary": "Ingestion service guide describing the upload-to-index flow (validation, S3 layout, EventBridge queue, chunking with metadata sidecars, Knowledge Base ingestion, two-version retention), chunk id format, request format and tests."
+  }
+ },
+ "totalNodes": 221,
+ "totalEdges": 661
+}

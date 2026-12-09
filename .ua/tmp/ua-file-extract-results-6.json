@@ -1,0 +1,4052 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 9,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 9,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 9,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "services/ingestion/aws.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 75,
+      "nonEmptyLines": 56,
+      "functions": [
+        {
+          "name": "use_tenant",
+          "startLine": 17,
+          "endLine": 41,
+          "params": [
+            "user_id"
+          ]
+        },
+        {
+          "name": "_current",
+          "startLine": 44,
+          "endLine": 45,
+          "params": []
+        },
+        {
+          "name": "s3",
+          "startLine": 49,
+          "endLine": 50,
+          "params": []
+        },
+        {
+          "name": "dynamodb",
+          "startLine": 54,
+          "endLine": 55,
+          "params": []
+        },
+        {
+          "name": "bedrock_agent",
+          "startLine": 59,
+          "endLine": 60,
+          "params": []
+        },
+        {
+          "name": "lambda_client",
+          "startLine": 64,
+          "endLine": 65,
+          "params": []
+        },
+        {
+          "name": "stepfunctions",
+          "startLine": 69,
+          "endLine": 70,
+          "params": []
+        },
+        {
+          "name": "ws_client",
+          "startLine": 74,
+          "endLine": 75,
+          "params": [
+            "endpoint_url"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "use_tenant",
+          "line": 17,
+          "isDefault": false
+        },
+        {
+          "name": "_current",
+          "line": 44,
+          "isDefault": false
+        },
+        {
+          "name": "s3",
+          "line": 48,
+          "isDefault": false
+        },
+        {
+          "name": "dynamodb",
+          "line": 53,
+          "isDefault": false
+        },
+        {
+          "name": "bedrock_agent",
+          "line": 58,
+          "isDefault": false
+        },
+        {
+          "name": "lambda_client",
+          "line": 63,
+          "isDefault": false
+        },
+        {
+          "name": "stepfunctions",
+          "line": 68,
+          "isDefault": false
+        },
+        {
+          "name": "ws_client",
+          "line": 73,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "use_tenant",
+          "callee": "ValueError",
+          "lineNumber": 21
+        },
+        {
+          "caller": "use_tenant",
+          "callee": "s3.cache_clear",
+          "lineNumber": 24
+        },
+        {
+          "caller": "use_tenant",
+          "callee": "dynamodb.cache_clear",
+          "lineNumber": 25
+        },
+        {
+          "caller": "use_tenant",
+          "callee": "os.environ.get",
+          "lineNumber": 26
+        },
+        {
+          "caller": "use_tenant",
+          "callee": "boto3.client(\"sts\").assume_role",
+          "lineNumber": 29
+        },
+        {
+          "caller": "use_tenant",
+          "callee": "boto3.client",
+          "lineNumber": 29
+        },
+        {
+          "caller": "use_tenant",
+          "callee": "hashlib.sha256(user_id.encode()).hexdigest",
+          "lineNumber": 31
+        },
+        {
+          "caller": "use_tenant",
+          "callee": "hashlib.sha256",
+          "lineNumber": 31
+        },
+        {
+          "caller": "use_tenant",
+          "callee": "user_id.encode",
+          "lineNumber": 31
+        },
+        {
+          "caller": "use_tenant",
+          "callee": "boto3.Session",
+          "lineNumber": 35
+        },
+        {
+          "caller": "use_tenant",
+          "callee": "s3.cache_clear",
+          "lineNumber": 40
+        },
+        {
+          "caller": "use_tenant",
+          "callee": "dynamodb.cache_clear",
+          "lineNumber": 41
+        },
+        {
+          "caller": "_current",
+          "callee": "boto3.Session",
+          "lineNumber": 45
+        },
+        {
+          "caller": "s3",
+          "callee": "_current().client",
+          "lineNumber": 50
+        },
+        {
+          "caller": "s3",
+          "callee": "_current",
+          "lineNumber": 50
+        },
+        {
+          "caller": "dynamodb",
+          "callee": "_current().resource",
+          "lineNumber": 55
+        },
+        {
+          "caller": "dynamodb",
+          "callee": "_current",
+          "lineNumber": 55
+        },
+        {
+          "caller": "bedrock_agent",
+          "callee": "boto3.client",
+          "lineNumber": 60
+        },
+        {
+          "caller": "lambda_client",
+          "callee": "boto3.client",
+          "lineNumber": 65
+        },
+        {
+          "caller": "stepfunctions",
+          "callee": "boto3.client",
+          "lineNumber": 70
+        },
+        {
+          "caller": "ws_client",
+          "callee": "boto3.client",
+          "lineNumber": 75
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 8,
+        "functionCount": 8,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "services/ingestion/common.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 158,
+      "nonEmptyLines": 121,
+      "functions": [
+        {
+          "name": "env",
+          "startLine": 33,
+          "endLine": 37,
+          "params": [
+            "name"
+          ]
+        },
+        {
+          "name": "response",
+          "startLine": 40,
+          "endLine": 45,
+          "params": [
+            "status",
+            "body"
+          ]
+        },
+        {
+          "name": "user_id_from_event",
+          "startLine": 48,
+          "endLine": 56,
+          "params": [
+            "event"
+          ]
+        },
+        {
+          "name": "session_id_from_path",
+          "startLine": 59,
+          "endLine": 64,
+          "params": [
+            "event"
+          ]
+        },
+        {
+          "name": "parse_json_body",
+          "startLine": 67,
+          "endLine": 82,
+          "params": [
+            "event"
+          ]
+        },
+        {
+          "name": "decode_file",
+          "startLine": 85,
+          "endLine": 100,
+          "params": [
+            "body"
+          ]
+        },
+        {
+          "name": "safe_filename",
+          "startLine": 103,
+          "endLine": 106,
+          "params": [
+            "name"
+          ]
+        },
+        {
+          "name": "resume_key",
+          "startLine": 109,
+          "endLine": 110,
+          "params": [
+            "user_id",
+            "version",
+            "filename"
+          ]
+        },
+        {
+          "name": "jd_key",
+          "startLine": 113,
+          "endLine": 114,
+          "params": [
+            "user_id",
+            "session_id",
+            "filename"
+          ]
+        },
+        {
+          "name": "chunk_root",
+          "startLine": 117,
+          "endLine": 125,
+          "params": [
+            "user_id",
+            "source_type",
+            "ref"
+          ]
+        },
+        {
+          "name": "chunk_key",
+          "startLine": 128,
+          "endLine": 132,
+          "params": [
+            "user_id",
+            "chunk_id"
+          ]
+        },
+        {
+          "name": "parse_upload_key",
+          "startLine": 139,
+          "endLine": 154,
+          "params": [
+            "key"
+          ]
+        },
+        {
+          "name": "_valid_user",
+          "startLine": 157,
+          "endLine": 158,
+          "params": [
+            "user_id"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "IngestionError",
+          "startLine": 24,
+          "endLine": 30,
+          "methods": [
+            "__init__"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "IngestionError",
+          "line": 24,
+          "isDefault": false
+        },
+        {
+          "name": "env",
+          "line": 33,
+          "isDefault": false
+        },
+        {
+          "name": "response",
+          "line": 40,
+          "isDefault": false
+        },
+        {
+          "name": "user_id_from_event",
+          "line": 48,
+          "isDefault": false
+        },
+        {
+          "name": "session_id_from_path",
+          "line": 59,
+          "isDefault": false
+        },
+        {
+          "name": "parse_json_body",
+          "line": 67,
+          "isDefault": false
+        },
+        {
+          "name": "decode_file",
+          "line": 85,
+          "isDefault": false
+        },
+        {
+          "name": "safe_filename",
+          "line": 103,
+          "isDefault": false
+        },
+        {
+          "name": "resume_key",
+          "line": 109,
+          "isDefault": false
+        },
+        {
+          "name": "jd_key",
+          "line": 113,
+          "isDefault": false
+        },
+        {
+          "name": "chunk_root",
+          "line": 117,
+          "isDefault": false
+        },
+        {
+          "name": "chunk_key",
+          "line": 128,
+          "isDefault": false
+        },
+        {
+          "name": "parse_upload_key",
+          "line": 139,
+          "isDefault": false
+        },
+        {
+          "name": "_valid_user",
+          "line": 157,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "__init__",
+          "callee": "super().__init__",
+          "lineNumber": 28
+        },
+        {
+          "caller": "__init__",
+          "callee": "super",
+          "lineNumber": 28
+        },
+        {
+          "caller": "env",
+          "callee": "os.environ.get",
+          "lineNumber": 34
+        },
+        {
+          "caller": "env",
+          "callee": "RuntimeError",
+          "lineNumber": 36
+        },
+        {
+          "caller": "response",
+          "callee": "json.dumps",
+          "lineNumber": 44
+        },
+        {
+          "caller": "user_id_from_event",
+          "callee": "IngestionError",
+          "lineNumber": 53
+        },
+        {
+          "caller": "user_id_from_event",
+          "callee": "isinstance",
+          "lineNumber": 54
+        },
+        {
+          "caller": "user_id_from_event",
+          "callee": "_USER_ID.match",
+          "lineNumber": 54
+        },
+        {
+          "caller": "user_id_from_event",
+          "callee": "IngestionError",
+          "lineNumber": 55
+        },
+        {
+          "caller": "session_id_from_path",
+          "callee": "(event.get(\"pathParameters\") or {}).get",
+          "lineNumber": 61
+        },
+        {
+          "caller": "session_id_from_path",
+          "callee": "event.get",
+          "lineNumber": 61
+        },
+        {
+          "caller": "session_id_from_path",
+          "callee": "isinstance",
+          "lineNumber": 62
+        },
+        {
+          "caller": "session_id_from_path",
+          "callee": "_ID.match",
+          "lineNumber": 62
+        },
+        {
+          "caller": "session_id_from_path",
+          "callee": "IngestionError",
+          "lineNumber": 63
+        },
+        {
+          "caller": "parse_json_body",
+          "callee": "event.get",
+          "lineNumber": 68
+        },
+        {
+          "caller": "parse_json_body",
+          "callee": "IngestionError",
+          "lineNumber": 70
+        },
+        {
+          "caller": "parse_json_body",
+          "callee": "event.get",
+          "lineNumber": 71
+        },
+        {
+          "caller": "parse_json_body",
+          "callee": "base64.b64decode(raw).decode",
+          "lineNumber": 73
+        },
+        {
+          "caller": "parse_json_body",
+          "callee": "base64.b64decode",
+          "lineNumber": 73
+        },
+        {
+          "caller": "parse_json_body",
+          "callee": "IngestionError",
+          "lineNumber": 75
+        },
+        {
+          "caller": "parse_json_body",
+          "callee": "json.loads",
+          "lineNumber": 77
+        },
+        {
+          "caller": "parse_json_body",
+          "callee": "IngestionError",
+          "lineNumber": 79
+        },
+        {
+          "caller": "parse_json_body",
+          "callee": "isinstance",
+          "lineNumber": 80
+        },
+        {
+          "caller": "parse_json_body",
+          "callee": "IngestionError",
+          "lineNumber": 81
+        },
+        {
+          "caller": "decode_file",
+          "callee": "body.get",
+          "lineNumber": 87
+        },
+        {
+          "caller": "decode_file",
+          "callee": "body.get",
+          "lineNumber": 88
+        },
+        {
+          "caller": "decode_file",
+          "callee": "isinstance",
+          "lineNumber": 89
+        },
+        {
+          "caller": "decode_file",
+          "callee": "isinstance",
+          "lineNumber": 89
+        },
+        {
+          "caller": "decode_file",
+          "callee": "IngestionError",
+          "lineNumber": 90
+        },
+        {
+          "caller": "decode_file",
+          "callee": "len",
+          "lineNumber": 92
+        },
+        {
+          "caller": "decode_file",
+          "callee": "IngestionError",
+          "lineNumber": 93
+        },
+        {
+          "caller": "decode_file",
+          "callee": "base64.b64decode",
+          "lineNumber": 95
+        },
+        {
+          "caller": "decode_file",
+          "callee": "IngestionError",
+          "lineNumber": 97
+        },
+        {
+          "caller": "decode_file",
+          "callee": "len",
+          "lineNumber": 98
+        },
+        {
+          "caller": "decode_file",
+          "callee": "IngestionError",
+          "lineNumber": 99
+        },
+        {
+          "caller": "decode_file",
+          "callee": "safe_filename",
+          "lineNumber": 100
+        },
+        {
+          "caller": "safe_filename",
+          "callee": "name.replace(\"\\\\\", \"/\").rsplit",
+          "lineNumber": 104
+        },
+        {
+          "caller": "safe_filename",
+          "callee": "name.replace",
+          "lineNumber": 104
+        },
+        {
+          "caller": "safe_filename",
+          "callee": "_SAFE_NAME.sub(\"_\", base).strip",
+          "lineNumber": 105
+        },
+        {
+          "caller": "safe_filename",
+          "callee": "_SAFE_NAME.sub",
+          "lineNumber": 105
+        },
+        {
+          "caller": "chunk_key",
+          "callee": "chunk_id.split",
+          "lineNumber": 130
+        },
+        {
+          "caller": "chunk_key",
+          "callee": "ref.removeprefix",
+          "lineNumber": 131
+        },
+        {
+          "caller": "chunk_key",
+          "callee": "chunk_root",
+          "lineNumber": 132
+        },
+        {
+          "caller": "chunk_key",
+          "callee": "rest.replace",
+          "lineNumber": 132
+        },
+        {
+          "caller": "parse_upload_key",
+          "callee": "isinstance",
+          "lineNumber": 147
+        },
+        {
+          "caller": "parse_upload_key",
+          "callee": "_RESUME_KEY.match",
+          "lineNumber": 148
+        },
+        {
+          "caller": "parse_upload_key",
+          "callee": "_valid_user",
+          "lineNumber": 149
+        },
+        {
+          "caller": "parse_upload_key",
+          "callee": "int",
+          "lineNumber": 150
+        },
+        {
+          "caller": "parse_upload_key",
+          "callee": "_JD_KEY.match",
+          "lineNumber": 151
+        },
+        {
+          "caller": "parse_upload_key",
+          "callee": "_valid_user",
+          "lineNumber": 152
+        },
+        {
+          "caller": "parse_upload_key",
+          "callee": "_ID.match",
+          "lineNumber": 152
+        },
+        {
+          "caller": "_valid_user",
+          "callee": "bool",
+          "lineNumber": 158
+        },
+        {
+          "caller": "_valid_user",
+          "callee": "_USER_ID.match",
+          "lineNumber": 158
+        },
+        {
+          "caller": "_valid_user",
+          "callee": "CHUNK_PREFIX.rstrip",
+          "lineNumber": 158
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 14,
+        "functionCount": 13,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "services/ingestion/extract.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 102,
+      "nonEmptyLines": 86,
+      "functions": [
+        {
+          "name": "file_type",
+          "startLine": 17,
+          "endLine": 22,
+          "params": [
+            "filename"
+          ]
+        },
+        {
+          "name": "extract_text",
+          "startLine": 25,
+          "endLine": 41,
+          "params": [
+            "filename",
+            "data"
+          ]
+        },
+        {
+          "name": "_pdf",
+          "startLine": 44,
+          "endLine": 57,
+          "params": [
+            "data"
+          ]
+        },
+        {
+          "name": "_docx",
+          "startLine": 60,
+          "endLine": 86,
+          "params": [
+            "data"
+          ]
+        },
+        {
+          "name": "_txt",
+          "startLine": 89,
+          "endLine": 95,
+          "params": [
+            "data"
+          ]
+        },
+        {
+          "name": "_clean",
+          "startLine": 98,
+          "endLine": 102,
+          "params": [
+            "text"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "file_type",
+          "line": 17,
+          "isDefault": false
+        },
+        {
+          "name": "extract_text",
+          "line": 25,
+          "isDefault": false
+        },
+        {
+          "name": "_pdf",
+          "line": 44,
+          "isDefault": false
+        },
+        {
+          "name": "_docx",
+          "line": 60,
+          "isDefault": false
+        },
+        {
+          "name": "_txt",
+          "line": 89,
+          "isDefault": false
+        },
+        {
+          "name": "_clean",
+          "line": 98,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "file_type",
+          "callee": "filename.lower",
+          "lineNumber": 18
+        },
+        {
+          "caller": "file_type",
+          "callee": "lower.endswith",
+          "lineNumber": 20
+        },
+        {
+          "caller": "file_type",
+          "callee": "IngestionError",
+          "lineNumber": 22
+        },
+        {
+          "caller": "extract_text",
+          "callee": "file_type",
+          "lineNumber": 27
+        },
+        {
+          "caller": "extract_text",
+          "callee": "IngestionError",
+          "lineNumber": 29
+        },
+        {
+          "caller": "extract_text",
+          "callee": "len",
+          "lineNumber": 30
+        },
+        {
+          "caller": "extract_text",
+          "callee": "IngestionError",
+          "lineNumber": 31
+        },
+        {
+          "caller": "extract_text",
+          "callee": "_pdf",
+          "lineNumber": 33
+        },
+        {
+          "caller": "extract_text",
+          "callee": "_docx",
+          "lineNumber": 35
+        },
+        {
+          "caller": "extract_text",
+          "callee": "_txt",
+          "lineNumber": 37
+        },
+        {
+          "caller": "extract_text",
+          "callee": "_clean",
+          "lineNumber": 38
+        },
+        {
+          "caller": "extract_text",
+          "callee": "IngestionError",
+          "lineNumber": 40
+        },
+        {
+          "caller": "_pdf",
+          "callee": "data.lstrip().startswith",
+          "lineNumber": 45
+        },
+        {
+          "caller": "_pdf",
+          "callee": "data.lstrip",
+          "lineNumber": 45
+        },
+        {
+          "caller": "_pdf",
+          "callee": "IngestionError",
+          "lineNumber": 46
+        },
+        {
+          "caller": "_pdf",
+          "callee": "PdfReader",
+          "lineNumber": 50
+        },
+        {
+          "caller": "_pdf",
+          "callee": "io.BytesIO",
+          "lineNumber": 50
+        },
+        {
+          "caller": "_pdf",
+          "callee": "IngestionError",
+          "lineNumber": 52
+        },
+        {
+          "caller": "_pdf",
+          "callee": "\"\\n\".join",
+          "lineNumber": 53
+        },
+        {
+          "caller": "_pdf",
+          "callee": "page.extract_text",
+          "lineNumber": 53
+        },
+        {
+          "caller": "_pdf",
+          "callee": "IngestionError",
+          "lineNumber": 57
+        },
+        {
+          "caller": "_docx",
+          "callee": "zipfile.ZipFile",
+          "lineNumber": 62
+        },
+        {
+          "caller": "_docx",
+          "callee": "io.BytesIO",
+          "lineNumber": 62
+        },
+        {
+          "caller": "_docx",
+          "callee": "zf.getinfo",
+          "lineNumber": 63
+        },
+        {
+          "caller": "_docx",
+          "callee": "IngestionError",
+          "lineNumber": 65
+        },
+        {
+          "caller": "_docx",
+          "callee": "ElementTree.fromstring",
+          "lineNumber": 66
+        },
+        {
+          "caller": "_docx",
+          "callee": "zf.read",
+          "lineNumber": 66
+        },
+        {
+          "caller": "_docx",
+          "callee": "IngestionError",
+          "lineNumber": 70
+        },
+        {
+          "caller": "_docx",
+          "callee": "root.iter",
+          "lineNumber": 72
+        },
+        {
+          "caller": "_docx",
+          "callee": "para.iter",
+          "lineNumber": 74
+        },
+        {
+          "caller": "_docx",
+          "callee": "parts.append",
+          "lineNumber": 76
+        },
+        {
+          "caller": "_docx",
+          "callee": "parts.append",
+          "lineNumber": 78
+        },
+        {
+          "caller": "_docx",
+          "callee": "parts.append",
+          "lineNumber": 80
+        },
+        {
+          "caller": "_docx",
+          "callee": "\"\".join",
+          "lineNumber": 81
+        },
+        {
+          "caller": "_docx",
+          "callee": "para.find",
+          "lineNumber": 83
+        },
+        {
+          "caller": "_docx",
+          "callee": "text.strip",
+          "lineNumber": 83
+        },
+        {
+          "caller": "_docx",
+          "callee": "text.strip",
+          "lineNumber": 84
+        },
+        {
+          "caller": "_docx",
+          "callee": "lines.append",
+          "lineNumber": 85
+        },
+        {
+          "caller": "_docx",
+          "callee": "\"\\n\".join",
+          "lineNumber": 86
+        },
+        {
+          "caller": "_txt",
+          "callee": "IngestionError",
+          "lineNumber": 91
+        },
+        {
+          "caller": "_txt",
+          "callee": "data.decode",
+          "lineNumber": 93
+        },
+        {
+          "caller": "_txt",
+          "callee": "IngestionError",
+          "lineNumber": 95
+        },
+        {
+          "caller": "_clean",
+          "callee": "text.replace(\"\\r\\n\", \"\\n\").replace(\"\\r\", \"\\n\").replace",
+          "lineNumber": 99
+        },
+        {
+          "caller": "_clean",
+          "callee": "text.replace(\"\\r\\n\", \"\\n\").replace",
+          "lineNumber": 99
+        },
+        {
+          "caller": "_clean",
+          "callee": "text.replace",
+          "lineNumber": 99
+        },
+        {
+          "caller": "_clean",
+          "callee": "re.sub",
+          "lineNumber": 100
+        },
+        {
+          "caller": "_clean",
+          "callee": "re.sub",
+          "lineNumber": 101
+        },
+        {
+          "caller": "_clean",
+          "callee": "text.strip",
+          "lineNumber": 102
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 6,
+        "functionCount": 6,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "services/ingestion/handlers.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 157,
+      "nonEmptyLines": 132,
+      "functions": [
+        {
+          "name": "_put",
+          "startLine": 30,
+          "endLine": 31,
+          "params": [
+            "key",
+            "data",
+            "content_type"
+          ]
+        },
+        {
+          "name": "_guard",
+          "startLine": 34,
+          "endLine": 45,
+          "params": [
+            "fn"
+          ]
+        },
+        {
+          "name": "_identity_provider",
+          "startLine": 48,
+          "endLine": 51,
+          "params": [
+            "event"
+          ]
+        },
+        {
+          "name": "resume_upload",
+          "startLine": 55,
+          "endLine": 66,
+          "params": [
+            "event",
+            "context"
+          ]
+        },
+        {
+          "name": "_clip",
+          "startLine": 69,
+          "endLine": 70,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "create_session",
+          "startLine": 74,
+          "endLine": 111,
+          "params": [
+            "event",
+            "context"
+          ]
+        },
+        {
+          "name": "list_sessions",
+          "startLine": 115,
+          "endLine": 119,
+          "params": [
+            "event",
+            "context"
+          ]
+        },
+        {
+          "name": "index_refresh",
+          "startLine": 123,
+          "endLine": 134,
+          "params": [
+            "event",
+            "context"
+          ]
+        },
+        {
+          "name": "index_document",
+          "startLine": 137,
+          "endLine": 150,
+          "params": [
+            "event",
+            "context"
+          ]
+        },
+        {
+          "name": "cleanup",
+          "startLine": 153,
+          "endLine": 157,
+          "params": [
+            "event",
+            "context"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "_put",
+          "line": 30,
+          "isDefault": false
+        },
+        {
+          "name": "_guard",
+          "line": 34,
+          "isDefault": false
+        },
+        {
+          "name": "_identity_provider",
+          "line": 48,
+          "isDefault": false
+        },
+        {
+          "name": "resume_upload",
+          "line": 54,
+          "isDefault": false
+        },
+        {
+          "name": "_clip",
+          "line": 69,
+          "isDefault": false
+        },
+        {
+          "name": "create_session",
+          "line": 73,
+          "isDefault": false
+        },
+        {
+          "name": "list_sessions",
+          "line": 114,
+          "isDefault": false
+        },
+        {
+          "name": "index_refresh",
+          "line": 122,
+          "isDefault": false
+        },
+        {
+          "name": "index_document",
+          "line": 137,
+          "isDefault": false
+        },
+        {
+          "name": "cleanup",
+          "line": 153,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "_put",
+          "callee": "aws.s3().put_object",
+          "lineNumber": 31
+        },
+        {
+          "caller": "_put",
+          "callee": "aws.s3",
+          "lineNumber": 31
+        },
+        {
+          "caller": "_put",
+          "callee": "env",
+          "lineNumber": 31
+        },
+        {
+          "caller": "wrapper",
+          "callee": "fn",
+          "lineNumber": 37
+        },
+        {
+          "caller": "wrapper",
+          "callee": "response",
+          "lineNumber": 39
+        },
+        {
+          "caller": "wrapper",
+          "callee": "log.exception",
+          "lineNumber": 41
+        },
+        {
+          "caller": "wrapper",
+          "callee": "response",
+          "lineNumber": 42
+        },
+        {
+          "caller": "_identity_provider",
+          "callee": "str",
+          "lineNumber": 50
+        },
+        {
+          "caller": "_identity_provider",
+          "callee": "event[\"requestContext\"][\"authorizer\"][\"claims\"].get",
+          "lineNumber": 50
+        },
+        {
+          "caller": "_identity_provider",
+          "callee": "username.split(\"_\", 1)[0].lower",
+          "lineNumber": 51
+        },
+        {
+          "caller": "_identity_provider",
+          "callee": "username.split",
+          "lineNumber": 51
+        },
+        {
+          "caller": "resume_upload",
+          "callee": "user_id_from_event",
+          "lineNumber": 57
+        },
+        {
+          "caller": "resume_upload",
+          "callee": "aws.use_tenant",
+          "lineNumber": 58
+        },
+        {
+          "caller": "resume_upload",
+          "callee": "decode_file",
+          "lineNumber": 59
+        },
+        {
+          "caller": "resume_upload",
+          "callee": "parse_json_body",
+          "lineNumber": 59
+        },
+        {
+          "caller": "resume_upload",
+          "callee": "extract_text",
+          "lineNumber": 60
+        },
+        {
+          "caller": "resume_upload",
+          "callee": "store.bump_resume_version",
+          "lineNumber": 61
+        },
+        {
+          "caller": "resume_upload",
+          "callee": "_identity_provider",
+          "lineNumber": 61
+        },
+        {
+          "caller": "resume_upload",
+          "callee": "resume_key",
+          "lineNumber": 62
+        },
+        {
+          "caller": "resume_upload",
+          "callee": "_put",
+          "lineNumber": 63
+        },
+        {
+          "caller": "resume_upload",
+          "callee": "store.set_resume_key",
+          "lineNumber": 64
+        },
+        {
+          "caller": "resume_upload",
+          "callee": "store.set_resume_status",
+          "lineNumber": 65
+        },
+        {
+          "caller": "resume_upload",
+          "callee": "response",
+          "lineNumber": 66
+        },
+        {
+          "caller": "_clip",
+          "callee": "value.strip",
+          "lineNumber": 70
+        },
+        {
+          "caller": "_clip",
+          "callee": "isinstance",
+          "lineNumber": 70
+        },
+        {
+          "caller": "create_session",
+          "callee": "user_id_from_event",
+          "lineNumber": 76
+        },
+        {
+          "caller": "create_session",
+          "callee": "aws.use_tenant",
+          "lineNumber": 77
+        },
+        {
+          "caller": "create_session",
+          "callee": "parse_json_body",
+          "lineNumber": 78
+        },
+        {
+          "caller": "create_session",
+          "callee": "body.get",
+          "lineNumber": 79
+        },
+        {
+          "caller": "create_session",
+          "callee": "isinstance",
+          "lineNumber": 81
+        },
+        {
+          "caller": "create_session",
+          "callee": "text.strip",
+          "lineNumber": 81
+        },
+        {
+          "caller": "create_session",
+          "callee": "IngestionError",
+          "lineNumber": 82
+        },
+        {
+          "caller": "create_session",
+          "callee": "len",
+          "lineNumber": 83
+        },
+        {
+          "caller": "create_session",
+          "callee": "IngestionError",
+          "lineNumber": 84
+        },
+        {
+          "caller": "create_session",
+          "callee": "text.encode",
+          "lineNumber": 85
+        },
+        {
+          "caller": "create_session",
+          "callee": "decode_file",
+          "lineNumber": 87
+        },
+        {
+          "caller": "create_session",
+          "callee": "extract_text",
+          "lineNumber": 88
+        },
+        {
+          "caller": "create_session",
+          "callee": "read_jd_header",
+          "lineNumber": 89
+        },
+        {
+          "caller": "create_session",
+          "callee": "_clip",
+          "lineNumber": 90
+        },
+        {
+          "caller": "create_session",
+          "callee": "body.get",
+          "lineNumber": 90
+        },
+        {
+          "caller": "create_session",
+          "callee": "_clip",
+          "lineNumber": 91
+        },
+        {
+          "caller": "create_session",
+          "callee": "body.get",
+          "lineNumber": 91
+        },
+        {
+          "caller": "create_session",
+          "callee": "store.get_profile",
+          "lineNumber": 93
+        },
+        {
+          "caller": "create_session",
+          "callee": "uuid.uuid4",
+          "lineNumber": 94
+        },
+        {
+          "caller": "create_session",
+          "callee": "jd_key",
+          "lineNumber": 95
+        },
+        {
+          "caller": "create_session",
+          "callee": "safe_filename",
+          "lineNumber": 95
+        },
+        {
+          "caller": "create_session",
+          "callee": "store.put_session",
+          "lineNumber": 96
+        },
+        {
+          "caller": "create_session",
+          "callee": "int",
+          "lineNumber": 103
+        },
+        {
+          "caller": "create_session",
+          "callee": "profile.get",
+          "lineNumber": 103
+        },
+        {
+          "caller": "create_session",
+          "callee": "profile.get(\"preferences\", {}).get",
+          "lineNumber": 105
+        },
+        {
+          "caller": "create_session",
+          "callee": "profile.get",
+          "lineNumber": 105
+        },
+        {
+          "caller": "create_session",
+          "callee": "store.now",
+          "lineNumber": 107
+        },
+        {
+          "caller": "create_session",
+          "callee": "_put",
+          "lineNumber": 110
+        },
+        {
+          "caller": "create_session",
+          "callee": "response",
+          "lineNumber": 111
+        },
+        {
+          "caller": "list_sessions",
+          "callee": "user_id_from_event",
+          "lineNumber": 117
+        },
+        {
+          "caller": "list_sessions",
+          "callee": "aws.use_tenant",
+          "lineNumber": 118
+        },
+        {
+          "caller": "list_sessions",
+          "callee": "response",
+          "lineNumber": 119
+        },
+        {
+          "caller": "list_sessions",
+          "callee": "store.list_sessions",
+          "lineNumber": 119
+        },
+        {
+          "caller": "index_refresh",
+          "callee": "user_id_from_event",
+          "lineNumber": 125
+        },
+        {
+          "caller": "index_refresh",
+          "callee": "session_id_from_path",
+          "lineNumber": 126
+        },
+        {
+          "caller": "index_refresh",
+          "callee": "aws.use_tenant",
+          "lineNumber": 127
+        },
+        {
+          "caller": "index_refresh",
+          "callee": "store.get_session",
+          "lineNumber": 128
+        },
+        {
+          "caller": "index_refresh",
+          "callee": "IngestionError",
+          "lineNumber": 129
+        },
+        {
+          "caller": "index_refresh",
+          "callee": "store.refresh_index_version",
+          "lineNumber": 131
+        },
+        {
+          "caller": "index_refresh",
+          "callee": "IngestionError",
+          "lineNumber": 133
+        },
+        {
+          "caller": "index_refresh",
+          "callee": "response",
+          "lineNumber": 134
+        },
+        {
+          "caller": "index_document",
+          "callee": "event.get",
+          "lineNumber": 139
+        },
+        {
+          "caller": "index_document",
+          "callee": "json.loads(record[\"body\"]).get",
+          "lineNumber": 140
+        },
+        {
+          "caller": "index_document",
+          "callee": "json.loads",
+          "lineNumber": 140
+        },
+        {
+          "caller": "index_document",
+          "callee": "(detail.get(\"object\") or {}).get",
+          "lineNumber": 141
+        },
+        {
+          "caller": "index_document",
+          "callee": "detail.get",
+          "lineNumber": 141
+        },
+        {
+          "caller": "index_document",
+          "callee": "(detail.get(\"bucket\") or {}).get",
+          "lineNumber": 142
+        },
+        {
+          "caller": "index_document",
+          "callee": "detail.get",
+          "lineNumber": 142
+        },
+        {
+          "caller": "index_document",
+          "callee": "env",
+          "lineNumber": 142
+        },
+        {
+          "caller": "index_document",
+          "callee": "log.info",
+          "lineNumber": 143
+        },
+        {
+          "caller": "index_document",
+          "callee": "int",
+          "lineNumber": 145
+        },
+        {
+          "caller": "index_document",
+          "callee": "record.get(\"attributes\", {}).get",
+          "lineNumber": 145
+        },
+        {
+          "caller": "index_document",
+          "callee": "record.get",
+          "lineNumber": 145
+        },
+        {
+          "caller": "index_document",
+          "callee": "indexer.process_object",
+          "lineNumber": 146
+        },
+        {
+          "caller": "index_document",
+          "callee": "log.info",
+          "lineNumber": 149
+        },
+        {
+          "caller": "cleanup",
+          "callee": "event.get",
+          "lineNumber": 154
+        },
+        {
+          "caller": "cleanup",
+          "callee": "ValueError",
+          "lineNumber": 156
+        },
+        {
+          "caller": "cleanup",
+          "callee": "indexer.cleanup",
+          "lineNumber": 157
+        }
+      ],
+      "metrics": {
+        "importCount": 6,
+        "exportCount": 10,
+        "functionCount": 10,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "services/ingestion/indexer.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 218,
+      "nonEmptyLines": 190,
+      "functions": [
+        {
+          "name": "write_chunks",
+          "startLine": 21,
+          "endLine": 34,
+          "params": [
+            "user_id",
+            "chunks"
+          ]
+        },
+        {
+          "name": "_start_job",
+          "startLine": 37,
+          "endLine": 47,
+          "params": [
+            "remaining_ms"
+          ]
+        },
+        {
+          "name": "run_ingestion",
+          "startLine": 50,
+          "endLine": 66,
+          "params": [
+            "remaining_ms"
+          ]
+        },
+        {
+          "name": "finish",
+          "startLine": 69,
+          "endLine": 91,
+          "params": [
+            "user_id",
+            "target",
+            "ok",
+            "reason"
+          ]
+        },
+        {
+          "name": "_remember_refresh",
+          "startLine": 94,
+          "endLine": 99,
+          "params": [
+            "user_id",
+            "version"
+          ]
+        },
+        {
+          "name": "_start_provisioning",
+          "startLine": 102,
+          "endLine": 120,
+          "params": [
+            "user_id",
+            "session_id"
+          ]
+        },
+        {
+          "name": "_start_execution",
+          "startLine": 123,
+          "endLine": 132,
+          "params": [
+            "user_id",
+            "session_id",
+            "index_version"
+          ]
+        },
+        {
+          "name": "_start_waiting_sessions",
+          "startLine": 135,
+          "endLine": 157,
+          "params": [
+            "user_id",
+            "version"
+          ]
+        },
+        {
+          "name": "_start_cleanup",
+          "startLine": 160,
+          "endLine": 165,
+          "params": [
+            "user_id"
+          ]
+        },
+        {
+          "name": "process_object",
+          "startLine": 168,
+          "endLine": 204,
+          "params": [
+            "key",
+            "remaining_ms",
+            "last_attempt"
+          ]
+        },
+        {
+          "name": "cleanup",
+          "startLine": 207,
+          "endLine": 218,
+          "params": [
+            "user_id"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "Retry",
+          "startLine": 17,
+          "endLine": 18,
+          "methods": [],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "Retry",
+          "line": 17,
+          "isDefault": false
+        },
+        {
+          "name": "write_chunks",
+          "line": 21,
+          "isDefault": false
+        },
+        {
+          "name": "_start_job",
+          "line": 37,
+          "isDefault": false
+        },
+        {
+          "name": "run_ingestion",
+          "line": 50,
+          "isDefault": false
+        },
+        {
+          "name": "finish",
+          "line": 69,
+          "isDefault": false
+        },
+        {
+          "name": "_remember_refresh",
+          "line": 94,
+          "isDefault": false
+        },
+        {
+          "name": "_start_provisioning",
+          "line": 102,
+          "isDefault": false
+        },
+        {
+          "name": "_start_execution",
+          "line": 123,
+          "isDefault": false
+        },
+        {
+          "name": "_start_waiting_sessions",
+          "line": 135,
+          "isDefault": false
+        },
+        {
+          "name": "_start_cleanup",
+          "line": 160,
+          "isDefault": false
+        },
+        {
+          "name": "process_object",
+          "line": 168,
+          "isDefault": false
+        },
+        {
+          "name": "cleanup",
+          "line": 207,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "write_chunks",
+          "callee": "ValueError",
+          "lineNumber": 24
+        },
+        {
+          "caller": "write_chunks",
+          "callee": "aws.s3",
+          "lineNumber": 25
+        },
+        {
+          "caller": "write_chunks",
+          "callee": "env",
+          "lineNumber": 26
+        },
+        {
+          "caller": "write_chunks",
+          "callee": "c.metadata.get",
+          "lineNumber": 28
+        },
+        {
+          "caller": "write_chunks",
+          "callee": "ValueError",
+          "lineNumber": 29
+        },
+        {
+          "caller": "write_chunks",
+          "callee": "chunk_key",
+          "lineNumber": 30
+        },
+        {
+          "caller": "write_chunks",
+          "callee": "s3.put_object",
+          "lineNumber": 31
+        },
+        {
+          "caller": "write_chunks",
+          "callee": "c.text.encode",
+          "lineNumber": 31
+        },
+        {
+          "caller": "write_chunks",
+          "callee": "json.dumps({\"metadataAttributes\": c.metadata}).encode",
+          "lineNumber": 32
+        },
+        {
+          "caller": "write_chunks",
+          "callee": "json.dumps",
+          "lineNumber": 32
+        },
+        {
+          "caller": "write_chunks",
+          "callee": "s3.put_object",
+          "lineNumber": 33
+        },
+        {
+          "caller": "write_chunks",
+          "callee": "len",
+          "lineNumber": 34
+        },
+        {
+          "caller": "_start_job",
+          "callee": "aws.bedrock_agent",
+          "lineNumber": 38
+        },
+        {
+          "caller": "_start_job",
+          "callee": "agent.start_ingestion_job",
+          "lineNumber": 41
+        },
+        {
+          "caller": "_start_job",
+          "callee": "env",
+          "lineNumber": 41
+        },
+        {
+          "caller": "_start_job",
+          "callee": "env",
+          "lineNumber": 41
+        },
+        {
+          "caller": "_start_job",
+          "callee": "remaining_ms",
+          "lineNumber": 45
+        },
+        {
+          "caller": "_start_job",
+          "callee": "Retry",
+          "lineNumber": 46
+        },
+        {
+          "caller": "_start_job",
+          "callee": "time.sleep",
+          "lineNumber": 47
+        },
+        {
+          "caller": "run_ingestion",
+          "callee": "_start_job",
+          "lineNumber": 52
+        },
+        {
+          "caller": "run_ingestion",
+          "callee": "aws.bedrock_agent",
+          "lineNumber": 53
+        },
+        {
+          "caller": "run_ingestion",
+          "callee": "agent.get_ingestion_job",
+          "lineNumber": 55
+        },
+        {
+          "caller": "run_ingestion",
+          "callee": "env",
+          "lineNumber": 56
+        },
+        {
+          "caller": "run_ingestion",
+          "callee": "env",
+          "lineNumber": 56
+        },
+        {
+          "caller": "run_ingestion",
+          "callee": "int",
+          "lineNumber": 60
+        },
+        {
+          "caller": "run_ingestion",
+          "callee": "job.get(\"statistics\", {}).get",
+          "lineNumber": 60
+        },
+        {
+          "caller": "run_ingestion",
+          "callee": "job.get",
+          "lineNumber": 60
+        },
+        {
+          "caller": "run_ingestion",
+          "callee": "\"; \".join",
+          "lineNumber": 63
+        },
+        {
+          "caller": "run_ingestion",
+          "callee": "job.get",
+          "lineNumber": 63
+        },
+        {
+          "caller": "run_ingestion",
+          "callee": "status.lower",
+          "lineNumber": 63
+        },
+        {
+          "caller": "run_ingestion",
+          "callee": "remaining_ms",
+          "lineNumber": 64
+        },
+        {
+          "caller": "run_ingestion",
+          "callee": "Retry",
+          "lineNumber": 65
+        },
+        {
+          "caller": "run_ingestion",
+          "callee": "time.sleep",
+          "lineNumber": 66
+        },
+        {
+          "caller": "finish",
+          "callee": "store.mark_resume_ready",
+          "lineNumber": 74
+        },
+        {
+          "caller": "finish",
+          "callee": "_start_waiting_sessions",
+          "lineNumber": 76
+        },
+        {
+          "caller": "finish",
+          "callee": "_remember_refresh",
+          "lineNumber": 78
+        },
+        {
+          "caller": "finish",
+          "callee": "notify.push",
+          "lineNumber": 79
+        },
+        {
+          "caller": "finish",
+          "callee": "_start_cleanup",
+          "lineNumber": 80
+        },
+        {
+          "caller": "finish",
+          "callee": "store.set_resume_status",
+          "lineNumber": 82
+        },
+        {
+          "caller": "finish",
+          "callee": "notify.push",
+          "lineNumber": 83
+        },
+        {
+          "caller": "finish",
+          "callee": "store.set_session_status",
+          "lineNumber": 87
+        },
+        {
+          "caller": "finish",
+          "callee": "_start_provisioning",
+          "lineNumber": 88
+        },
+        {
+          "caller": "finish",
+          "callee": "store.set_session_status",
+          "lineNumber": 90
+        },
+        {
+          "caller": "finish",
+          "callee": "notify.push",
+          "lineNumber": 91
+        },
+        {
+          "caller": "_remember_refresh",
+          "callee": "store.set_pending_index_version",
+          "lineNumber": 97
+        },
+        {
+          "caller": "_remember_refresh",
+          "callee": "log.exception",
+          "lineNumber": 99
+        },
+        {
+          "caller": "_start_provisioning",
+          "callee": "os.environ.get",
+          "lineNumber": 110
+        },
+        {
+          "caller": "_start_provisioning",
+          "callee": "store.get_session",
+          "lineNumber": 113
+        },
+        {
+          "caller": "_start_provisioning",
+          "callee": "int",
+          "lineNumber": 114
+        },
+        {
+          "caller": "_start_provisioning",
+          "callee": "session.get",
+          "lineNumber": 114
+        },
+        {
+          "caller": "_start_provisioning",
+          "callee": "log.info",
+          "lineNumber": 116
+        },
+        {
+          "caller": "_start_provisioning",
+          "callee": "_start_execution",
+          "lineNumber": 118
+        },
+        {
+          "caller": "_start_provisioning",
+          "callee": "log.exception",
+          "lineNumber": 120
+        },
+        {
+          "caller": "_start_execution",
+          "callee": "aws.stepfunctions",
+          "lineNumber": 124
+        },
+        {
+          "caller": "_start_execution",
+          "callee": "sfn.start_execution",
+          "lineNumber": 126
+        },
+        {
+          "caller": "_start_execution",
+          "callee": "json.dumps",
+          "lineNumber": 129
+        },
+        {
+          "caller": "_start_execution",
+          "callee": "log.info",
+          "lineNumber": 132
+        },
+        {
+          "caller": "_start_waiting_sessions",
+          "callee": "os.environ.get",
+          "lineNumber": 142
+        },
+        {
+          "caller": "_start_waiting_sessions",
+          "callee": "store.sessions_waiting_for_provisioning",
+          "lineNumber": 145
+        },
+        {
+          "caller": "_start_waiting_sessions",
+          "callee": "log.exception",
+          "lineNumber": 147
+        },
+        {
+          "caller": "_start_waiting_sessions",
+          "callee": "int",
+          "lineNumber": 152
+        },
+        {
+          "caller": "_start_waiting_sessions",
+          "callee": "session.get",
+          "lineNumber": 152
+        },
+        {
+          "caller": "_start_waiting_sessions",
+          "callee": "store.set_index_version_if_unset",
+          "lineNumber": 154
+        },
+        {
+          "caller": "_start_waiting_sessions",
+          "callee": "_start_execution",
+          "lineNumber": 155
+        },
+        {
+          "caller": "_start_waiting_sessions",
+          "callee": "log.exception",
+          "lineNumber": 157
+        },
+        {
+          "caller": "_start_cleanup",
+          "callee": "aws.lambda_client().invoke",
+          "lineNumber": 161
+        },
+        {
+          "caller": "_start_cleanup",
+          "callee": "aws.lambda_client",
+          "lineNumber": 161
+        },
+        {
+          "caller": "_start_cleanup",
+          "callee": "env",
+          "lineNumber": 162
+        },
+        {
+          "caller": "_start_cleanup",
+          "callee": "json.dumps({\"user_id\": user_id}).encode",
+          "lineNumber": 164
+        },
+        {
+          "caller": "_start_cleanup",
+          "callee": "json.dumps",
+          "lineNumber": 164
+        },
+        {
+          "caller": "process_object",
+          "callee": "parse_upload_key",
+          "lineNumber": 170
+        },
+        {
+          "caller": "process_object",
+          "callee": "aws.s3().get_object(Bucket=env(\"DOCS_BUCKET\"), Key=key)[\"Body\"].read",
+          "lineNumber": 175
+        },
+        {
+          "caller": "process_object",
+          "callee": "aws.s3().get_object",
+          "lineNumber": 175
+        },
+        {
+          "caller": "process_object",
+          "callee": "aws.s3",
+          "lineNumber": 175
+        },
+        {
+          "caller": "process_object",
+          "callee": "env",
+          "lineNumber": 175
+        },
+        {
+          "caller": "process_object",
+          "callee": "extract_text",
+          "lineNumber": 176
+        },
+        {
+          "caller": "process_object",
+          "callee": "key.rsplit",
+          "lineNumber": 176
+        },
+        {
+          "caller": "process_object",
+          "callee": "store.set_resume_status",
+          "lineNumber": 178
+        },
+        {
+          "caller": "process_object",
+          "callee": "split_resume",
+          "lineNumber": 179
+        },
+        {
+          "caller": "process_object",
+          "callee": "store.get_session",
+          "lineNumber": 181
+        },
+        {
+          "caller": "process_object",
+          "callee": "split_jd",
+          "lineNumber": 184
+        },
+        {
+          "caller": "process_object",
+          "callee": "IngestionError",
+          "lineNumber": 186
+        },
+        {
+          "caller": "process_object",
+          "callee": "write_chunks",
+          "lineNumber": 187
+        },
+        {
+          "caller": "process_object",
+          "callee": "run_ingestion",
+          "lineNumber": 188
+        },
+        {
+          "caller": "process_object",
+          "callee": "finish",
+          "lineNumber": 192
+        },
+        {
+          "caller": "process_object",
+          "callee": "str",
+          "lineNumber": 192
+        },
+        {
+          "caller": "process_object",
+          "callee": "finish",
+          "lineNumber": 195
+        },
+        {
+          "caller": "process_object",
+          "callee": "log.exception",
+          "lineNumber": 198
+        },
+        {
+          "caller": "process_object",
+          "callee": "finish",
+          "lineNumber": 201
+        },
+        {
+          "caller": "process_object",
+          "callee": "type",
+          "lineNumber": 201
+        },
+        {
+          "caller": "process_object",
+          "callee": "finish",
+          "lineNumber": 203
+        },
+        {
+          "caller": "cleanup",
+          "callee": "retention.enforce",
+          "lineNumber": 209
+        },
+        {
+          "caller": "cleanup",
+          "callee": "aws.bedrock_agent",
+          "lineNumber": 211
+        },
+        {
+          "caller": "cleanup",
+          "callee": "agent.start_ingestion_job",
+          "lineNumber": 213
+        },
+        {
+          "caller": "cleanup",
+          "callee": "env",
+          "lineNumber": 213
+        },
+        {
+          "caller": "cleanup",
+          "callee": "env",
+          "lineNumber": 213
+        },
+        {
+          "caller": "cleanup",
+          "callee": "Retry",
+          "lineNumber": 217
+        }
+      ],
+      "metrics": {
+        "importCount": 7,
+        "exportCount": 12,
+        "functionCount": 11,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "services/ingestion/notify.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 32,
+      "nonEmptyLines": 27,
+      "functions": [
+        {
+          "name": "push",
+          "startLine": 13,
+          "endLine": 32,
+          "params": [
+            "user_id",
+            "event_type",
+            "payload"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "push",
+          "line": 13,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "push",
+          "callee": "isinstance",
+          "lineNumber": 15
+        },
+        {
+          "caller": "push",
+          "callee": "user_id.strip",
+          "lineNumber": 15
+        },
+        {
+          "caller": "push",
+          "callee": "ValueError",
+          "lineNumber": 16
+        },
+        {
+          "caller": "push",
+          "callee": "aws.dynamodb().Table",
+          "lineNumber": 17
+        },
+        {
+          "caller": "push",
+          "callee": "aws.dynamodb",
+          "lineNumber": 17
+        },
+        {
+          "caller": "push",
+          "callee": "env",
+          "lineNumber": 17
+        },
+        {
+          "caller": "push",
+          "callee": "env",
+          "lineNumber": 18
+        },
+        {
+          "caller": "push",
+          "callee": "table.query(IndexName=\"user_id-index\", KeyConditionExpression=Key(\"user_id\").eq(user_id)).get",
+          "lineNumber": 19
+        },
+        {
+          "caller": "push",
+          "callee": "table.query",
+          "lineNumber": 19
+        },
+        {
+          "caller": "push",
+          "callee": "Key(\"user_id\").eq",
+          "lineNumber": 19
+        },
+        {
+          "caller": "push",
+          "callee": "Key",
+          "lineNumber": 19
+        },
+        {
+          "caller": "push",
+          "callee": "json.dumps({\"type\": event_type, **(payload or {})}).encode",
+          "lineNumber": 20
+        },
+        {
+          "caller": "push",
+          "callee": "json.dumps",
+          "lineNumber": 20
+        },
+        {
+          "caller": "push",
+          "callee": "aws.ws_client",
+          "lineNumber": 21
+        },
+        {
+          "caller": "push",
+          "callee": "client.post_to_connection",
+          "lineNumber": 26
+        },
+        {
+          "caller": "push",
+          "callee": "table.delete_item",
+          "lineNumber": 29
+        },
+        {
+          "caller": "push",
+          "callee": "log.warning",
+          "lineNumber": 31
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "services/ingestion/retention.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 59,
+      "nonEmptyLines": 47,
+      "functions": [
+        {
+          "name": "list_versions",
+          "startLine": 11,
+          "endLine": 23,
+          "params": [
+            "user_id"
+          ]
+        },
+        {
+          "name": "versions_to_delete",
+          "startLine": 26,
+          "endLine": 29,
+          "params": [
+            "versions",
+            "keep"
+          ]
+        },
+        {
+          "name": "_delete_prefix",
+          "startLine": 32,
+          "endLine": 41,
+          "params": [
+            "prefix"
+          ]
+        },
+        {
+          "name": "enforce",
+          "startLine": 44,
+          "endLine": 59,
+          "params": [
+            "user_id"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "list_versions",
+          "line": 11,
+          "isDefault": false
+        },
+        {
+          "name": "versions_to_delete",
+          "line": 26,
+          "isDefault": false
+        },
+        {
+          "name": "_delete_prefix",
+          "line": 32,
+          "isDefault": false
+        },
+        {
+          "name": "enforce",
+          "line": 44,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "list_versions",
+          "callee": "ValueError",
+          "lineNumber": 14
+        },
+        {
+          "caller": "list_versions",
+          "callee": "aws.s3().get_paginator",
+          "lineNumber": 17
+        },
+        {
+          "caller": "list_versions",
+          "callee": "aws.s3",
+          "lineNumber": 17
+        },
+        {
+          "caller": "list_versions",
+          "callee": "paginator.paginate",
+          "lineNumber": 18
+        },
+        {
+          "caller": "list_versions",
+          "callee": "env",
+          "lineNumber": 18
+        },
+        {
+          "caller": "list_versions",
+          "callee": "page.get",
+          "lineNumber": 19
+        },
+        {
+          "caller": "list_versions",
+          "callee": "cp[\"Prefix\"][len(prefix):].strip",
+          "lineNumber": 20
+        },
+        {
+          "caller": "list_versions",
+          "callee": "len",
+          "lineNumber": 20
+        },
+        {
+          "caller": "list_versions",
+          "callee": "name.startswith",
+          "lineNumber": 21
+        },
+        {
+          "caller": "list_versions",
+          "callee": "name[1:].isdigit",
+          "lineNumber": 21
+        },
+        {
+          "caller": "list_versions",
+          "callee": "versions.append",
+          "lineNumber": 22
+        },
+        {
+          "caller": "list_versions",
+          "callee": "int",
+          "lineNumber": 22
+        },
+        {
+          "caller": "list_versions",
+          "callee": "sorted",
+          "lineNumber": 23
+        },
+        {
+          "caller": "versions_to_delete",
+          "callee": "sorted",
+          "lineNumber": 28
+        },
+        {
+          "caller": "versions_to_delete",
+          "callee": "set",
+          "lineNumber": 28
+        },
+        {
+          "caller": "versions_to_delete",
+          "callee": "len",
+          "lineNumber": 29
+        },
+        {
+          "caller": "_delete_prefix",
+          "callee": "aws.s3",
+          "lineNumber": 33
+        },
+        {
+          "caller": "_delete_prefix",
+          "callee": "env",
+          "lineNumber": 34
+        },
+        {
+          "caller": "_delete_prefix",
+          "callee": "s3.get_paginator(\"list_objects_v2\").paginate",
+          "lineNumber": 36
+        },
+        {
+          "caller": "_delete_prefix",
+          "callee": "s3.get_paginator",
+          "lineNumber": 36
+        },
+        {
+          "caller": "_delete_prefix",
+          "callee": "page.get",
+          "lineNumber": 37
+        },
+        {
+          "caller": "_delete_prefix",
+          "callee": "s3.delete_objects",
+          "lineNumber": 39
+        },
+        {
+          "caller": "_delete_prefix",
+          "callee": "len",
+          "lineNumber": 40
+        },
+        {
+          "caller": "enforce",
+          "callee": "versions_to_delete",
+          "lineNumber": 54
+        },
+        {
+          "caller": "enforce",
+          "callee": "list_versions",
+          "lineNumber": 54
+        },
+        {
+          "caller": "enforce",
+          "callee": "_delete_prefix",
+          "lineNumber": 56
+        },
+        {
+          "caller": "enforce",
+          "callee": "_delete_prefix",
+          "lineNumber": 57
+        },
+        {
+          "caller": "enforce",
+          "callee": "chunk_root",
+          "lineNumber": 57
+        },
+        {
+          "caller": "enforce",
+          "callee": "log.info",
+          "lineNumber": 58
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 4,
+        "functionCount": 4,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "services/ingestion/split.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 248,
+      "nonEmptyLines": 217,
+      "functions": [
+        {
+          "name": "_heading",
+          "startLine": 71,
+          "endLine": 78,
+          "params": [
+            "line",
+            "table"
+          ]
+        },
+        {
+          "name": "_is_bullet",
+          "startLine": 81,
+          "endLine": 82,
+          "params": [
+            "line"
+          ]
+        },
+        {
+          "name": "_strip_bullet",
+          "startLine": 85,
+          "endLine": 86,
+          "params": [
+            "line"
+          ]
+        },
+        {
+          "name": "_sections",
+          "startLine": 89,
+          "endLine": 99,
+          "params": [
+            "text",
+            "table",
+            "default"
+          ]
+        },
+        {
+          "name": "_resume_metadata",
+          "startLine": 102,
+          "endLine": 103,
+          "params": [
+            "user_id",
+            "version",
+            "chunk_id"
+          ]
+        },
+        {
+          "name": "split_resume",
+          "startLine": 106,
+          "endLine": 125,
+          "params": [
+            "user_id",
+            "version",
+            "text"
+          ]
+        },
+        {
+          "name": "_split_paragraphs",
+          "startLine": 128,
+          "endLine": 148,
+          "params": [
+            "chunks",
+            "user_id",
+            "version",
+            "lines"
+          ]
+        },
+        {
+          "name": "_split_roles",
+          "startLine": 151,
+          "endLine": 177,
+          "params": [
+            "chunks",
+            "user_id",
+            "version",
+            "section",
+            "lines",
+            "counters"
+          ]
+        },
+        {
+          "name": "_split_entries",
+          "startLine": 180,
+          "endLine": 189,
+          "params": [
+            "chunks",
+            "user_id",
+            "version",
+            "section",
+            "lines",
+            "counters"
+          ]
+        },
+        {
+          "name": "split_jd",
+          "startLine": 192,
+          "endLine": 213,
+          "params": [
+            "user_id",
+            "session_id",
+            "version",
+            "text"
+          ]
+        },
+        {
+          "name": "read_jd_header",
+          "startLine": 222,
+          "endLine": 248,
+          "params": [
+            "text"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "Chunk",
+          "startLine": 65,
+          "endLine": 68,
+          "methods": [],
+          "properties": [
+            "chunk_id",
+            "text",
+            "metadata"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "Chunk",
+          "line": 64,
+          "isDefault": false
+        },
+        {
+          "name": "_heading",
+          "line": 71,
+          "isDefault": false
+        },
+        {
+          "name": "_is_bullet",
+          "line": 81,
+          "isDefault": false
+        },
+        {
+          "name": "_strip_bullet",
+          "line": 85,
+          "isDefault": false
+        },
+        {
+          "name": "_sections",
+          "line": 89,
+          "isDefault": false
+        },
+        {
+          "name": "_resume_metadata",
+          "line": 102,
+          "isDefault": false
+        },
+        {
+          "name": "split_resume",
+          "line": 106,
+          "isDefault": false
+        },
+        {
+          "name": "_split_paragraphs",
+          "line": 128,
+          "isDefault": false
+        },
+        {
+          "name": "_split_roles",
+          "line": 151,
+          "isDefault": false
+        },
+        {
+          "name": "_split_entries",
+          "line": 180,
+          "isDefault": false
+        },
+        {
+          "name": "split_jd",
+          "line": 192,
+          "isDefault": false
+        },
+        {
+          "name": "read_jd_header",
+          "line": 222,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "_heading",
+          "callee": "line.strip().rstrip(\":\").strip().lower",
+          "lineNumber": 72
+        },
+        {
+          "caller": "_heading",
+          "callee": "line.strip().rstrip(\":\").strip",
+          "lineNumber": 72
+        },
+        {
+          "caller": "_heading",
+          "callee": "line.strip().rstrip",
+          "lineNumber": 72
+        },
+        {
+          "caller": "_heading",
+          "callee": "line.strip",
+          "lineNumber": 72
+        },
+        {
+          "caller": "_heading",
+          "callee": "key.startswith",
+          "lineNumber": 76
+        },
+        {
+          "caller": "_heading",
+          "callee": "len",
+          "lineNumber": 76
+        },
+        {
+          "caller": "_heading",
+          "callee": "key.endswith",
+          "lineNumber": 76
+        },
+        {
+          "caller": "_is_bullet",
+          "callee": "line.lstrip().startswith",
+          "lineNumber": 82
+        },
+        {
+          "caller": "_is_bullet",
+          "callee": "line.lstrip",
+          "lineNumber": 82
+        },
+        {
+          "caller": "_is_bullet",
+          "callee": "len",
+          "lineNumber": 82
+        },
+        {
+          "caller": "_is_bullet",
+          "callee": "line.strip",
+          "lineNumber": 82
+        },
+        {
+          "caller": "_strip_bullet",
+          "callee": "line.strip().lstrip(\"\".join(BULLETS)).strip",
+          "lineNumber": 86
+        },
+        {
+          "caller": "_strip_bullet",
+          "callee": "line.strip().lstrip",
+          "lineNumber": 86
+        },
+        {
+          "caller": "_strip_bullet",
+          "callee": "line.strip",
+          "lineNumber": 86
+        },
+        {
+          "caller": "_strip_bullet",
+          "callee": "\"\".join",
+          "lineNumber": 86
+        },
+        {
+          "caller": "_sections",
+          "callee": "text.split",
+          "lineNumber": 92
+        },
+        {
+          "caller": "_sections",
+          "callee": "raw.rstrip",
+          "lineNumber": 93
+        },
+        {
+          "caller": "_sections",
+          "callee": "_heading",
+          "lineNumber": 94
+        },
+        {
+          "caller": "_sections",
+          "callee": "line.strip",
+          "lineNumber": 94
+        },
+        {
+          "caller": "_sections",
+          "callee": "out.append",
+          "lineNumber": 96
+        },
+        {
+          "caller": "_sections",
+          "callee": "out[-1][1].append",
+          "lineNumber": 98
+        },
+        {
+          "caller": "split_resume",
+          "callee": "_sections",
+          "lineNumber": 113
+        },
+        {
+          "caller": "split_resume",
+          "callee": "len",
+          "lineNumber": 114
+        },
+        {
+          "caller": "split_resume",
+          "callee": "_split_paragraphs",
+          "lineNumber": 116
+        },
+        {
+          "caller": "split_resume",
+          "callee": "_split_roles",
+          "lineNumber": 122
+        },
+        {
+          "caller": "split_resume",
+          "callee": "_split_entries",
+          "lineNumber": 124
+        },
+        {
+          "caller": "_split_paragraphs",
+          "callee": "line.strip",
+          "lineNumber": 133
+        },
+        {
+          "caller": "_split_paragraphs",
+          "callee": "entries.append",
+          "lineNumber": 135
+        },
+        {
+          "caller": "_split_paragraphs",
+          "callee": "\" \".join",
+          "lineNumber": 135
+        },
+        {
+          "caller": "_split_paragraphs",
+          "callee": "_is_bullet",
+          "lineNumber": 137
+        },
+        {
+          "caller": "_split_paragraphs",
+          "callee": "entries.append",
+          "lineNumber": 139
+        },
+        {
+          "caller": "_split_paragraphs",
+          "callee": "\" \".join",
+          "lineNumber": 139
+        },
+        {
+          "caller": "_split_paragraphs",
+          "callee": "entries.append",
+          "lineNumber": 141
+        },
+        {
+          "caller": "_split_paragraphs",
+          "callee": "_strip_bullet",
+          "lineNumber": 141
+        },
+        {
+          "caller": "_split_paragraphs",
+          "callee": "para.append",
+          "lineNumber": 143
+        },
+        {
+          "caller": "_split_paragraphs",
+          "callee": "line.strip",
+          "lineNumber": 143
+        },
+        {
+          "caller": "_split_paragraphs",
+          "callee": "entries.append",
+          "lineNumber": 145
+        },
+        {
+          "caller": "_split_paragraphs",
+          "callee": "\" \".join",
+          "lineNumber": 145
+        },
+        {
+          "caller": "_split_paragraphs",
+          "callee": "enumerate",
+          "lineNumber": 146
+        },
+        {
+          "caller": "_split_paragraphs",
+          "callee": "chunks.append",
+          "lineNumber": 148
+        },
+        {
+          "caller": "_split_paragraphs",
+          "callee": "Chunk",
+          "lineNumber": 148
+        },
+        {
+          "caller": "_split_paragraphs",
+          "callee": "_resume_metadata",
+          "lineNumber": 148
+        },
+        {
+          "caller": "_split_roles",
+          "callee": "line.strip",
+          "lineNumber": 154
+        },
+        {
+          "caller": "_split_roles",
+          "callee": "_is_bullet",
+          "lineNumber": 156
+        },
+        {
+          "caller": "_split_roles",
+          "callee": "roles.append",
+          "lineNumber": 158
+        },
+        {
+          "caller": "_split_roles",
+          "callee": "roles[-1][\"bullets\"].append",
+          "lineNumber": 159
+        },
+        {
+          "caller": "_split_roles",
+          "callee": "_strip_bullet",
+          "lineNumber": 159
+        },
+        {
+          "caller": "_split_roles",
+          "callee": "line[:1].isspace",
+          "lineNumber": 160
+        },
+        {
+          "caller": "_split_roles",
+          "callee": "line.strip()[:1].islower",
+          "lineNumber": 160
+        },
+        {
+          "caller": "_split_roles",
+          "callee": "line.strip",
+          "lineNumber": 160
+        },
+        {
+          "caller": "_split_roles",
+          "callee": "line.strip",
+          "lineNumber": 161
+        },
+        {
+          "caller": "_split_roles",
+          "callee": "roles[-1][\"header\"].append",
+          "lineNumber": 163
+        },
+        {
+          "caller": "_split_roles",
+          "callee": "line.strip",
+          "lineNumber": 163
+        },
+        {
+          "caller": "_split_roles",
+          "callee": "roles.append",
+          "lineNumber": 165
+        },
+        {
+          "caller": "_split_roles",
+          "callee": "line.strip",
+          "lineNumber": 165
+        },
+        {
+          "caller": "_split_roles",
+          "callee": "counters.get",
+          "lineNumber": 166
+        },
+        {
+          "caller": "_split_roles",
+          "callee": "enumerate",
+          "lineNumber": 167
+        },
+        {
+          "caller": "_split_roles",
+          "callee": "\" | \".join",
+          "lineNumber": 169
+        },
+        {
+          "caller": "_split_roles",
+          "callee": "chunks.append",
+          "lineNumber": 172
+        },
+        {
+          "caller": "_split_roles",
+          "callee": "Chunk",
+          "lineNumber": 172
+        },
+        {
+          "caller": "_split_roles",
+          "callee": "_resume_metadata",
+          "lineNumber": 172
+        },
+        {
+          "caller": "_split_roles",
+          "callee": "enumerate",
+          "lineNumber": 173
+        },
+        {
+          "caller": "_split_roles",
+          "callee": "chunks.append",
+          "lineNumber": 176
+        },
+        {
+          "caller": "_split_roles",
+          "callee": "Chunk",
+          "lineNumber": 176
+        },
+        {
+          "caller": "_split_roles",
+          "callee": "_resume_metadata",
+          "lineNumber": 176
+        },
+        {
+          "caller": "_split_roles",
+          "callee": "len",
+          "lineNumber": 177
+        },
+        {
+          "caller": "_split_entries",
+          "callee": "line.strip",
+          "lineNumber": 183
+        },
+        {
+          "caller": "_split_entries",
+          "callee": "entries.append",
+          "lineNumber": 184
+        },
+        {
+          "caller": "_split_entries",
+          "callee": "_strip_bullet",
+          "lineNumber": 184
+        },
+        {
+          "caller": "_split_entries",
+          "callee": "_is_bullet",
+          "lineNumber": 184
+        },
+        {
+          "caller": "_split_entries",
+          "callee": "line.strip",
+          "lineNumber": 184
+        },
+        {
+          "caller": "_split_entries",
+          "callee": "counters.get",
+          "lineNumber": 185
+        },
+        {
+          "caller": "_split_entries",
+          "callee": "enumerate",
+          "lineNumber": 186
+        },
+        {
+          "caller": "_split_entries",
+          "callee": "chunks.append",
+          "lineNumber": 188
+        },
+        {
+          "caller": "_split_entries",
+          "callee": "Chunk",
+          "lineNumber": 188
+        },
+        {
+          "caller": "_split_entries",
+          "callee": "_resume_metadata",
+          "lineNumber": 188
+        },
+        {
+          "caller": "_split_entries",
+          "callee": "len",
+          "lineNumber": 189
+        },
+        {
+          "caller": "split_jd",
+          "callee": "_sections",
+          "lineNumber": 196
+        },
+        {
+          "caller": "split_jd",
+          "callee": "line.strip",
+          "lineNumber": 199
+        },
+        {
+          "caller": "split_jd",
+          "callee": "items.append",
+          "lineNumber": 200
+        },
+        {
+          "caller": "split_jd",
+          "callee": "_strip_bullet",
+          "lineNumber": 200
+        },
+        {
+          "caller": "split_jd",
+          "callee": "_is_bullet",
+          "lineNumber": 200
+        },
+        {
+          "caller": "split_jd",
+          "callee": "line.strip",
+          "lineNumber": 200
+        },
+        {
+          "caller": "split_jd",
+          "callee": "counters.get",
+          "lineNumber": 201
+        },
+        {
+          "caller": "split_jd",
+          "callee": "enumerate",
+          "lineNumber": 202
+        },
+        {
+          "caller": "split_jd",
+          "callee": "chunks.append",
+          "lineNumber": 211
+        },
+        {
+          "caller": "split_jd",
+          "callee": "Chunk",
+          "lineNumber": 211
+        },
+        {
+          "caller": "split_jd",
+          "callee": "len",
+          "lineNumber": 212
+        },
+        {
+          "caller": "read_jd_header",
+          "callee": "ln.strip",
+          "lineNumber": 225
+        },
+        {
+          "caller": "read_jd_header",
+          "callee": "text.split",
+          "lineNumber": 225
+        },
+        {
+          "caller": "read_jd_header",
+          "callee": "ln.strip",
+          "lineNumber": 225
+        },
+        {
+          "caller": "read_jd_header",
+          "callee": "_TITLE_LABEL.match",
+          "lineNumber": 227
+        },
+        {
+          "caller": "read_jd_header",
+          "callee": "m[1].strip",
+          "lineNumber": 229
+        },
+        {
+          "caller": "read_jd_header",
+          "callee": "_COMPANY_LABEL.match",
+          "lineNumber": 230
+        },
+        {
+          "caller": "read_jd_header",
+          "callee": "m[1].strip",
+          "lineNumber": 232
+        },
+        {
+          "caller": "read_jd_header",
+          "callee": "len",
+          "lineNumber": 235
+        },
+        {
+          "caller": "read_jd_header",
+          "callee": "_heading",
+          "lineNumber": 235
+        },
+        {
+          "caller": "read_jd_header",
+          "callee": "first.endswith",
+          "lineNumber": 235
+        },
+        {
+          "caller": "read_jd_header",
+          "callee": "_TITLE_AT.match",
+          "lineNumber": 236
+        },
+        {
+          "caller": "read_jd_header",
+          "callee": "m[1].strip",
+          "lineNumber": 238
+        },
+        {
+          "caller": "read_jd_header",
+          "callee": "m[2].strip",
+          "lineNumber": 239
+        },
+        {
+          "caller": "read_jd_header",
+          "callee": "_ABOUT_COMPANY.match",
+          "lineNumber": 244
+        },
+        {
+          "caller": "read_jd_header",
+          "callee": "len",
+          "lineNumber": 245
+        },
+        {
+          "caller": "read_jd_header",
+          "callee": "line.strip().rstrip(\":\").lower",
+          "lineNumber": 245
+        },
+        {
+          "caller": "read_jd_header",
+          "callee": "line.strip().rstrip",
+          "lineNumber": 245
+        },
+        {
+          "caller": "read_jd_header",
+          "callee": "line.strip",
+          "lineNumber": 245
+        },
+        {
+          "caller": "read_jd_header",
+          "callee": "m[1].strip",
+          "lineNumber": 246
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 12,
+        "functionCount": 11,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "services/ingestion/store.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 251,
+      "nonEmptyLines": 210,
+      "functions": [
+        {
+          "name": "now",
+          "startLine": 12,
+          "endLine": 13,
+          "params": []
+        },
+        {
+          "name": "_profiles",
+          "startLine": 16,
+          "endLine": 17,
+          "params": []
+        },
+        {
+          "name": "_sessions",
+          "startLine": 20,
+          "endLine": 21,
+          "params": []
+        },
+        {
+          "name": "_check",
+          "startLine": 24,
+          "endLine": 27,
+          "params": [
+            "user_id"
+          ]
+        },
+        {
+          "name": "get_profile",
+          "startLine": 30,
+          "endLine": 32,
+          "params": [
+            "user_id"
+          ]
+        },
+        {
+          "name": "bump_resume_version",
+          "startLine": 35,
+          "endLine": 49,
+          "params": [
+            "user_id",
+            "identity_provider"
+          ]
+        },
+        {
+          "name": "set_resume_key",
+          "startLine": 52,
+          "endLine": 58,
+          "params": [
+            "user_id",
+            "key"
+          ]
+        },
+        {
+          "name": "set_resume_status",
+          "startLine": 61,
+          "endLine": 77,
+          "params": [
+            "user_id",
+            "version",
+            "status",
+            "reason"
+          ]
+        },
+        {
+          "name": "mark_resume_ready",
+          "startLine": 80,
+          "endLine": 93,
+          "params": [
+            "user_id",
+            "version"
+          ]
+        },
+        {
+          "name": "put_session",
+          "startLine": 96,
+          "endLine": 99,
+          "params": [
+            "user_id",
+            "session_id",
+            "item"
+          ]
+        },
+        {
+          "name": "get_session",
+          "startLine": 102,
+          "endLine": 104,
+          "params": [
+            "user_id",
+            "session_id"
+          ]
+        },
+        {
+          "name": "list_sessions",
+          "startLine": 107,
+          "endLine": 131,
+          "params": [
+            "user_id"
+          ]
+        },
+        {
+          "name": "sessions_waiting_for_provisioning",
+          "startLine": 134,
+          "endLine": 150,
+          "params": [
+            "user_id"
+          ]
+        },
+        {
+          "name": "set_index_version_if_unset",
+          "startLine": 153,
+          "endLine": 169,
+          "params": [
+            "user_id",
+            "session_id",
+            "version"
+          ]
+        },
+        {
+          "name": "set_pending_index_version",
+          "startLine": 176,
+          "endLine": 211,
+          "params": [
+            "user_id",
+            "version"
+          ]
+        },
+        {
+          "name": "refresh_index_version",
+          "startLine": 214,
+          "endLine": 236,
+          "params": [
+            "user_id",
+            "session_id"
+          ]
+        },
+        {
+          "name": "set_session_status",
+          "startLine": 239,
+          "endLine": 251,
+          "params": [
+            "user_id",
+            "session_id",
+            "status",
+            "reason"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "NoNewerIndex",
+          "startLine": 172,
+          "endLine": 173,
+          "methods": [],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "now",
+          "line": 12,
+          "isDefault": false
+        },
+        {
+          "name": "_profiles",
+          "line": 16,
+          "isDefault": false
+        },
+        {
+          "name": "_sessions",
+          "line": 20,
+          "isDefault": false
+        },
+        {
+          "name": "_check",
+          "line": 24,
+          "isDefault": false
+        },
+        {
+          "name": "get_profile",
+          "line": 30,
+          "isDefault": false
+        },
+        {
+          "name": "bump_resume_version",
+          "line": 35,
+          "isDefault": false
+        },
+        {
+          "name": "set_resume_key",
+          "line": 52,
+          "isDefault": false
+        },
+        {
+          "name": "set_resume_status",
+          "line": 61,
+          "isDefault": false
+        },
+        {
+          "name": "mark_resume_ready",
+          "line": 80,
+          "isDefault": false
+        },
+        {
+          "name": "put_session",
+          "line": 96,
+          "isDefault": false
+        },
+        {
+          "name": "get_session",
+          "line": 102,
+          "isDefault": false
+        },
+        {
+          "name": "list_sessions",
+          "line": 107,
+          "isDefault": false
+        },
+        {
+          "name": "sessions_waiting_for_provisioning",
+          "line": 134,
+          "isDefault": false
+        },
+        {
+          "name": "set_index_version_if_unset",
+          "line": 153,
+          "isDefault": false
+        },
+        {
+          "name": "NoNewerIndex",
+          "line": 172,
+          "isDefault": false
+        },
+        {
+          "name": "set_pending_index_version",
+          "line": 176,
+          "isDefault": false
+        },
+        {
+          "name": "refresh_index_version",
+          "line": 214,
+          "isDefault": false
+        },
+        {
+          "name": "set_session_status",
+          "line": 239,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "now",
+          "callee": "time.strftime",
+          "lineNumber": 13
+        },
+        {
+          "caller": "now",
+          "callee": "time.gmtime",
+          "lineNumber": 13
+        },
+        {
+          "caller": "_profiles",
+          "callee": "aws.dynamodb().Table",
+          "lineNumber": 17
+        },
+        {
+          "caller": "_profiles",
+          "callee": "aws.dynamodb",
+          "lineNumber": 17
+        },
+        {
+          "caller": "_profiles",
+          "callee": "env",
+          "lineNumber": 17
+        },
+        {
+          "caller": "_sessions",
+          "callee": "aws.dynamodb().Table",
+          "lineNumber": 21
+        },
+        {
+          "caller": "_sessions",
+          "callee": "aws.dynamodb",
+          "lineNumber": 21
+        },
+        {
+          "caller": "_sessions",
+          "callee": "env",
+          "lineNumber": 21
+        },
+        {
+          "caller": "_check",
+          "callee": "isinstance",
+          "lineNumber": 26
+        },
+        {
+          "caller": "_check",
+          "callee": "value.strip",
+          "lineNumber": 26
+        },
+        {
+          "caller": "_check",
+          "callee": "ValueError",
+          "lineNumber": 27
+        },
+        {
+          "caller": "get_profile",
+          "callee": "_check",
+          "lineNumber": 31
+        },
+        {
+          "caller": "get_profile",
+          "callee": "_profiles().get_item(Key={\"user_id\": user_id}).get",
+          "lineNumber": 32
+        },
+        {
+          "caller": "get_profile",
+          "callee": "_profiles().get_item",
+          "lineNumber": 32
+        },
+        {
+          "caller": "get_profile",
+          "callee": "_profiles",
+          "lineNumber": 32
+        },
+        {
+          "caller": "bump_resume_version",
+          "callee": "_check",
+          "lineNumber": 37
+        },
+        {
+          "caller": "bump_resume_version",
+          "callee": "now",
+          "lineNumber": 38
+        },
+        {
+          "caller": "bump_resume_version",
+          "callee": "_profiles().update_item",
+          "lineNumber": 39
+        },
+        {
+          "caller": "bump_resume_version",
+          "callee": "_profiles",
+          "lineNumber": 39
+        },
+        {
+          "caller": "bump_resume_version",
+          "callee": "int",
+          "lineNumber": 49
+        },
+        {
+          "caller": "set_resume_key",
+          "callee": "_check",
+          "lineNumber": 53
+        },
+        {
+          "caller": "set_resume_key",
+          "callee": "_profiles().update_item",
+          "lineNumber": 54
+        },
+        {
+          "caller": "set_resume_key",
+          "callee": "_profiles",
+          "lineNumber": 54
+        },
+        {
+          "caller": "set_resume_key",
+          "callee": "now",
+          "lineNumber": 57
+        },
+        {
+          "caller": "set_resume_status",
+          "callee": "_check",
+          "lineNumber": 63
+        },
+        {
+          "caller": "set_resume_status",
+          "callee": "now",
+          "lineNumber": 65
+        },
+        {
+          "caller": "set_resume_status",
+          "callee": "names.pop",
+          "lineNumber": 71
+        },
+        {
+          "caller": "set_resume_status",
+          "callee": "_profiles().update_item",
+          "lineNumber": 72
+        },
+        {
+          "caller": "set_resume_status",
+          "callee": "_profiles",
+          "lineNumber": 72
+        },
+        {
+          "caller": "mark_resume_ready",
+          "callee": "_check",
+          "lineNumber": 82
+        },
+        {
+          "caller": "mark_resume_ready",
+          "callee": "set_resume_status",
+          "lineNumber": 83
+        },
+        {
+          "caller": "mark_resume_ready",
+          "callee": "_profiles",
+          "lineNumber": 84
+        },
+        {
+          "caller": "mark_resume_ready",
+          "callee": "profiles.update_item",
+          "lineNumber": 86
+        },
+        {
+          "caller": "put_session",
+          "callee": "_check",
+          "lineNumber": 97
+        },
+        {
+          "caller": "put_session",
+          "callee": "_sessions().put_item",
+          "lineNumber": 99
+        },
+        {
+          "caller": "put_session",
+          "callee": "_sessions",
+          "lineNumber": 99
+        },
+        {
+          "caller": "get_session",
+          "callee": "_check",
+          "lineNumber": 103
+        },
+        {
+          "caller": "get_session",
+          "callee": "_sessions().get_item(Key={\"user_id\": user_id, \"session_id\": session_id}).get",
+          "lineNumber": 104
+        },
+        {
+          "caller": "get_session",
+          "callee": "_sessions().get_item",
+          "lineNumber": 104
+        },
+        {
+          "caller": "get_session",
+          "callee": "_sessions",
+          "lineNumber": 104
+        },
+        {
+          "caller": "list_sessions",
+          "callee": "_check",
+          "lineNumber": 109
+        },
+        {
+          "caller": "list_sessions",
+          "callee": "_sessions().query",
+          "lineNumber": 120
+        },
+        {
+          "caller": "list_sessions",
+          "callee": "_sessions",
+          "lineNumber": 120
+        },
+        {
+          "caller": "list_sessions",
+          "callee": "items.extend",
+          "lineNumber": 121
+        },
+        {
+          "caller": "list_sessions",
+          "callee": "page.get",
+          "lineNumber": 121
+        },
+        {
+          "caller": "list_sessions",
+          "callee": "page.get",
+          "lineNumber": 122
+        },
+        {
+          "caller": "list_sessions",
+          "callee": "int",
+          "lineNumber": 129
+        },
+        {
+          "caller": "list_sessions",
+          "callee": "out.append",
+          "lineNumber": 130
+        },
+        {
+          "caller": "sessions_waiting_for_provisioning",
+          "callee": "_check",
+          "lineNumber": 136
+        },
+        {
+          "caller": "sessions_waiting_for_provisioning",
+          "callee": "_sessions",
+          "lineNumber": 137
+        },
+        {
+          "caller": "sessions_waiting_for_provisioning",
+          "callee": "sessions.query",
+          "lineNumber": 146
+        },
+        {
+          "caller": "sessions_waiting_for_provisioning",
+          "callee": "out.extend",
+          "lineNumber": 147
+        },
+        {
+          "caller": "sessions_waiting_for_provisioning",
+          "callee": "page.get",
+          "lineNumber": 147
+        },
+        {
+          "caller": "sessions_waiting_for_provisioning",
+          "callee": "i.get",
+          "lineNumber": 147
+        },
+        {
+          "caller": "sessions_waiting_for_provisioning",
+          "callee": "i.get",
+          "lineNumber": 147
+        },
+        {
+          "caller": "sessions_waiting_for_provisioning",
+          "callee": "page.get",
+          "lineNumber": 148
+        },
+        {
+          "caller": "set_index_version_if_unset",
+          "callee": "_check",
+          "lineNumber": 158
+        },
+        {
+          "caller": "set_index_version_if_unset",
+          "callee": "_sessions",
+          "lineNumber": 159
+        },
+        {
+          "caller": "set_index_version_if_unset",
+          "callee": "sessions.update_item",
+          "lineNumber": 161
+        },
+        {
+          "caller": "set_index_version_if_unset",
+          "callee": "int",
+          "lineNumber": 169
+        },
+        {
+          "caller": "set_index_version_if_unset",
+          "callee": "get_session(user_id, session_id).get",
+          "lineNumber": 169
+        },
+        {
+          "caller": "set_index_version_if_unset",
+          "callee": "get_session",
+          "lineNumber": 169
+        },
+        {
+          "caller": "set_pending_index_version",
+          "callee": "_check",
+          "lineNumber": 178
+        },
+        {
+          "caller": "set_pending_index_version",
+          "callee": "_sessions",
+          "lineNumber": 179
+        },
+        {
+          "caller": "set_pending_index_version",
+          "callee": "sessions.query",
+          "lineNumber": 189
+        },
+        {
+          "caller": "set_pending_index_version",
+          "callee": "items.extend",
+          "lineNumber": 190
+        },
+        {
+          "caller": "set_pending_index_version",
+          "callee": "page.get",
+          "lineNumber": 190
+        },
+        {
+          "caller": "set_pending_index_version",
+          "callee": "page.get",
+          "lineNumber": 191
+        },
+        {
+          "caller": "set_pending_index_version",
+          "callee": "int",
+          "lineNumber": 196
+        },
+        {
+          "caller": "set_pending_index_version",
+          "callee": "item.get",
+          "lineNumber": 196
+        },
+        {
+          "caller": "set_pending_index_version",
+          "callee": "sessions.update_item",
+          "lineNumber": 199
+        },
+        {
+          "caller": "refresh_index_version",
+          "callee": "_check",
+          "lineNumber": 221
+        },
+        {
+          "caller": "refresh_index_version",
+          "callee": "get_profile",
+          "lineNumber": 222
+        },
+        {
+          "caller": "refresh_index_version",
+          "callee": "int",
+          "lineNumber": 223
+        },
+        {
+          "caller": "refresh_index_version",
+          "callee": "profile.get",
+          "lineNumber": 223
+        },
+        {
+          "caller": "refresh_index_version",
+          "callee": "profile.get",
+          "lineNumber": 224
+        },
+        {
+          "caller": "refresh_index_version",
+          "callee": "NoNewerIndex",
+          "lineNumber": 225
+        },
+        {
+          "caller": "refresh_index_version",
+          "callee": "_sessions",
+          "lineNumber": 226
+        },
+        {
+          "caller": "refresh_index_version",
+          "callee": "sessions.update_item",
+          "lineNumber": 228
+        },
+        {
+          "caller": "refresh_index_version",
+          "callee": "NoNewerIndex",
+          "lineNumber": 235
+        },
+        {
+          "caller": "set_session_status",
+          "callee": "_check",
+          "lineNumber": 240
+        },
+        {
+          "caller": "set_session_status",
+          "callee": "_sessions().update_item",
+          "lineNumber": 246
+        },
+        {
+          "caller": "set_session_status",
+          "callee": "_sessions",
+          "lineNumber": 246
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 18,
+        "functionCount": 17,
+        "classCount": 1
+      }
+    }
+  ]
+}

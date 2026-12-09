@@ -1,0 +1,167 @@
+{
+ "nodes": [
+  {
+   "id": "document:.kiro/specs/07-frontend/design.md",
+   "type": "document",
+   "name": "design.md",
+   "filePath": ".kiro/specs/07-frontend/design.md",
+   "summary": "Design for the Vite/React frontend: source layout, server-as-truth state with WebSocket-triggered refetch, schema-generated types, API-enforced Grill privacy, MediaRecorder recording, MSW mocks and Playwright/axe tests.",
+   "tags": [
+    "documentation",
+    "design-spec",
+    "frontend",
+    "react",
+    "testing"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "document:.kiro/specs/07-frontend/requirements.md",
+   "type": "document",
+   "name": "requirements.md",
+   "filePath": ".kiro/specs/07-frontend/requirements.md",
+   "summary": "Requirements for the tab-based UI: Cognito sign-in, per-tab loading/ready/failed states, tab_ready toasts, one-card-at-a-time practice, mode-gated hints and feedback, recording limits and WCAG 2.1 AA.",
+   "tags": [
+    "documentation",
+    "requirements",
+    "frontend",
+    "accessibility"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "document:.kiro/specs/07-frontend/tasks.md",
+   "type": "document",
+   "name": "tasks.md",
+   "filePath": ".kiro/specs/07-frontend/tasks.md",
+   "summary": "Completed task checklist for spec 07: scaffold and generated types, MSW mocks, auth, app shell, onboarding, WebSocket toasts, card and recorder components, answer flow, Results placeholder, Playwright and hosting config.",
+   "tags": [
+    "documentation",
+    "task-list",
+    "frontend"
+   ],
+   "complexity": "simple"
+  }
+ ],
+ "edges": [
+  {
+   "source": "document:.kiro/specs/07-frontend/design.md",
+   "target": "file:frontend/src/App.tsx",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/07-frontend/design.md",
+   "target": "file:frontend/src/api/client.ts",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/07-frontend/design.md",
+   "target": "file:frontend/src/auth/auth.ts",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/07-frontend/design.md",
+   "target": "file:frontend/src/state/store.ts",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/07-frontend/design.md",
+   "target": "file:frontend/src/components/Recorder.tsx",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/07-frontend/design.md",
+   "target": "file:frontend/src/mocks/browser.ts",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/07-frontend/design.md",
+   "target": "file:frontend/src/api/generated/schemas.ts",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/07-frontend/requirements.md",
+   "target": "file:frontend/src/App.tsx",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/07-frontend/requirements.md",
+   "target": "file:frontend/src/auth/auth.ts",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/07-frontend/requirements.md",
+   "target": "file:frontend/src/components/Recorder.tsx",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/07-frontend/tasks.md",
+   "target": "file:frontend/src/mocks/fixtures.ts",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/07-frontend/tasks.md",
+   "target": "file:frontend/src/auth/auth.ts",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/07-frontend/tasks.md",
+   "target": "file:frontend/src/state/notifier.ts",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/07-frontend/tasks.md",
+   "target": "file:frontend/src/pages/Results.tsx",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/07-frontend/tasks.md",
+   "target": "file:infra/stacks/hosting.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/07-frontend/tasks.md",
+   "target": "document:.kiro/specs/07-frontend/requirements.md",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/07-frontend/design.md",
+   "target": "document:.kiro/specs/07-frontend/requirements.md",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  }
+ ]
+}

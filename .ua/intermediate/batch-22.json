@@ -1,0 +1,190 @@
+{
+ "nodes": [
+  {
+   "id": "config:agents/shared/schemas/cards.schema.json",
+   "type": "config",
+   "name": "cards.schema.json",
+   "filePath": "agents/shared/schemas/cards.schema.json",
+   "summary": "JSON Schema for a non-empty list of flashcards, wrapping items by $ref to the Flashcard schema; the shape specialist agents return when generating a deck.",
+   "tags": [
+    "schema-definition",
+    "json-schema",
+    "flashcards",
+    "agent-output"
+   ],
+   "complexity": "simple",
+   "languageNotes": "Draft 2020-12 schemas cross-reference each other by $id URL; validate.py builds a registry so $ref resolves locally."
+  },
+  {
+   "id": "config:agents/shared/schemas/company_brief.schema.json",
+   "type": "config",
+   "name": "company_brief.schema.json",
+   "filePath": "agents/shared/schemas/company_brief.schema.json",
+   "summary": "JSON Schema for the Company Researcher brief (mission, values, products, recent news, likely themes), where every fact is either sourced with a source and ISO date or explicitly unknown.",
+   "tags": [
+    "schema-definition",
+    "json-schema",
+    "company-research",
+    "agent-output"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "config:agents/shared/schemas/evaluation_result.schema.json",
+   "type": "config",
+   "name": "evaluation_result.schema.json",
+   "filePath": "agents/shared/schemas/evaluation_result.schema.json",
+   "summary": "JSON Schema for grading a single spoken answer: met and missed criteria, outcome (cleared, failed, follow_up), 0-100 score, feedback and an optional follow-up flashcard required only when the outcome is follow_up.",
+   "tags": [
+    "schema-definition",
+    "json-schema",
+    "evaluation",
+    "agent-output"
+   ],
+   "complexity": "moderate",
+   "languageNotes": "Draft 2020-12 schemas cross-reference each other by $id URL; validate.py builds a registry so $ref resolves locally."
+  },
+  {
+   "id": "config:agents/shared/schemas/flashcard.schema.json",
+   "type": "config",
+   "name": "flashcard.schema.json",
+   "filePath": "agents/shared/schemas/flashcard.schema.json",
+   "summary": "JSON Schema for one practice flashcard: id, type (technical, behavioral, experience, company), difficulty, speakable prompt, 3-5 evaluation criteria, hint, context chunk pointer, status and parent card id.",
+   "tags": [
+    "schema-definition",
+    "json-schema",
+    "flashcards",
+    "data-model"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "config:agents/shared/schemas/gap_analysis.schema.json",
+   "type": "config",
+   "name": "gap_analysis.schema.json",
+   "filePath": "agents/shared/schemas/gap_analysis.schema.json",
+   "summary": "JSON Schema for the Profiler gap analysis (matched skills, critical gaps, verification points, competencies, company, fit score and rationale), expressed as a oneOf with an error alternative.",
+   "tags": [
+    "schema-definition",
+    "json-schema",
+    "gap-analysis",
+    "agent-output"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "config:agents/shared/schemas/grade.schema.json",
+   "type": "config",
+   "name": "grade.schema.json",
+   "filePath": "agents/shared/schemas/grade.schema.json",
+   "summary": "JSON Schema for a session grade (a GradingHistory item without its keys): mode, readiness and per-domain scores, rationale, up to three improvement-plan weaknesses with retry cards, comparison and deferred feedback.",
+   "tags": [
+    "schema-definition",
+    "json-schema",
+    "grading",
+    "agent-output"
+   ],
+   "complexity": "moderate"
+  }
+ ],
+ "edges": [
+  {
+   "source": "config:agents/shared/schemas/cards.schema.json",
+   "target": "file:agents/shared/validate.py",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "config:agents/shared/schemas/cards.schema.json",
+   "target": "file:frontend/scripts/gen-types.mjs",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "config:agents/shared/schemas/company_brief.schema.json",
+   "target": "file:agents/shared/validate.py",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "config:agents/shared/schemas/company_brief.schema.json",
+   "target": "file:frontend/scripts/gen-types.mjs",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "config:agents/shared/schemas/evaluation_result.schema.json",
+   "target": "file:agents/shared/validate.py",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "config:agents/shared/schemas/evaluation_result.schema.json",
+   "target": "file:frontend/scripts/gen-types.mjs",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "config:agents/shared/schemas/flashcard.schema.json",
+   "target": "file:agents/shared/validate.py",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "config:agents/shared/schemas/flashcard.schema.json",
+   "target": "file:frontend/scripts/gen-types.mjs",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "config:agents/shared/schemas/gap_analysis.schema.json",
+   "target": "file:agents/shared/validate.py",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "config:agents/shared/schemas/gap_analysis.schema.json",
+   "target": "file:frontend/scripts/gen-types.mjs",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "config:agents/shared/schemas/grade.schema.json",
+   "target": "file:agents/shared/validate.py",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "config:agents/shared/schemas/grade.schema.json",
+   "target": "file:frontend/scripts/gen-types.mjs",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "config:agents/shared/schemas/cards.schema.json",
+   "target": "config:agents/shared/schemas/flashcard.schema.json",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "config:agents/shared/schemas/evaluation_result.schema.json",
+   "target": "config:agents/shared/schemas/flashcard.schema.json",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  }
+ ]
+}

@@ -1,0 +1,2940 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 19,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 19,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 19,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "frontend/src/App.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 287,
+      "nonEmptyLines": 275,
+      "functions": [
+        {
+          "name": "App",
+          "startLine": 25,
+          "endLine": 85,
+          "params": [
+            "{\n  config,\n  auth,\n  introFrame,\n}"
+          ]
+        },
+        {
+          "name": "Signed",
+          "startLine": 87,
+          "endLine": 134,
+          "params": [
+            "{\n  config,\n  auth,\n  user,\n  onSignedOut,\n}"
+          ]
+        },
+        {
+          "name": "resumeKey",
+          "startLine": 136,
+          "endLine": 136,
+          "params": [
+            "sub"
+          ]
+        },
+        {
+          "name": "Shell",
+          "startLine": 138,
+          "endLine": 287,
+          "params": [
+            "{\n  api,\n  user,\n  auth,\n  store,\n}"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "App",
+          "line": 25,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "App",
+          "callee": "useState",
+          "lineNumber": 35
+        },
+        {
+          "caller": "App",
+          "callee": "useCallback",
+          "lineNumber": 36
+        },
+        {
+          "caller": "App",
+          "callee": "setPhase",
+          "lineNumber": 38
+        },
+        {
+          "caller": "App",
+          "callee": "useEffect",
+          "lineNumber": 45
+        },
+        {
+          "caller": "App",
+          "callee": "auth\n      .init()\n      .then(\n        (user) =>\n          !cancelled &&\n          setPhase(user ? { kind: \"ready\", user } : { kind: \"signed-out\" }),\n      )\n      .catch",
+          "lineNumber": 47
+        },
+        {
+          "caller": "App",
+          "callee": "auth\n      .init()\n      .then",
+          "lineNumber": 47
+        },
+        {
+          "caller": "App",
+          "callee": "auth\n      .init",
+          "lineNumber": 47
+        },
+        {
+          "caller": "App",
+          "callee": "setPhase",
+          "lineNumber": 52
+        },
+        {
+          "caller": "App",
+          "callee": "setPhase",
+          "lineNumber": 57
+        },
+        {
+          "caller": "Signed",
+          "callee": "useMemo",
+          "lineNumber": 98
+        },
+        {
+          "caller": "Signed",
+          "callee": "createApi",
+          "lineNumber": 100
+        },
+        {
+          "caller": "Signed",
+          "callee": "auth.getToken",
+          "lineNumber": 102
+        },
+        {
+          "caller": "Signed",
+          "callee": "useMemo",
+          "lineNumber": 107
+        },
+        {
+          "caller": "Signed",
+          "callee": "createAppStore",
+          "lineNumber": 107
+        },
+        {
+          "caller": "Signed",
+          "callee": "useEffect",
+          "lineNumber": 109
+        },
+        {
+          "caller": "Signed",
+          "callee": "store.getState",
+          "lineNumber": 110
+        },
+        {
+          "caller": "Signed",
+          "callee": "state.loadSessions().then",
+          "lineNumber": 111
+        },
+        {
+          "caller": "Signed",
+          "callee": "state.loadSessions",
+          "lineNumber": 111
+        },
+        {
+          "caller": "Signed",
+          "callee": "store.getState",
+          "lineNumber": 112
+        },
+        {
+          "caller": "Signed",
+          "callee": "store.getState().selectSession",
+          "lineNumber": 113
+        },
+        {
+          "caller": "Signed",
+          "callee": "store.getState",
+          "lineNumber": 113
+        },
+        {
+          "caller": "Signed",
+          "callee": "createNotifier",
+          "lineNumber": 115
+        },
+        {
+          "caller": "Signed",
+          "callee": "auth.getToken",
+          "lineNumber": 117
+        },
+        {
+          "caller": "Signed",
+          "callee": "store.getState().handleEvent",
+          "lineNumber": 118
+        },
+        {
+          "caller": "Signed",
+          "callee": "store.getState",
+          "lineNumber": 118
+        },
+        {
+          "caller": "Signed",
+          "callee": "store.getState().loadSessions",
+          "lineNumber": 121
+        },
+        {
+          "caller": "Signed",
+          "callee": "store.getState",
+          "lineNumber": 121
+        },
+        {
+          "caller": "Signed",
+          "callee": "store.getState().refreshAll",
+          "lineNumber": 122
+        },
+        {
+          "caller": "Signed",
+          "callee": "store.getState",
+          "lineNumber": 122
+        },
+        {
+          "caller": "Signed",
+          "callee": "notifier.start",
+          "lineNumber": 125
+        },
+        {
+          "caller": "Signed",
+          "callee": "notifier.stop",
+          "lineNumber": 126
+        },
+        {
+          "caller": "Shell",
+          "callee": "useApp",
+          "lineNumber": 149
+        },
+        {
+          "caller": "Shell",
+          "callee": "useApp",
+          "lineNumber": 150
+        },
+        {
+          "caller": "Shell",
+          "callee": "useApp",
+          "lineNumber": 151
+        },
+        {
+          "caller": "Shell",
+          "callee": "useApp",
+          "lineNumber": 152
+        },
+        {
+          "caller": "Shell",
+          "callee": "useApp",
+          "lineNumber": 153
+        },
+        {
+          "caller": "Shell",
+          "callee": "useApp",
+          "lineNumber": 154
+        },
+        {
+          "caller": "Shell",
+          "callee": "useApp",
+          "lineNumber": 155
+        },
+        {
+          "caller": "Shell",
+          "callee": "useApp",
+          "lineNumber": 156
+        },
+        {
+          "caller": "Shell",
+          "callee": "useApp",
+          "lineNumber": 157
+        },
+        {
+          "caller": "Shell",
+          "callee": "useApp",
+          "lineNumber": 158
+        },
+        {
+          "caller": "Shell",
+          "callee": "useApp",
+          "lineNumber": 159
+        },
+        {
+          "caller": "Shell",
+          "callee": "useState",
+          "lineNumber": 160
+        },
+        {
+          "caller": "Shell",
+          "callee": "localStorage.getItem",
+          "lineNumber": 161
+        },
+        {
+          "caller": "Shell",
+          "callee": "resumeKey",
+          "lineNumber": 161
+        },
+        {
+          "caller": "Shell",
+          "callee": "useState",
+          "lineNumber": 163
+        },
+        {
+          "caller": "Shell",
+          "callee": "useCallback",
+          "lineNumber": 164
+        },
+        {
+          "caller": "Shell",
+          "callee": "localStorage.removeItem",
+          "lineNumber": 165
+        },
+        {
+          "caller": "Shell",
+          "callee": "resumeKey",
+          "lineNumber": 165
+        },
+        {
+          "caller": "Shell",
+          "callee": "auth.signOut",
+          "lineNumber": 166
+        },
+        {
+          "caller": "Shell",
+          "callee": "store.getState",
+          "lineNumber": 170
+        },
+        {
+          "caller": "Shell",
+          "callee": "act.selectSession",
+          "lineNumber": 185
+        },
+        {
+          "caller": "Shell",
+          "callee": "act.startOnboarding",
+          "lineNumber": 186
+        },
+        {
+          "caller": "Shell",
+          "callee": "act.changeMode",
+          "lineNumber": 190
+        },
+        {
+          "caller": "Shell",
+          "callee": "setView",
+          "lineNumber": 203
+        },
+        {
+          "caller": "Shell",
+          "callee": "auth.signOut",
+          "lineNumber": 211
+        },
+        {
+          "caller": "Shell",
+          "callee": "setView",
+          "lineNumber": 229
+        },
+        {
+          "caller": "Shell",
+          "callee": "localStorage.setItem",
+          "lineNumber": 244
+        },
+        {
+          "caller": "Shell",
+          "callee": "resumeKey",
+          "lineNumber": 244
+        },
+        {
+          "caller": "Shell",
+          "callee": "setResumeOnFile",
+          "lineNumber": 245
+        },
+        {
+          "caller": "Shell",
+          "callee": "store.setState",
+          "lineNumber": 249
+        },
+        {
+          "caller": "Shell",
+          "callee": "tabId",
+          "lineNumber": 259
+        },
+        {
+          "caller": "Shell",
+          "callee": "act.dismissToast",
+          "lineNumber": 276
+        },
+        {
+          "caller": "Shell",
+          "callee": "act.acceptRefresh",
+          "lineNumber": 281
+        },
+        {
+          "caller": "Shell",
+          "callee": "act.declineRefresh",
+          "lineNumber": 282
+        }
+      ],
+      "metrics": {
+        "importCount": 17,
+        "exportCount": 1,
+        "functionCount": 4,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "frontend/src/api/client.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 234,
+      "nonEmptyLines": 223,
+      "functions": [
+        {
+          "name": "fileToBase64",
+          "startLine": 75,
+          "endLine": 83,
+          "params": [
+            "file"
+          ]
+        },
+        {
+          "name": "checkDocument",
+          "startLine": 86,
+          "endLine": 96,
+          "params": [
+            "file"
+          ]
+        },
+        {
+          "name": "createApi",
+          "startLine": 98,
+          "endLine": 234,
+          "params": [
+            "opts"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "ApiError",
+          "startLine": 22,
+          "endLine": 29,
+          "methods": [
+            "constructor"
+          ],
+          "properties": [
+            "status"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "MAX_FILE_BYTES",
+          "line": 19,
+          "isDefault": false
+        },
+        {
+          "name": "FILE_EXTENSIONS",
+          "line": 20,
+          "isDefault": false
+        },
+        {
+          "name": "ApiError",
+          "line": 22,
+          "isDefault": false
+        },
+        {
+          "name": "fileToBase64",
+          "line": 75,
+          "isDefault": false
+        },
+        {
+          "name": "checkDocument",
+          "line": 86,
+          "isDefault": false
+        },
+        {
+          "name": "createApi",
+          "line": 98,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "constructor",
+          "callee": "super",
+          "lineNumber": 25
+        },
+        {
+          "caller": "fileToBase64",
+          "callee": "file.arrayBuffer",
+          "lineNumber": 76
+        },
+        {
+          "caller": "fileToBase64",
+          "callee": "String.fromCharCode",
+          "lineNumber": 80
+        },
+        {
+          "caller": "fileToBase64",
+          "callee": "bytes.subarray",
+          "lineNumber": 80
+        },
+        {
+          "caller": "fileToBase64",
+          "callee": "btoa",
+          "lineNumber": 82
+        },
+        {
+          "caller": "checkDocument",
+          "callee": "file.name.toLowerCase",
+          "lineNumber": 90
+        },
+        {
+          "caller": "checkDocument",
+          "callee": "FILE_EXTENSIONS.some",
+          "lineNumber": 91
+        },
+        {
+          "caller": "checkDocument",
+          "callee": "name.endsWith",
+          "lineNumber": 91
+        },
+        {
+          "caller": "createApi",
+          "callee": "fetch",
+          "lineNumber": 100
+        },
+        {
+          "caller": "createApi",
+          "callee": "opts.baseUrl.replace",
+          "lineNumber": 101
+        },
+        {
+          "caller": "request",
+          "callee": "opts.getToken",
+          "lineNumber": 108
+        },
+        {
+          "caller": "request",
+          "callee": "doFetch",
+          "lineNumber": 109
+        },
+        {
+          "caller": "request",
+          "callee": "JSON.stringify",
+          "lineNumber": 115
+        },
+        {
+          "caller": "request",
+          "callee": "res.text",
+          "lineNumber": 117
+        },
+        {
+          "caller": "request",
+          "callee": "JSON.parse",
+          "lineNumber": 121
+        },
+        {
+          "caller": "request",
+          "callee": "opts.onUnauthorized",
+          "lineNumber": 127
+        },
+        {
+          "caller": "uploadResume",
+          "callee": "request",
+          "lineNumber": 147
+        },
+        {
+          "caller": "uploadResume",
+          "callee": "fileToBase64",
+          "lineNumber": 149
+        },
+        {
+          "caller": "createSession",
+          "callee": "extra.jobTitle?.trim",
+          "lineNumber": 154
+        },
+        {
+          "caller": "createSession",
+          "callee": "extra.jobTitle.trim",
+          "lineNumber": 154
+        },
+        {
+          "caller": "createSession",
+          "callee": "extra.company?.trim",
+          "lineNumber": 155
+        },
+        {
+          "caller": "createSession",
+          "callee": "extra.company.trim",
+          "lineNumber": 155
+        },
+        {
+          "caller": "createSession",
+          "callee": "request",
+          "lineNumber": 158
+        },
+        {
+          "caller": "createSession",
+          "callee": "request",
+          "lineNumber": 159
+        },
+        {
+          "caller": "createSession",
+          "callee": "fileToBase64",
+          "lineNumber": 161
+        },
+        {
+          "caller": "listSessions",
+          "callee": "await request",
+          "lineNumber": 166
+        },
+        {
+          "caller": "listSessions",
+          "callee": "Array.isArray",
+          "lineNumber": 169
+        },
+        {
+          "caller": "listCards",
+          "callee": "request",
+          "lineNumber": 173
+        },
+        {
+          "caller": "listCards",
+          "callee": "enc",
+          "lineNumber": 175
+        },
+        {
+          "caller": "listCards",
+          "callee": "enc",
+          "lineNumber": 175
+        },
+        {
+          "caller": "startAnswer",
+          "callee": "request",
+          "lineNumber": 179
+        },
+        {
+          "caller": "startAnswer",
+          "callee": "enc",
+          "lineNumber": 181
+        },
+        {
+          "caller": "startAnswer",
+          "callee": "enc",
+          "lineNumber": 181
+        },
+        {
+          "caller": "uploadRecording",
+          "callee": "Object.entries",
+          "lineNumber": 188
+        },
+        {
+          "caller": "uploadRecording",
+          "callee": "form.append",
+          "lineNumber": 189
+        },
+        {
+          "caller": "uploadRecording",
+          "callee": "form.append",
+          "lineNumber": 190
+        },
+        {
+          "caller": "uploadRecording",
+          "callee": "doFetch",
+          "lineNumber": 191
+        },
+        {
+          "caller": "requestHint",
+          "callee": "request",
+          "lineNumber": 202
+        },
+        {
+          "caller": "requestHint",
+          "callee": "enc",
+          "lineNumber": 204
+        },
+        {
+          "caller": "requestHint",
+          "callee": "enc",
+          "lineNumber": 204
+        },
+        {
+          "caller": "setMode",
+          "callee": "request",
+          "lineNumber": 209
+        },
+        {
+          "caller": "setMode",
+          "callee": "enc",
+          "lineNumber": 209
+        },
+        {
+          "caller": "retryTab",
+          "callee": "request",
+          "lineNumber": 213
+        },
+        {
+          "caller": "retryTab",
+          "callee": "enc",
+          "lineNumber": 215
+        },
+        {
+          "caller": "retryTab",
+          "callee": "enc",
+          "lineNumber": 215
+        },
+        {
+          "caller": "refreshIndex",
+          "callee": "request",
+          "lineNumber": 220
+        },
+        {
+          "caller": "refreshIndex",
+          "callee": "enc",
+          "lineNumber": 220
+        },
+        {
+          "caller": "grade",
+          "callee": "request",
+          "lineNumber": 224
+        },
+        {
+          "caller": "grade",
+          "callee": "enc",
+          "lineNumber": 224
+        },
+        {
+          "caller": "getGrades",
+          "callee": "request",
+          "lineNumber": 227
+        },
+        {
+          "caller": "getGrades",
+          "callee": "enc",
+          "lineNumber": 227
+        },
+        {
+          "caller": "deleteProfile",
+          "callee": "request",
+          "lineNumber": 231
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 6,
+        "functionCount": 3,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "frontend/src/api/generated/schemas.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 126,
+      "nonEmptyLines": 119,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "frontend/src/api/types.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 261,
+      "nonEmptyLines": 232,
+      "functions": [
+        {
+          "name": "isTab",
+          "startLine": 257,
+          "endLine": 261,
+          "params": [
+            "value"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "Grade",
+          "line": 6,
+          "isDefault": false
+        },
+        {
+          "name": "TABS",
+          "line": 28,
+          "isDefault": false
+        },
+        {
+          "name": "TAB_LABELS",
+          "line": 34,
+          "isDefault": false
+        },
+        {
+          "name": "isTab",
+          "line": 257,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "isTab",
+          "callee": "(TABS as readonly string[]).includes",
+          "lineNumber": 259
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 4,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "frontend/src/audio/useRecorder.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 140,
+      "nonEmptyLines": 123,
+      "functions": [
+        {
+          "name": "pickMimeType",
+          "startLine": 20,
+          "endLine": 23,
+          "params": [
+            "Impl"
+          ]
+        },
+        {
+          "name": "describeMicError",
+          "startLine": 25,
+          "endLine": 30,
+          "params": [
+            "error"
+          ]
+        },
+        {
+          "name": "useRecorder",
+          "startLine": 33,
+          "endLine": 134,
+          "params": [
+            "deps"
+          ]
+        },
+        {
+          "name": "formatClock",
+          "startLine": 136,
+          "endLine": 140,
+          "params": [
+            "totalSeconds"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "MAX_RECORDING_SECONDS",
+          "line": 3,
+          "isDefault": false
+        },
+        {
+          "name": "pickMimeType",
+          "line": 20,
+          "isDefault": false
+        },
+        {
+          "name": "describeMicError",
+          "line": 25,
+          "isDefault": false
+        },
+        {
+          "name": "useRecorder",
+          "line": 33,
+          "isDefault": false
+        },
+        {
+          "name": "formatClock",
+          "line": 136,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "pickMimeType",
+          "callee": "MIME_CANDIDATES.find",
+          "lineNumber": 22
+        },
+        {
+          "caller": "pickMimeType",
+          "callee": "Impl.isTypeSupported",
+          "lineNumber": 22
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "useState",
+          "lineNumber": 34
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "useState",
+          "lineNumber": 35
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "useState",
+          "lineNumber": 36
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "useRef",
+          "lineNumber": 38
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "useRef",
+          "lineNumber": 39
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "useRef",
+          "lineNumber": 40
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "useRef",
+          "lineNumber": 41
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "useRef",
+          "lineNumber": 42
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "useRef",
+          "lineNumber": 43
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "useEffect",
+          "lineNumber": 44
+        },
+        {
+          "caller": "clock",
+          "callee": "(depsRef.current.now ?? Date.now)",
+          "lineNumber": 48
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "useCallback",
+          "lineNumber": 50
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "clearInterval",
+          "lineNumber": 51
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "stream.current?.getTracks().forEach",
+          "lineNumber": 52
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "stream.current?.getTracks",
+          "lineNumber": 52
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "track.stop",
+          "lineNumber": 52
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "useCallback",
+          "lineNumber": 56
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "active.stop",
+          "lineNumber": 58
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "useCallback",
+          "lineNumber": 61
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "navigator.mediaDevices.getUserMedia.bind",
+          "lineNumber": 64
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "setState",
+          "lineNumber": 66
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "setAudio",
+          "lineNumber": 69
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "setElapsed",
+          "lineNumber": 70
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "setState",
+          "lineNumber": 71
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "getUserMedia",
+          "lineNumber": 74
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "setState",
+          "lineNumber": 76
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "describeMicError",
+          "lineNumber": 76
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "pickMimeType",
+          "lineNumber": 82
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "chunks.current.push",
+          "lineNumber": 86
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "release",
+          "lineNumber": 89
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "setState",
+          "lineNumber": 90
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "Math.min",
+          "lineNumber": 93
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "clock",
+          "lineNumber": 93
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "release",
+          "lineNumber": 94
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "setState",
+          "lineNumber": 97
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "setElapsed",
+          "lineNumber": 100
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "Math.floor",
+          "lineNumber": 100
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "setAudio",
+          "lineNumber": 101
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "setState",
+          "lineNumber": 102
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "clock",
+          "lineNumber": 104
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "rec.start",
+          "lineNumber": 105
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "setState",
+          "lineNumber": 106
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "setInterval",
+          "lineNumber": 107
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "clock",
+          "lineNumber": 108
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "setElapsed",
+          "lineNumber": 109
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "Math.min",
+          "lineNumber": 109
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "Math.floor",
+          "lineNumber": 109
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "stop",
+          "lineNumber": 110
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "release",
+          "lineNumber": 113
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "setState",
+          "lineNumber": 114
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "useCallback",
+          "lineNumber": 118
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "active.stop",
+          "lineNumber": 122
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "release",
+          "lineNumber": 124
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "setAudio",
+          "lineNumber": 126
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "setElapsed",
+          "lineNumber": 127
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "setState",
+          "lineNumber": 128
+        },
+        {
+          "caller": "useRecorder",
+          "callee": "useEffect",
+          "lineNumber": 131
+        },
+        {
+          "caller": "formatClock",
+          "callee": "Math.floor",
+          "lineNumber": 137
+        },
+        {
+          "caller": "formatClock",
+          "callee": "Math.floor",
+          "lineNumber": 138
+        },
+        {
+          "caller": "formatClock",
+          "callee": "String(s).padStart",
+          "lineNumber": 139
+        },
+        {
+          "caller": "formatClock",
+          "callee": "String",
+          "lineNumber": 139
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 5,
+        "functionCount": 4,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "frontend/src/audio/wav.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 60,
+      "nonEmptyLines": 56,
+      "functions": [
+        {
+          "name": "encodeWav",
+          "startLine": 8,
+          "endLine": 32,
+          "params": [
+            "samples",
+            "sampleRate"
+          ]
+        },
+        {
+          "name": "toUploadable",
+          "startLine": 40,
+          "endLine": 60,
+          "params": [
+            "blob"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "WAV_RATE",
+          "line": 5,
+          "isDefault": false
+        },
+        {
+          "name": "encodeWav",
+          "line": 8,
+          "isDefault": false
+        },
+        {
+          "name": "toUploadable",
+          "line": 40,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "text",
+          "callee": "view.setUint8",
+          "lineNumber": 12
+        },
+        {
+          "caller": "text",
+          "callee": "value.charCodeAt",
+          "lineNumber": 12
+        },
+        {
+          "caller": "encodeWav",
+          "callee": "text",
+          "lineNumber": 14
+        },
+        {
+          "caller": "encodeWav",
+          "callee": "view.setUint32",
+          "lineNumber": 15
+        },
+        {
+          "caller": "encodeWav",
+          "callee": "text",
+          "lineNumber": 16
+        },
+        {
+          "caller": "encodeWav",
+          "callee": "text",
+          "lineNumber": 17
+        },
+        {
+          "caller": "encodeWav",
+          "callee": "view.setUint32",
+          "lineNumber": 18
+        },
+        {
+          "caller": "encodeWav",
+          "callee": "view.setUint16",
+          "lineNumber": 19
+        },
+        {
+          "caller": "encodeWav",
+          "callee": "view.setUint16",
+          "lineNumber": 20
+        },
+        {
+          "caller": "encodeWav",
+          "callee": "view.setUint32",
+          "lineNumber": 21
+        },
+        {
+          "caller": "encodeWav",
+          "callee": "view.setUint32",
+          "lineNumber": 22
+        },
+        {
+          "caller": "encodeWav",
+          "callee": "view.setUint16",
+          "lineNumber": 23
+        },
+        {
+          "caller": "encodeWav",
+          "callee": "view.setUint16",
+          "lineNumber": 24
+        },
+        {
+          "caller": "encodeWav",
+          "callee": "text",
+          "lineNumber": 25
+        },
+        {
+          "caller": "encodeWav",
+          "callee": "view.setUint32",
+          "lineNumber": 26
+        },
+        {
+          "caller": "encodeWav",
+          "callee": "Math.max",
+          "lineNumber": 28
+        },
+        {
+          "caller": "encodeWav",
+          "callee": "Math.min",
+          "lineNumber": 28
+        },
+        {
+          "caller": "encodeWav",
+          "callee": "view.setInt16",
+          "lineNumber": 29
+        },
+        {
+          "caller": "toUploadable",
+          "callee": "blob.type.toLowerCase",
+          "lineNumber": 41
+        },
+        {
+          "caller": "toUploadable",
+          "callee": "type.startsWith",
+          "lineNumber": 42
+        },
+        {
+          "caller": "toUploadable",
+          "callee": "type.startsWith",
+          "lineNumber": 43
+        },
+        {
+          "caller": "toUploadable",
+          "callee": "type.startsWith",
+          "lineNumber": 43
+        },
+        {
+          "caller": "toUploadable",
+          "callee": "context.decodeAudioData",
+          "lineNumber": 48
+        },
+        {
+          "caller": "toUploadable",
+          "callee": "blob.arrayBuffer",
+          "lineNumber": 48
+        },
+        {
+          "caller": "toUploadable",
+          "callee": "Math.max",
+          "lineNumber": 49
+        },
+        {
+          "caller": "toUploadable",
+          "callee": "Math.ceil",
+          "lineNumber": 49
+        },
+        {
+          "caller": "toUploadable",
+          "callee": "offline.createBufferSource",
+          "lineNumber": 51
+        },
+        {
+          "caller": "toUploadable",
+          "callee": "source.connect",
+          "lineNumber": 53
+        },
+        {
+          "caller": "toUploadable",
+          "callee": "source.start",
+          "lineNumber": 54
+        },
+        {
+          "caller": "toUploadable",
+          "callee": "offline.startRendering",
+          "lineNumber": 55
+        },
+        {
+          "caller": "toUploadable",
+          "callee": "encodeWav",
+          "lineNumber": 56
+        },
+        {
+          "caller": "toUploadable",
+          "callee": "rendered.getChannelData",
+          "lineNumber": 56
+        },
+        {
+          "caller": "toUploadable",
+          "callee": "context.close",
+          "lineNumber": 58
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 3,
+        "functionCount": 2,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "frontend/src/auth/auth.ts",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 211,
+      "nonEmptyLines": 193,
+      "functions": [
+        {
+          "name": "base64Url",
+          "startLine": 43,
+          "endLine": 47,
+          "params": [
+            "bytes"
+          ]
+        },
+        {
+          "name": "decodeJwt",
+          "startLine": 49,
+          "endLine": 54,
+          "params": [
+            "token"
+          ]
+        },
+        {
+          "name": "createAuth",
+          "startLine": 56,
+          "endLine": 195,
+          "params": [
+            "config",
+            "deps"
+          ]
+        },
+        {
+          "name": "createStubAuth",
+          "startLine": 198,
+          "endLine": 211,
+          "params": [
+            "email"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "base64Url",
+          "line": 43,
+          "isDefault": false
+        },
+        {
+          "name": "decodeJwt",
+          "line": 49,
+          "isDefault": false
+        },
+        {
+          "name": "createAuth",
+          "line": 56,
+          "isDefault": false
+        },
+        {
+          "name": "createStubAuth",
+          "line": 198,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "base64Url",
+          "callee": "String.fromCharCode",
+          "lineNumber": 45
+        },
+        {
+          "caller": "base64Url",
+          "callee": "btoa(binary).replace(/\\+/g, \"-\").replace(/\\//g, \"_\").replace",
+          "lineNumber": 46
+        },
+        {
+          "caller": "base64Url",
+          "callee": "btoa(binary).replace(/\\+/g, \"-\").replace",
+          "lineNumber": 46
+        },
+        {
+          "caller": "base64Url",
+          "callee": "btoa(binary).replace",
+          "lineNumber": 46
+        },
+        {
+          "caller": "base64Url",
+          "callee": "btoa",
+          "lineNumber": 46
+        },
+        {
+          "caller": "decodeJwt",
+          "callee": "token.split",
+          "lineNumber": 50
+        },
+        {
+          "caller": "decodeJwt",
+          "callee": "part.replace(/-/g, \"+\").replace(/_/g, \"/\").padEnd",
+          "lineNumber": 52
+        },
+        {
+          "caller": "decodeJwt",
+          "callee": "part.replace(/-/g, \"+\").replace",
+          "lineNumber": 52
+        },
+        {
+          "caller": "decodeJwt",
+          "callee": "part.replace",
+          "lineNumber": 52
+        },
+        {
+          "caller": "decodeJwt",
+          "callee": "Math.ceil",
+          "lineNumber": 52
+        },
+        {
+          "caller": "decodeJwt",
+          "callee": "JSON.parse",
+          "lineNumber": 53
+        },
+        {
+          "caller": "decodeJwt",
+          "callee": "new TextDecoder().decode",
+          "lineNumber": 53
+        },
+        {
+          "caller": "decodeJwt",
+          "callee": "Uint8Array.from",
+          "lineNumber": 53
+        },
+        {
+          "caller": "decodeJwt",
+          "callee": "atob",
+          "lineNumber": 53
+        },
+        {
+          "caller": "decodeJwt",
+          "callee": "c.charCodeAt",
+          "lineNumber": 53
+        },
+        {
+          "caller": "createAuth",
+          "callee": "fetch",
+          "lineNumber": 58
+        },
+        {
+          "caller": "createAuth",
+          "callee": "window.location.assign",
+          "lineNumber": 66
+        },
+        {
+          "caller": "createAuth",
+          "callee": "window.history.replaceState",
+          "lineNumber": 68
+        },
+        {
+          "caller": "createAuth",
+          "callee": "Math.floor",
+          "lineNumber": 69
+        },
+        {
+          "caller": "createAuth",
+          "callee": "Date.now",
+          "lineNumber": 69
+        },
+        {
+          "caller": "createAuth",
+          "callee": "crypto.getRandomValues",
+          "lineNumber": 70
+        },
+        {
+          "caller": "createAuth",
+          "callee": "crypto.subtle.digest",
+          "lineNumber": 71
+        },
+        {
+          "caller": "createAuth",
+          "callee": "config.cognitoDomain.replace",
+          "lineNumber": 73
+        },
+        {
+          "caller": "read",
+          "callee": "storage.getItem",
+          "lineNumber": 77
+        },
+        {
+          "caller": "read",
+          "callee": "JSON.parse",
+          "lineNumber": 80
+        },
+        {
+          "caller": "save",
+          "callee": "storage.setItem",
+          "lineNumber": 85
+        },
+        {
+          "caller": "save",
+          "callee": "JSON.stringify",
+          "lineNumber": 85
+        },
+        {
+          "caller": "tokenRequest",
+          "callee": "doFetch",
+          "lineNumber": 88
+        },
+        {
+          "caller": "tokenRequest",
+          "callee": "res.json",
+          "lineNumber": 94
+        },
+        {
+          "caller": "tokenRequest",
+          "callee": "read",
+          "lineNumber": 104
+        },
+        {
+          "caller": "tokenRequest",
+          "callee": "now",
+          "lineNumber": 105
+        },
+        {
+          "caller": "finishRedirect",
+          "callee": "url.searchParams.get",
+          "lineNumber": 111
+        },
+        {
+          "caller": "finishRedirect",
+          "callee": "url.searchParams.get",
+          "lineNumber": 112
+        },
+        {
+          "caller": "finishRedirect",
+          "callee": "JSON.parse",
+          "lineNumber": 114
+        },
+        {
+          "caller": "finishRedirect",
+          "callee": "storage.getItem",
+          "lineNumber": 114
+        },
+        {
+          "caller": "finishRedirect",
+          "callee": "storage.removeItem",
+          "lineNumber": 115
+        },
+        {
+          "caller": "finishRedirect",
+          "callee": "replaceUrl",
+          "lineNumber": 116
+        },
+        {
+          "caller": "finishRedirect",
+          "callee": "url.searchParams.get",
+          "lineNumber": 117
+        },
+        {
+          "caller": "finishRedirect",
+          "callee": "url.searchParams.get",
+          "lineNumber": 118
+        },
+        {
+          "caller": "finishRedirect",
+          "callee": "save",
+          "lineNumber": 119
+        },
+        {
+          "caller": "finishRedirect",
+          "callee": "tokenRequest",
+          "lineNumber": 120
+        },
+        {
+          "caller": "user",
+          "callee": "read",
+          "lineNumber": 131
+        },
+        {
+          "caller": "user",
+          "callee": "decodeJwt",
+          "lineNumber": 134
+        },
+        {
+          "caller": "user",
+          "callee": "String",
+          "lineNumber": 135
+        },
+        {
+          "caller": "user",
+          "callee": "String",
+          "lineNumber": 135
+        },
+        {
+          "caller": "init",
+          "callee": "finishRedirect",
+          "lineNumber": 143
+        },
+        {
+          "caller": "init",
+          "callee": "read",
+          "lineNumber": 144
+        },
+        {
+          "caller": "init",
+          "callee": "now",
+          "lineNumber": 145
+        },
+        {
+          "caller": "init",
+          "callee": "storage.removeItem",
+          "lineNumber": 146
+        },
+        {
+          "caller": "init",
+          "callee": "user",
+          "lineNumber": 149
+        },
+        {
+          "caller": "signIn",
+          "callee": "base64Url",
+          "lineNumber": 153
+        },
+        {
+          "caller": "signIn",
+          "callee": "random",
+          "lineNumber": 153
+        },
+        {
+          "caller": "signIn",
+          "callee": "base64Url",
+          "lineNumber": 154
+        },
+        {
+          "caller": "signIn",
+          "callee": "random",
+          "lineNumber": 154
+        },
+        {
+          "caller": "signIn",
+          "callee": "storage.setItem",
+          "lineNumber": 155
+        },
+        {
+          "caller": "signIn",
+          "callee": "JSON.stringify",
+          "lineNumber": 155
+        },
+        {
+          "caller": "signIn",
+          "callee": "sha256(new TextEncoder().encode(verifier)).then",
+          "lineNumber": 156
+        },
+        {
+          "caller": "signIn",
+          "callee": "sha256",
+          "lineNumber": 156
+        },
+        {
+          "caller": "signIn",
+          "callee": "new TextEncoder().encode",
+          "lineNumber": 156
+        },
+        {
+          "caller": "signIn",
+          "callee": "base64Url",
+          "lineNumber": 163
+        },
+        {
+          "caller": "signIn",
+          "callee": "loc.assign",
+          "lineNumber": 166
+        },
+        {
+          "caller": "signOut",
+          "callee": "storage.removeItem",
+          "lineNumber": 171
+        },
+        {
+          "caller": "signOut",
+          "callee": "storage.removeItem",
+          "lineNumber": 172
+        },
+        {
+          "caller": "signOut",
+          "callee": "loc.assign",
+          "lineNumber": 174
+        },
+        {
+          "caller": "getToken",
+          "callee": "read",
+          "lineNumber": 178
+        },
+        {
+          "caller": "getToken",
+          "callee": "now",
+          "lineNumber": 180
+        },
+        {
+          "caller": "getToken",
+          "callee": "storage.removeItem",
+          "lineNumber": 182
+        },
+        {
+          "caller": "getToken",
+          "callee": "tokenRequest",
+          "lineNumber": 186
+        },
+        {
+          "caller": "getToken",
+          "callee": "save",
+          "lineNumber": 187
+        },
+        {
+          "caller": "getToken",
+          "callee": "storage.removeItem",
+          "lineNumber": 190
+        },
+        {
+          "caller": "signOut",
+          "callee": "window.location.reload",
+          "lineNumber": 205
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 4,
+        "functionCount": 4,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "frontend/src/components/AudioButton.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 71,
+      "nonEmptyLines": 65,
+      "functions": [
+        {
+          "name": "AudioButton",
+          "startLine": 10,
+          "endLine": 71,
+          "params": [
+            "{ url, label, onFailed }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "AudioButton",
+          "line": 10,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "AudioButton",
+          "callee": "useRef",
+          "lineNumber": 11
+        },
+        {
+          "caller": "AudioButton",
+          "callee": "useState",
+          "lineNumber": 12
+        },
+        {
+          "caller": "AudioButton",
+          "callee": "useState",
+          "lineNumber": 13
+        },
+        {
+          "caller": "AudioButton",
+          "callee": "useEffect",
+          "lineNumber": 15
+        },
+        {
+          "caller": "AudioButton",
+          "callee": "audio.current?.pause",
+          "lineNumber": 15
+        },
+        {
+          "caller": "toggle",
+          "callee": "setPlaying",
+          "lineNumber": 35
+        },
+        {
+          "caller": "toggle",
+          "callee": "setPlaying",
+          "lineNumber": 36
+        },
+        {
+          "caller": "toggle",
+          "callee": "setPlaying",
+          "lineNumber": 37
+        },
+        {
+          "caller": "toggle",
+          "callee": "setPlaying",
+          "lineNumber": 39
+        },
+        {
+          "caller": "toggle",
+          "callee": "setProblem",
+          "lineNumber": 40
+        },
+        {
+          "caller": "toggle",
+          "callee": "onFailed",
+          "lineNumber": 41
+        },
+        {
+          "caller": "toggle",
+          "callee": "setProblem",
+          "lineNumber": 48
+        },
+        {
+          "caller": "toggle",
+          "callee": "el.play",
+          "lineNumber": 49
+        },
+        {
+          "caller": "toggle",
+          "callee": "setProblem",
+          "lineNumber": 51
+        },
+        {
+          "caller": "toggle",
+          "callee": "onFailed",
+          "lineNumber": 52
+        },
+        {
+          "caller": "toggle",
+          "callee": "el.pause",
+          "lineNumber": 55
+        },
+        {
+          "caller": "AudioButton",
+          "callee": "toggle",
+          "lineNumber": 61
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "frontend/src/components/BuildProgress.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 83,
+      "nonEmptyLines": 82,
+      "functions": [
+        {
+          "name": "BuildProgress",
+          "startLine": 8,
+          "endLine": 83,
+          "params": [
+            "{\n  label,\n  progress,\n  stalled,\n  retrying,\n  retryError,\n  onRetry,\n}"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "BuildProgress",
+          "line": 8,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "BuildProgress",
+          "callee": "Math.max",
+          "lineNumber": 23
+        },
+        {
+          "caller": "BuildProgress",
+          "callee": "Math.min",
+          "lineNumber": 23
+        },
+        {
+          "caller": "BuildProgress",
+          "callee": "Math.round",
+          "lineNumber": 23
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "frontend/src/components/CardList.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 66,
+      "nonEmptyLines": 62,
+      "functions": [
+        {
+          "name": "CardList",
+          "startLine": 24,
+          "endLine": 66,
+          "params": [
+            "{ tab, cards, currentId, pendingIds, mode, onPick }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "CardList",
+          "line": 24,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "CardList",
+          "callee": "openCards(cards).filter((c) => mode === \"learning\" || !pendingIds.has(c.card_id)).map",
+          "lineNumber": 26
+        },
+        {
+          "caller": "CardList",
+          "callee": "openCards(cards).filter",
+          "lineNumber": 26
+        },
+        {
+          "caller": "CardList",
+          "callee": "openCards",
+          "lineNumber": 26
+        },
+        {
+          "caller": "CardList",
+          "callee": "pendingIds.has",
+          "lineNumber": 26
+        },
+        {
+          "caller": "CardList",
+          "callee": "cards.map",
+          "lineNumber": 31
+        },
+        {
+          "caller": "CardList",
+          "callee": "pendingIds.has",
+          "lineNumber": 33
+        },
+        {
+          "caller": "CardList",
+          "callee": "pickable.has",
+          "lineNumber": 51
+        },
+        {
+          "caller": "CardList",
+          "callee": "onPick",
+          "lineNumber": 52
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "frontend/src/components/CardView.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 115,
+      "nonEmptyLines": 110,
+      "functions": [
+        {
+          "name": "CardView",
+          "startLine": 18,
+          "endLine": 115,
+          "params": [
+            "{\n  tab,\n  card,\n  recorderDeps,\n}"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "CardView",
+          "line": 18,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "CardView",
+          "callee": "useApp",
+          "lineNumber": 27
+        },
+        {
+          "caller": "CardView",
+          "callee": "useApp",
+          "lineNumber": 28
+        },
+        {
+          "caller": "CardView",
+          "callee": "useApp",
+          "lineNumber": 29
+        },
+        {
+          "caller": "CardView",
+          "callee": "useApp",
+          "lineNumber": 30
+        },
+        {
+          "caller": "CardView",
+          "callee": "useApp",
+          "lineNumber": 31
+        },
+        {
+          "caller": "CardView",
+          "callee": "useApp",
+          "lineNumber": 32
+        },
+        {
+          "caller": "CardView",
+          "callee": "useApp",
+          "lineNumber": 33
+        },
+        {
+          "caller": "CardView",
+          "callee": "useApp",
+          "lineNumber": 34
+        },
+        {
+          "caller": "CardView",
+          "callee": "useApp",
+          "lineNumber": 35
+        },
+        {
+          "caller": "CardView",
+          "callee": "useApp",
+          "lineNumber": 36
+        },
+        {
+          "caller": "CardView",
+          "callee": "useApp",
+          "lineNumber": 37
+        },
+        {
+          "caller": "CardView",
+          "callee": "useApp",
+          "lineNumber": 38
+        },
+        {
+          "caller": "CardView",
+          "callee": "useRef",
+          "lineNumber": 39
+        },
+        {
+          "caller": "CardView",
+          "callee": "useEffect",
+          "lineNumber": 42
+        },
+        {
+          "caller": "CardView",
+          "callee": "ref.current?.focus",
+          "lineNumber": 44
+        },
+        {
+          "caller": "CardView",
+          "callee": "clearFocus",
+          "lineNumber": 45
+        },
+        {
+          "caller": "CardView",
+          "callee": "progressOf",
+          "lineNumber": 50
+        },
+        {
+          "caller": "CardView",
+          "callee": "Object.keys",
+          "lineNumber": 50
+        },
+        {
+          "caller": "CardView",
+          "callee": "refresh",
+          "lineNumber": 80
+        },
+        {
+          "caller": "CardView",
+          "callee": "hint",
+          "lineNumber": 87
+        },
+        {
+          "caller": "CardView",
+          "callee": "submit",
+          "lineNumber": 92
+        },
+        {
+          "caller": "CardView",
+          "callee": "next",
+          "lineNumber": 107
+        }
+      ],
+      "metrics": {
+        "importCount": 9,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "frontend/src/components/DotArt.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 30,
+      "nonEmptyLines": 30,
+      "functions": [
+        {
+          "name": "DotArt",
+          "startLine": 2,
+          "endLine": 30,
+          "params": [
+            "{ side }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "DotArt",
+          "line": 2,
+          "isDefault": false
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "frontend/src/components/FeedbackPanel.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 59,
+      "nonEmptyLines": 56,
+      "functions": [
+        {
+          "name": "FeedbackPanel",
+          "startLine": 21,
+          "endLine": 59,
+          "params": [
+            "{ mode, result, failure, waiting }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "FeedbackPanel",
+          "line": 21,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "FeedbackPanel",
+          "callee": "result.criteria_met.map",
+          "lineNumber": 38
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "frontend/src/components/HintButton.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 41,
+      "nonEmptyLines": 37,
+      "functions": [
+        {
+          "name": "HintButton",
+          "startLine": 12,
+          "endLine": 41,
+          "params": [
+            "{ card, mode, hintText, onRequest }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "HintButton",
+          "line": 12,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "HintButton",
+          "callee": "useState",
+          "lineNumber": 13
+        },
+        {
+          "caller": "click",
+          "callee": "setBusy",
+          "lineNumber": 17
+        },
+        {
+          "caller": "click",
+          "callee": "onRequest",
+          "lineNumber": 19
+        },
+        {
+          "caller": "click",
+          "callee": "setBusy",
+          "lineNumber": 21
+        },
+        {
+          "caller": "HintButton",
+          "callee": "click",
+          "lineNumber": 28
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "frontend/src/components/ModeToggle.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 49,
+      "nonEmptyLines": 47,
+      "functions": [
+        {
+          "name": "ModeToggle",
+          "startLine": 16,
+          "endLine": 49,
+          "params": [
+            "{\n  mode,\n  onChange,\n  disabled,\n}"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "ModeToggle",
+          "line": 16,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "ModeToggle",
+          "callee": "OPTIONS.map",
+          "lineNumber": 28
+        },
+        {
+          "caller": "ModeToggle",
+          "callee": "onChange",
+          "lineNumber": 38
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "frontend/src/components/ProgressBar.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 32,
+      "nonEmptyLines": 32,
+      "functions": [
+        {
+          "name": "ProgressBar",
+          "startLine": 1,
+          "endLine": 32,
+          "params": [
+            "{\n  done,\n  total,\n  label,\n}"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "ProgressBar",
+          "line": 1,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "ProgressBar",
+          "callee": "Math.min",
+          "lineNumber": 10
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "frontend/src/components/Recorder.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 96,
+      "nonEmptyLines": 89,
+      "functions": [
+        {
+          "name": "Recorder",
+          "startLine": 20,
+          "endLine": 96,
+          "params": [
+            "{ busy, onSubmit, deps }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "Recorder",
+          "line": 20,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "Recorder",
+          "callee": "useRecorder",
+          "lineNumber": 21
+        },
+        {
+          "caller": "Recorder",
+          "callee": "useState",
+          "lineNumber": 22
+        },
+        {
+          "caller": "Recorder",
+          "callee": "useState",
+          "lineNumber": 23
+        },
+        {
+          "caller": "Recorder",
+          "callee": "useMemo",
+          "lineNumber": 25
+        },
+        {
+          "caller": "Recorder",
+          "callee": "URL.createObjectURL",
+          "lineNumber": 25
+        },
+        {
+          "caller": "Recorder",
+          "callee": "useEffect",
+          "lineNumber": 26
+        },
+        {
+          "caller": "Recorder",
+          "callee": "URL.revokeObjectURL",
+          "lineNumber": 26
+        },
+        {
+          "caller": "submit",
+          "callee": "setSending",
+          "lineNumber": 30
+        },
+        {
+          "caller": "submit",
+          "callee": "setPrepError",
+          "lineNumber": 31
+        },
+        {
+          "caller": "submit",
+          "callee": "toUploadable",
+          "lineNumber": 33
+        },
+        {
+          "caller": "submit",
+          "callee": "onSubmit",
+          "lineNumber": 34
+        },
+        {
+          "caller": "submit",
+          "callee": "reset",
+          "lineNumber": 35
+        },
+        {
+          "caller": "submit",
+          "callee": "setPrepError",
+          "lineNumber": 37
+        },
+        {
+          "caller": "submit",
+          "callee": "setSending",
+          "lineNumber": 39
+        },
+        {
+          "caller": "Recorder",
+          "callee": "formatClock",
+          "lineNumber": 45
+        },
+        {
+          "caller": "Recorder",
+          "callee": "formatClock",
+          "lineNumber": 53
+        },
+        {
+          "caller": "Recorder",
+          "callee": "formatClock",
+          "lineNumber": 55
+        },
+        {
+          "caller": "Recorder",
+          "callee": "start",
+          "lineNumber": 79
+        },
+        {
+          "caller": "Recorder",
+          "callee": "submit",
+          "lineNumber": 84
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "frontend/src/components/RefreshDialog.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 105,
+      "nonEmptyLines": 100,
+      "functions": [
+        {
+          "name": "RefreshDialog",
+          "startLine": 10,
+          "endLine": 105,
+          "params": [
+            "{\n  busy,\n  error,\n  onAccept,\n  onDecline,\n}"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "RefreshDialog",
+          "line": 10,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "RefreshDialog",
+          "callee": "useRef",
+          "lineNumber": 21
+        },
+        {
+          "caller": "RefreshDialog",
+          "callee": "useRef",
+          "lineNumber": 22
+        },
+        {
+          "caller": "RefreshDialog",
+          "callee": "useRef",
+          "lineNumber": 25
+        },
+        {
+          "caller": "RefreshDialog",
+          "callee": "useEffect",
+          "lineNumber": 26
+        },
+        {
+          "caller": "RefreshDialog",
+          "callee": "useEffect",
+          "lineNumber": 30
+        },
+        {
+          "caller": "RefreshDialog",
+          "callee": "accept.current?.focus",
+          "lineNumber": 32
+        },
+        {
+          "caller": "onKeyDown",
+          "callee": "e.preventDefault",
+          "lineNumber": 35
+        },
+        {
+          "caller": "onKeyDown",
+          "callee": "decline.current",
+          "lineNumber": 36
+        },
+        {
+          "caller": "onKeyDown",
+          "callee": "Array.from",
+          "lineNumber": 40
+        },
+        {
+          "caller": "onKeyDown",
+          "callee": "box.current.querySelectorAll",
+          "lineNumber": 41
+        },
+        {
+          "caller": "onKeyDown",
+          "callee": "box.current.contains",
+          "lineNumber": 46
+        },
+        {
+          "caller": "onKeyDown",
+          "callee": "e.preventDefault",
+          "lineNumber": 48
+        },
+        {
+          "caller": "onKeyDown",
+          "callee": "last.focus",
+          "lineNumber": 49
+        },
+        {
+          "caller": "onKeyDown",
+          "callee": "e.preventDefault",
+          "lineNumber": 51
+        },
+        {
+          "caller": "onKeyDown",
+          "callee": "first.focus",
+          "lineNumber": 52
+        },
+        {
+          "caller": "RefreshDialog",
+          "callee": "document.addEventListener",
+          "lineNumber": 55
+        },
+        {
+          "caller": "RefreshDialog",
+          "callee": "document.removeEventListener",
+          "lineNumber": 57
+        },
+        {
+          "caller": "RefreshDialog",
+          "callee": "before?.focus",
+          "lineNumber": 58
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "frontend/src/components/SessionPicker.tsx",
+      "language": "typescript",
+      "fileCategory": "code",
+      "totalLines": 146,
+      "nonEmptyLines": 137,
+      "functions": [
+        {
+          "name": "sessionLabel",
+          "startLine": 4,
+          "endLine": 7,
+          "params": [
+            "s"
+          ]
+        },
+        {
+          "name": "lastActive",
+          "startLine": 9,
+          "endLine": 17,
+          "params": [
+            "iso",
+            "now"
+          ]
+        },
+        {
+          "name": "tabSummary",
+          "startLine": 19,
+          "endLine": 25,
+          "params": [
+            "s"
+          ]
+        },
+        {
+          "name": "initials",
+          "startLine": 27,
+          "endLine": 30,
+          "params": [
+            "s"
+          ]
+        },
+        {
+          "name": "SessionPicker",
+          "startLine": 40,
+          "endLine": 146,
+          "params": [
+            "{ sessions, value, onSelect, onNew }"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "sessionLabel",
+          "line": 4,
+          "isDefault": false
+        },
+        {
+          "name": "lastActive",
+          "line": 9,
+          "isDefault": false
+        },
+        {
+          "name": "tabSummary",
+          "line": 19,
+          "isDefault": false
+        },
+        {
+          "name": "SessionPicker",
+          "line": 40,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "lastActive",
+          "callee": "Number.isNaN",
+          "lineNumber": 11
+        },
+        {
+          "caller": "lastActive",
+          "callee": "then.getTime",
+          "lineNumber": 11
+        },
+        {
+          "caller": "lastActive",
+          "callee": "Math.floor",
+          "lineNumber": 12
+        },
+        {
+          "caller": "lastActive",
+          "callee": "now.getTime",
+          "lineNumber": 12
+        },
+        {
+          "caller": "lastActive",
+          "callee": "then.getTime",
+          "lineNumber": 12
+        },
+        {
+          "caller": "lastActive",
+          "callee": "then.toLocaleDateString",
+          "lineNumber": 16
+        },
+        {
+          "caller": "tabSummary",
+          "callee": "TABS.filter",
+          "lineNumber": 21
+        },
+        {
+          "caller": "tabSummary",
+          "callee": "[\"ready\", \"in_progress\", \"complete\"].includes",
+          "lineNumber": 22
+        },
+        {
+          "caller": "initials",
+          "callee": "source.trim().slice(0, 1).toUpperCase",
+          "lineNumber": 29
+        },
+        {
+          "caller": "initials",
+          "callee": "source.trim().slice",
+          "lineNumber": 29
+        },
+        {
+          "caller": "initials",
+          "callee": "source.trim",
+          "lineNumber": 29
+        },
+        {
+          "caller": "SessionPicker",
+          "callee": "useState",
+          "lineNumber": 41
+        },
+        {
+          "caller": "SessionPicker",
+          "callee": "useId",
+          "lineNumber": 42
+        },
+        {
+          "caller": "SessionPicker",
+          "callee": "useRef",
+          "lineNumber": 43
+        },
+        {
+          "caller": "SessionPicker",
+          "callee": "useRef",
+          "lineNumber": 44
+        },
+        {
+          "caller": "SessionPicker",
+          "callee": "sessions.find",
+          "lineNumber": 45
+        },
+        {
+          "caller": "SessionPicker",
+          "callee": "useEffect",
+          "lineNumber": 47
+        },
+        {
+          "caller": "onKey",
+          "callee": "setOpen",
+          "lineNumber": 51
+        },
+        {
+          "caller": "onKey",
+          "callee": "button.current?.focus",
+          "lineNumber": 52
+        },
+        {
+          "caller": "onClick",
+          "callee": "wrap.current.contains",
+          "lineNumber": 56
+        },
+        {
+          "caller": "onClick",
+          "callee": "setOpen",
+          "lineNumber": 57
+        },
+        {
+          "caller": "SessionPicker",
+          "callee": "document.addEventListener",
+          "lineNumber": 59
+        },
+        {
+          "caller": "SessionPicker",
+          "callee": "document.addEventListener",
+          "lineNumber": 60
+        },
+        {
+          "caller": "SessionPicker",
+          "callee": "document.removeEventListener",
+          "lineNumber": 62
+        },
+        {
+          "caller": "SessionPicker",
+          "callee": "document.removeEventListener",
+          "lineNumber": 63
+        },
+        {
+          "caller": "choose",
+          "callee": "setOpen",
+          "lineNumber": 68
+        },
+        {
+          "caller": "choose",
+          "callee": "fn",
+          "lineNumber": 69
+        },
+        {
+          "caller": "choose",
+          "callee": "button.current?.focus",
+          "lineNumber": 70
+        },
+        {
+          "caller": "SessionPicker",
+          "callee": "setOpen",
+          "lineNumber": 81
+        },
+        {
+          "caller": "SessionPicker",
+          "callee": "sessionLabel",
+          "lineNumber": 85
+        },
+        {
+          "caller": "SessionPicker",
+          "callee": "sessions.map",
+          "lineNumber": 94
+        },
+        {
+          "caller": "SessionPicker",
+          "callee": "tabSummary",
+          "lineNumber": 96
+        },
+        {
+          "caller": "SessionPicker",
+          "callee": "choose",
+          "lineNumber": 103
+        },
+        {
+          "caller": "SessionPicker",
+          "callee": "onSelect",
+          "lineNumber": 103
+        },
+        {
+          "caller": "SessionPicker",
+          "callee": "initials",
+          "lineNumber": 106
+        },
+        {
+          "caller": "SessionPicker",
+          "callee": "lastActive",
+          "lineNumber": 116
+        },
+        {
+          "caller": "SessionPicker",
+          "callee": "choose",
+          "lineNumber": 129
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 4,
+        "functionCount": 5,
+        "classCount": 0
+      }
+    }
+  ]
+}
