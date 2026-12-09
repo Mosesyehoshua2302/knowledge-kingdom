@@ -263,6 +263,43 @@ def test_bad_output_is_retried_once_with_the_errors(first):
     assert "rejected for these reasons" in model.calls[1][1]
 
 
+CODE_OWNED = ("card_id", "status", "hint_used", "parent_card_id")
+
+
+def without(d, keys):
+    return {k: v for k, v in d.items() if k not in keys}
+
+
+def test_cards_without_code_owned_fields_are_accepted_first_time():
+    # Sonnet 4.6 leaves out the fields code assigns. That must not cost a retry or fail the tab.
+    raw = {"cards": [without(card(n=i), CODE_OWNED) for i in range(8)]}
+    model = Model(f"```json\n{json.dumps(raw)}\n```")
+    cards = Auditor(model).generate_cards(BRIEF, CHUNKS)
+    assert len(model.calls) == 1
+    assert [c["card_id"] for c in cards] == [f"exp-{i:04d}" for i in range(1, 9)]
+    for c in cards:
+        validate("flashcard", c)
+
+
+def test_evaluation_without_code_owned_fields_is_accepted():
+    raw = without(evaluation(), ("card_id", "feedback_deferred"))
+    model = Model(raw)
+    result = Auditor(model).evaluate(card(card_id="exp-0001"), "I led it.", "grill", CHUNKS)
+    assert len(model.calls) == 1
+    assert result["card_id"] == "exp-0001" and result["feedback_deferred"] is True
+
+
+def test_follow_up_without_code_owned_fields_is_accepted():
+    follow = without(card(difficulty="advanced"), CODE_OWNED)
+    raw = evaluation(outcome="follow_up", follow_up_card=follow, criteria_met=["Own role"], criteria_missed=["Measured impact"])
+    model = Model(without(raw, ("card_id", "feedback_deferred")))
+    result = Auditor(model).evaluate(card(card_id="exp-0001"), "I helped.", "learning", CHUNKS)
+    assert len(model.calls) == 1
+    assert result["follow_up_card"]["card_id"] == "exp-0001-f1"
+    assert result["follow_up_card"]["parent_card_id"] == "exp-0001"
+    validate("evaluation_result", result)
+
+
 def test_second_failure_raises():
     model = Model("nope", {"cards": []})
     with pytest.raises(SpecialistError):

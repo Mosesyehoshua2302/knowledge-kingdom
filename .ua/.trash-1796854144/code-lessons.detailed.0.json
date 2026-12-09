@@ -1,0 +1,424 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-09T12:00:00Z",
+  "files": {
+    "AI Interview Coach – Technical Specification.md": {
+      "overview": "The product and architecture specification the whole repository is built from. It defines the hub-and-spoke Router-Specialist agent design, the data stores, the flashcard and evaluation contracts, the end-to-end workflow, every agent prompt, and the security rules. Tour step 1 starts here because nearly every later file (CDK stacks, ingestion, agents, frontend) implements one section of this document.",
+      "sections": [
+        {
+          "title": "Overview, goals and non-goals",
+          "lineRange": [1, 34],
+          "explanation": "States what the platform is: a multi-tenant coach that turns a resume plus a job description into a tailored, voice-enabled practice program. The goals (tailoring, grilling on resume claims, two practice styles, tracking improvement) explain why later code has a learning/grill `mode` and a grading history. The non-goals keep v1 scoped away from job search and negotiation.",
+          "tourOrder": 1
+        },
+        {
+          "title": "Hub-and-spoke architecture",
+          "lineRange": [35, 75],
+          "explanation": "The Router is the hub and specialists are spokes that never call each other; they talk only through the Router and the Shared Session State. The mermaid diagram also shows which agents read the versioned vector index (RAG). This rule is why the codebase has a single router agent, a shared state module and per-specialist folders rather than agent-to-agent calls.",
+          "tourOrder": 1
+        },
+        {
+          "title": "Data schema and versioned index",
+          "lineRange": [76, 119],
+          "explanation": "Separates the persistent User Profile store from per-job Session State (DynamoDB keyed by user_id and session_id) and the Grading History store. The vector index carries user_id, session_id, source type and version metadata on every chunk, all queries are filtered by user_id, and only the two newest resume versions are kept. Section 4.5 describes the re-index flow where sessions keep reading their pinned version until the user agrees to refresh, which the ingestion service implements directly.",
+          "tourOrder": 1
+        },
+        {
+          "title": "Interface contract: cards and results",
+          "lineRange": [120, 150],
+          "explanation": "The UI is tab-based rather than a chat, one tab per domain. The flashcard example shows the fields every specialist must emit: card_id, card_type, difficulty, speakable prompt_content, evaluation_criteria, a hint, and a context_pointer such as `jd:session-42:requirements:3` that points back to a source chunk. Those context_pointer strings are exactly the chunk ids the ingestion service generates."
+        },
+        {
+          "title": "Workflow: ingest, provision, loop",
+          "lineRange": [151, 202],
+          "explanation": "The sequence diagram and subsections walk through ingestion, parallel provisioning of the four specialists, the record-and-answer interactive loop, coordination rules, and final synthesis by the Grading Agent. The coordination rule that topic coverage updates in real time is what lets specialists avoid repeating each other. Deep analysis is deferred to the end of a session to keep latency down."
+        },
+        {
+          "title": "Profiler and Router prompts",
+          "lineRange": [203, 254],
+          "explanation": "Gives the exact prompts for the Profiler (a recruiter persona that must return strict JSON gap analysis with cited sources) and the Router (an orchestrator that never interviews). The Router's responsibilities encode adaptive difficulty (two cleared cards move up a level, two failures move down), the learning versus grill mode rules, and the instruction to scope every read and write to user_id and session_id."
+        },
+        {
+          "title": "Specialist contract and personas",
+          "lineRange": [255, 348],
+          "explanation": "The Shared Specialist Contract fixes card generation (8-12 cards, 3-5 criteria, under 40 words) and the evaluation JSON with outcome cleared, failed or follow_up. Each specialist prompt then adds its persona: technical interviewer, STAR-based hiring manager, skeptical bar raiser auditing resume claims, company researcher, and the grading panel lead that weights harder cards and penalizes hint use. Keeping one shared contract is what lets the Router and Grading Agent process all specialists uniformly."
+        },
+        {
+          "title": "Security and tenancy",
+          "lineRange": [349, 360],
+          "explanation": "Lists the non-negotiable controls: OIDC/SAML federation, user_id partitioning on every store and vector query, KMS encryption for resume PII, user-initiated deletion, least-privilege context for agents, and guardrails against fabricated experience. These map to the IAM helpers, the shared KMS key, the deletion service and the Bedrock guardrail elsewhere in the repo.",
+          "tourOrder": 1
+        },
+        {
+          "title": "Trade-offs, decisions, next steps",
+          "lineRange": [362, 384],
+          "explanation": "Records resolved decisions that shape the code: hints only on request in learning mode, adaptive difficulty starting at intermediate, Bedrock Knowledge Bases as the v1 vector store, and record-then-submit voice rather than live streaming. The next steps list the intended build sequence starting with the Profiler schema and one specialist."
+        }
+      ]
+    },
+    ".kiro/steering/structure.md": {
+      "overview": "A Kiro steering file (always included in agent context) that describes the intended repository layout, coding conventions and build order. It explains why the repo is split into infra, agents, services and frontend, and it sets the rule that every data access function takes user_id. Tour step 1 pairs it with the specification as the map of the project.",
+      "sections": [
+        {
+          "title": "Steering front matter",
+          "lineRange": [1, 3],
+          "explanation": "The `inclusion: always` front matter tells Kiro to load this file into every session, so its layout and conventions act as standing instructions for any generated code.",
+          "tourOrder": 1
+        },
+        {
+          "title": "Suggested repository layout",
+          "lineRange": [5, 29],
+          "explanation": "The tree shows the top-level split: `infra/` for the CDK app, one folder per agent under `agents/` with `shared/` for the contract and schemas, `services/` for API, ingestion and voice Lambdas, plus `frontend/` and `tests/`. Use it as an index when navigating the rest of the tour; the real repo follows this shape with a few extra services.",
+          "tourOrder": 1
+        },
+        {
+          "title": "Conventions",
+          "lineRange": [31, 34],
+          "explanation": "Three rules: one folder per agent, JSON schemas in `agents/shared/schemas/` validated before any state write, and every data access function takes `user_id` (and `session_id` where relevant) as a required argument. The last rule is the code-level half of tenant isolation, complementing the IAM conditions in `infra/iam_helpers.py`.",
+          "tourOrder": 1
+        },
+        {
+          "title": "Build order",
+          "lineRange": [36, 46],
+          "explanation": "Nine Kiro tasks in dependency order, from infrastructure and ingestion through the Profiler, Router, first specialist, voice, frontend and finally session history and tenant-isolation tests. The ordering explains why features such as `provision_on_index` exist as flags: some pieces are deployed before the agents they trigger."
+        }
+      ]
+    },
+    "infra/app.py": {
+      "overview": "The CDK application entry point that `cdk synth` and `cdk deploy` run. It builds the deployment environment from CDK's default account and region variables and delegates all stack creation to `build_app` in `infra/stacks/__init__.py`. Tour step 2 uses it as the top of the CDK composition.",
+      "sections": [
+        {
+          "title": "Imports",
+          "lineRange": [1, 6],
+          "explanation": "The shebang lets the file run as a script, which is what `cdk.json`'s app command typically invokes. It imports `build_app` from the local `stacks` package, so `infra/` itself must be the working directory or on the path.",
+          "tourOrder": 2
+        },
+        {
+          "title": "main and synth",
+          "lineRange": [9, 20],
+          "explanation": "Creates the `cdk.App`, sets the environment from `CDK_DEFAULT_ACCOUNT` and `CDK_DEFAULT_REGION` (populated by the CDK CLI from the active profile), and calls `build_app` with `nag=True` so cdk-nag checks always run on real synths. Keeping this file tiny means tests can call `build_app` directly, optionally without nag, without going through the CLI.",
+          "tourOrder": 2
+        }
+      ]
+    },
+    "infra/stacks/__init__.py": {
+      "overview": "Defines `build_app`, which instantiates all thirteen CDK stacks and wires them together. Every cross-stack dependency (the KMS key, tables, bucket, knowledge base ids, WebSocket API, permissions boundary, guardrail) is passed explicitly through constructor keyword arguments. Tour step 2 centers on this file because it is the single place that shows how the whole system fits together.",
+      "sections": [
+        {
+          "title": "Stack imports",
+          "lineRange": [1, 18],
+          "explanation": "Imports cdk-nag's `AwsSolutionsChecks`, the `load_config` loader, and every stack class. The list doubles as an inventory of the system: security, identity, data, storage, knowledge, agents, API, provisioning, voice, grading, ingestion, deletion and hosting.",
+          "tourOrder": 2
+        },
+        {
+          "title": "Foundation stacks",
+          "lineRange": [21, 32],
+          "explanation": "Loads config once and uses `cfg.prefix` to name every stack. The security stack comes first because its KMS key is passed into data, storage and knowledge, so all persistent stores share one customer-managed key. The knowledge stack also receives the documents bucket it ingests from.",
+          "tourOrder": 2
+        },
+        {
+          "title": "Agents and API stacks",
+          "lineRange": [33, 60],
+          "explanation": "The agents stack gets the session and grading tables, the knowledge base id, the permissions boundary and the guardrail ARN, id and version, which is everything the agent runtimes need. The API stack gets the Cognito user pool and client plus all three tables and the bucket. Passing concrete resources rather than looking them up by name lets CDK generate the cross-stack exports and ordering automatically.",
+          "tourOrder": 2
+        },
+        {
+          "title": "Workflow stacks",
+          "lineRange": [61, 119],
+          "explanation": "Provisioning, voice, grading and ingestion all consume the API stack's WebSocket connections table, API id and stage so they can push notifications to the browser. Voice and grading reuse `provisioning.invoke_agent`, so there is one Lambda that calls agent runtimes. Ingestion receives the provisioning state machine ARN and the `provision_on_index` flag, which controls whether indexing a JD automatically starts provisioning.",
+          "tourOrder": 2
+        },
+        {
+          "title": "Deletion and hosting stacks",
+          "lineRange": [120, 146],
+          "explanation": "The deletion stack receives every store that holds user data (bucket, all three tables, connections, knowledge base and data source) so it can satisfy the spec's user-initiated deletion requirement. The hosting stack gets the REST and WebSocket APIs and Cognito details so the web app can be configured with their endpoints.",
+          "tourOrder": 2
+        },
+        {
+          "title": "Return map and cdk-nag",
+          "lineRange": [148, 165],
+          "explanation": "Returns the stacks in a dict keyed by short name, which is convenient for assertion tests. When `nag` is true, `AwsSolutionsChecks` is added as an app-level validation plugin, so every stack is checked against the AWS Solutions rule pack at synth time. Suppressions go through `infra/nag.py`, which requires a reason.",
+          "tourOrder": 2
+        }
+      ]
+    },
+    "infra/config.py": {
+      "overview": "Reads and validates deployment settings from CDK context (cdk.json or `-c key=value`) into a frozen `Config` dataclass. It centralizes environment naming, model ids, Cognito federation settings, the provisioning flag, the web origin and guardrail thresholds. Tour step 2 references it as the source of every stack's naming prefix and tunables.",
+      "sections": [
+        {
+          "title": "Imports and validation patterns",
+          "lineRange": [1, 9],
+          "explanation": "Two regexes guard input: `_ENV_NAME` restricts environment names to 2-16 lowercase characters so they are safe inside resource names, and `_ORIGIN` only accepts an `https://host[:port]` origin with no path.",
+          "tourOrder": 2
+        },
+        {
+          "title": "Config dataclass fields",
+          "lineRange": [12, 36],
+          "explanation": "The dataclass is frozen so stacks cannot mutate shared settings. Comments document the shape of nested settings such as `google`, `oidc_providers` and `saml_providers`. `provision_on_index` defaults to false until the specialists are deployed, and guardrail settings default to strict values (grounding 0.8, filter strength HIGH).",
+          "tourOrder": 2
+        },
+        {
+          "title": "Derived URL properties",
+          "lineRange": [38, 64],
+          "explanation": "`prefix` produces `interview-coach-{env_name}`, used for stack and resource names. `_with_web` appends the hosted web origin to callback and logout URLs only once it is known, which solves the chicken-and-egg problem of the CloudFront domain not existing on first deploy. `browser_origins` reduces callback URLs to unique http(s) origins for the documents bucket's CORS rule.",
+          "tourOrder": 2
+        },
+        {
+          "title": "Context flag parsing",
+          "lineRange": [67, 71],
+          "explanation": "`_flag` handles a real gotcha: values set with `-c` on the command line arrive as strings, while cdk.json gives real booleans. Without this, `-c provision_on_index=false` would be truthy.",
+          "tourOrder": 2
+        },
+        {
+          "title": "load_config validation",
+          "lineRange": [72, 109],
+          "explanation": "Reads each key with a default via `try_get_context`, then fails fast with clear `ValueError`s for a missing or malformed env_name or model_id, a bad web origin, out-of-range guardrail thresholds or an unknown filter strength. The web origin is normalized (trimmed, trailing slash removed, lowercased) before validation. Defaults include Titan Embed Text v2 with 1024 dimensions for the knowledge base.",
+          "tourOrder": 2
+        }
+      ]
+    },
+    "infra/iam_helpers.py": {
+      "overview": "Least-privilege IAM helpers used by every stack that grants Lambda or agent roles access to data. Tenant-scoped helpers use the `${aws:PrincipalTag/user_id}` session tag so a role can only touch items or objects belonging to the calling user, while service-wide grants must name a written reason. Tour step 3 presents this as the core of the platform's tenancy guardrails.",
+      "sections": [
+        {
+          "title": "Module contract and constants",
+          "lineRange": [1, 20],
+          "explanation": "The docstring states the policy: exact actions and resources, tenant scoping through the `user_id` principal tag, and reasons required for service-wide grants. `TENANT` is the IAM policy variable that resolves at request time to the session tag value. The action lists are fixed allowlists of DynamoDB and S3 operations, so callers do not hand-type action names.",
+          "tourOrder": 3
+        },
+        {
+          "title": "Internal checks",
+          "lineRange": [23, 35],
+          "explanation": "`_check` rejects `*` and `service:*` actions at synth time, so a wildcard can never slip in through a helper. `_require_reason` enforces a non-empty justification for broad grants. `_table_resources` adds GSI ARNs when index names are given, because querying an index needs its own resource ARN.",
+          "tourOrder": 3
+        },
+        {
+          "title": "Roles and table grants",
+          "lineRange": [38, 72],
+          "explanation": "`new_role` always attaches the shared permissions boundary. `grant_tenant_table` adds a `dynamodb:LeadingKeys` condition with `ForAllValues:StringEquals`, so every partition key touched must equal the caller's user_id. `grant_service_table` omits that condition and is meant for system roles like the Router, which is why it demands a reason.",
+          "tourOrder": 3
+        },
+        {
+          "title": "S3 object and list grants",
+          "lineRange": [75, 108],
+          "explanation": "`grant_tenant_objects` limits object ARNs to `{user_id}/...` and adds a separate `s3:ListBucket` statement on the bucket with an `s3:prefix` condition, since listing is a bucket-level action that cannot be scoped by object ARN. The service variants allow cross-user access for roles such as ingestion, again only with a written reason, and `grant_service_list` still restricts listing to specific prefixes.",
+          "tourOrder": 3
+        },
+        {
+          "title": "Tenant role trust policy",
+          "lineRange": [111, 131],
+          "explanation": "`new_tenant_role` creates a role that a caller role assumes per request. The trust policy requires a non-empty `user_id` request tag and allows only that tag key, and `with_session_tags` permits `sts:TagSession`. It also grants the caller `sts:AssumeRole` and `sts:TagSession` on exactly this role, so the tenant boundary is enforced by IAM rather than by application code alone.",
+          "tourOrder": 3
+        },
+        {
+          "title": "KMS key grant",
+          "lineRange": [134, 137],
+          "explanation": "Grants use of the single shared data key through an identity-based statement on the role, leaving the key policy untouched. This avoids every stack editing the key policy owned by the security stack.",
+          "tourOrder": 3
+        }
+      ]
+    },
+    "infra/nag.py": {
+      "overview": "A tiny wrapper around CDK's validation acknowledgment API used to suppress specific cdk-nag findings. It refuses to acknowledge a rule without a written reason, making every exception self-documenting. Tour step 3 pairs it with the IAM helpers as part of the guardrails.",
+      "sections": [
+        {
+          "title": "acknowledge with reason",
+          "lineRange": [1, 9],
+          "explanation": "`acknowledge` raises a `ValueError` if the reason is blank, then calls `cdk.Validations.of(construct).acknowledge` with the rule id and reason. Because the AwsSolutions plugin is attached in `build_app`, this is the only sanctioned way to silence a finding, and the reason ends up next to the construct in source. See `infra/stacks/knowledge.py` for a real use on `AwsSolutions-IAM5`.",
+          "tourOrder": 3
+        }
+      ]
+    },
+    "infra/stacks/data.py": {
+      "overview": "Defines the three DynamoDB state tables: UserProfile, SessionState (with a session-history GSI) and GradingHistory. Every table is user_id-partitioned, encrypted with the shared KMS key, and protected against deletion. Tour step 4 covers it as the system's persistent state layer.",
+      "sections": [
+        {
+          "title": "Imports and constants",
+          "lineRange": [1, 10],
+          "explanation": "`S` is a shorthand for the string attribute type. `SESSION_HISTORY_INDEX` is exported as a constant so the services and IAM grants that query the index use the same name as the table definition.",
+          "tourOrder": 4
+        },
+        {
+          "title": "Shared table factory",
+          "lineRange": [13, 33],
+          "explanation": "The local `table` helper applies the same safety settings to every table: on-demand billing, customer-managed KMS encryption with the shared key, point-in-time recovery, deletion protection and a RETAIN removal policy. Centralizing these means no table can be created without them, which keeps cdk-nag quiet and matches the spec's PII requirements. Names are prefixed with `cfg.prefix` so environments do not collide.",
+          "tourOrder": 4
+        },
+        {
+          "title": "UserProfile and SessionState",
+          "lineRange": [35, 48],
+          "explanation": "UserProfile is keyed only by user_id. SessionState uses user_id as partition key and session_id as sort key, so all of one user's sessions live in one partition, which also makes the IAM `LeadingKeys` tenant condition effective. The GSI keyed on user_id and last_active_at implements the spec's Session History Index, newest first, with all attributes projected.",
+          "tourOrder": 4
+        },
+        {
+          "title": "GradingHistory table",
+          "lineRange": [50, 54],
+          "explanation": "GradingHistory sorts a user's grade records by `graded_at`, so the Grading Agent can read prior results in time order and comment on improvement or decline as the spec requires.",
+          "tourOrder": 4
+        }
+      ]
+    },
+    "infra/stacks/knowledge.py": {
+      "overview": "Builds the RAG layer: an S3 Vectors bucket and index, a Bedrock Knowledge Base backed by that index, and an S3 data source that reads pre-chunked files from the documents bucket. It also publishes the model ids to SSM for the agents. Tour step 4 pairs it with the data stack; its chunk prefix and metadata fields are the contract the ingestion service writes to.",
+      "sections": [
+        {
+          "title": "Imports and metadata contract",
+          "lineRange": [1, 23],
+          "explanation": "`FILTER_FIELDS` lists the metadata the retrieval code filters on (user_id, session_id, source_type, version). `NON_FILTERABLE` excludes Bedrock's large chunk text and `chunk_id`, which is returned but never filtered. `CHUNK_PREFIX` restricts the data source to `chunks/`, so raw uploads and audio in the same bucket are never ingested.",
+          "tourOrder": 4
+        },
+        {
+          "title": "Vector bucket and index",
+          "lineRange": [26, 66],
+          "explanation": "Creates a KMS-encrypted S3 Vectors bucket named with the account id for global uniqueness, and a `chunks` index using float32 vectors, cosine distance and the configured embedding dimension. Both use RETAIN so stack deletion does not destroy indexed data. The dimension must match the embedding model setting in config or ingestion will fail.",
+          "tourOrder": 4
+        },
+        {
+          "title": "Knowledge base service role",
+          "lineRange": [68, 108],
+          "explanation": "The role trusts only `bedrock.amazonaws.com` with `aws:SourceAccount` and `aws:SourceArn` conditions, protecting against confused-deputy use. Its permissions are narrow: invoke only the embedding model, list and read only under `chunks/`, use the shared key, and operate only on this vector index.",
+          "tourOrder": 4
+        },
+        {
+          "title": "Bedrock knowledge base",
+          "lineRange": [110, 136],
+          "explanation": "Configures a VECTOR knowledge base using the embedding model ARN and dimensions, with S3_VECTORS storage pointing at the index. The explicit `add_dependency` on the role ensures the role's policy exists before Bedrock validates access during creation, a common source of deployment failures.",
+          "tourOrder": 4
+        },
+        {
+          "title": "Documents data source",
+          "lineRange": [138, 160],
+          "explanation": "The S3 data source reads only the chunk prefix and is encrypted with the shared key. Chunking strategy is `NONE` because the ingestion service already writes one file per section; letting Bedrock re-split would break the stable chunk ids that cards use as `context_pointer`.",
+          "tourOrder": 4
+        },
+        {
+          "title": "SSM params and nag acknowledgment",
+          "lineRange": [162, 175],
+          "explanation": "Publishes the chat and embedding model ids under `/{prefix}/...` so agents read them at runtime rather than having them baked in. The `acknowledge` call documents why the role legitimately reads every user's chunk files: one shared index is fed from them, and per-user isolation comes from the metadata filter in the agents' retrieval code.",
+          "tourOrder": 4
+        }
+      ]
+    },
+    "services/ingestion/handlers.py": {
+      "overview": "Lambda entry points for the ingestion service: the resume upload and session creation APIs, session listing and index refresh, the SQS-driven indexer, and the retention cleanup function. API handlers validate input, write to S3 and DynamoDB, and return 202, leaving the heavy work to the asynchronous indexer. Tour step 5 starts the document ingestion pipeline here.",
+      "sections": [
+        {
+          "title": "Imports and limits",
+          "lineRange": [1, 27],
+          "explanation": "Pulls helpers from sibling modules: `aws` for clients and tenant credentials, `store` for DynamoDB, `indexer` for the async path, and `common` for key builders and request parsing. `MAX_RECEIVES` sets how many SQS deliveries count as the last attempt, and the text and field caps bound JD text and header overrides.",
+          "tourOrder": 5
+        },
+        {
+          "title": "S3 put and error guard",
+          "lineRange": [30, 45],
+          "explanation": "`_put` writes to the documents bucket named in the environment. The `_guard` decorator turns an `IngestionError` into a response with its status and reason, and any other exception into a logged 500 with a generic message, so internal details never leak to clients. It copies `__name__` so Lambda handler names stay readable.",
+          "tourOrder": 5
+        },
+        {
+          "title": "Identity provider and resume upload",
+          "lineRange": [48, 66],
+          "explanation": "`_identity_provider` infers the provider from the Cognito username prefix (for example `google_...`). `resume_upload` takes user_id only from the token, switches to tenant-scoped credentials with `aws.use_tenant`, and runs `extract_text` before writing anything so unreadable files are rejected cleanly. It then bumps the resume version, stores the file under a versioned key, and marks the version as indexing.",
+          "tourOrder": 5
+        },
+        {
+          "title": "Create session from a JD",
+          "lineRange": [69, 111],
+          "explanation": "Accepts either raw `jd_text` (checked for emptiness and length) or a base64 file, extracts text, and reads the title and company from the JD header, letting clipped body fields override them. The new session pins the profile's current `indexed_version`, starts in the user's default mode, and is written before the JD object is uploaded, so the indexer always finds the session row when the S3 event arrives.",
+          "tourOrder": 5
+        },
+        {
+          "title": "List sessions and index refresh",
+          "lineRange": [114, 134],
+          "explanation": "`list_sessions` returns the caller's sessions newest first, with the user coming only from the token. `index_refresh` switches a session's pinned index to the newest resume version, returning 404 for an unknown session and 409 when no newer index exists. This is the API side of the spec's ask-before-refresh behavior.",
+          "tourOrder": 5
+        },
+        {
+          "title": "Queue indexer and cleanup",
+          "lineRange": [137, 157],
+          "explanation": "`index_document` unwraps EventBridge 'Object Created' events from SQS records, ignores events from other buckets, and passes the Lambda remaining-time function to the indexer so it can stop before timing out. `ApproximateReceiveCount` tells the indexer whether this is the last attempt, in which case it records failure instead of re-raising. `cleanup` is invoked asynchronously and requires a user_id.",
+          "tourOrder": 5
+        }
+      ]
+    },
+    "services/ingestion/indexer.py": {
+      "overview": "The asynchronous core of ingestion: it extracts and splits an uploaded resume or JD into section chunks, writes them as Bedrock-format files, runs a Knowledge Base ingestion job and records the outcome. On success it notifies the user, starts provisioning for waiting sessions and triggers retention cleanup. Tour step 5 explains this flow alongside the handlers and README.",
+      "sections": [
+        {
+          "title": "Imports, timing and Retry",
+          "lineRange": [1, 18],
+          "explanation": "`POLL_SECONDS` and `SAFETY_MS` control how often the job is polled and how much Lambda time is kept in reserve. `Retry` marks a temporary problem: raising it lets the SQS message return to the queue instead of being recorded as a failure.",
+          "tourOrder": 5
+        },
+        {
+          "title": "Writing chunk files",
+          "lineRange": [21, 34],
+          "explanation": "Each chunk becomes a `.txt` object plus a `.metadata.json` sidecar in Bedrock's `metadataAttributes` format, which is how user_id, source_type and version end up filterable in the vector index. It refuses to write any chunk whose metadata user_id differs from the target user, a cheap defense against cross-tenant mistakes.",
+          "tourOrder": 5
+        },
+        {
+          "title": "Running the ingestion job",
+          "lineRange": [37, 66],
+          "explanation": "`_start_job` retries on `ConflictException` because only one ingestion job can run per data source; it waits rather than skipping, so its own chunks are definitely included. `run_ingestion` polls until COMPLETE, FAILED or STOPPED and treats any failed documents as a failure. Both raise `Retry` when remaining Lambda time drops below the safety margin.",
+          "tourOrder": 5
+        },
+        {
+          "title": "Recording the outcome",
+          "lineRange": [69, 99],
+          "explanation": "For a resume, success marks the version ready, starts provisioning for sessions waiting on a resume, flags older sessions for a refresh offer, pushes `reindex_ready` and starts cleanup; the comments explain why that order matters. Failure records the reason and pushes `index_failed`. For a JD, success marks the session ready and attempts provisioning. `_remember_refresh` swallows errors so it can never fail indexing.",
+          "tourOrder": 5
+        },
+        {
+          "title": "Starting provisioning",
+          "lineRange": [102, 165],
+          "explanation": "Provisioning only runs when the state machine ARN is configured and the session has a resume index (version 1 or higher). Executions are named after the session id, so Step Functions rejects duplicates and `ExecutionAlreadyExists` is treated as success. `_start_waiting_sessions` handles JDs indexed before any resume, assigning them the new version if unset. Every path catches and logs exceptions because these side effects must not fail indexing. `_start_cleanup` invokes the cleanup Lambda asynchronously.",
+          "tourOrder": 5
+        },
+        {
+          "title": "Processing one object",
+          "lineRange": [168, 204],
+          "explanation": "Parses the S3 key to decide whether it is a resume or JD upload (other keys are ignored), extracts text, splits it into chunks, writes them and runs ingestion. `IngestionError` is a permanent failure recorded immediately. `Retry` and unexpected exceptions are re-raised for SQS redelivery until the last attempt, when they are recorded as failed. A JD whose session no longer exists is ignored.",
+          "tourOrder": 5
+        },
+        {
+          "title": "Retention cleanup",
+          "lineRange": [207, 218],
+          "explanation": "`retention.enforce` deletes resume versions beyond the two newest, then a new ingestion job re-syncs the data source so their vectors are removed too. If a job is already running it raises `Retry`; the comment notes that Lambda retries async invokes and that any later job also removes the deleted chunks, because each job syncs the whole source.",
+          "tourOrder": 5
+        }
+      ]
+    },
+    "services/ingestion/README.md": {
+      "overview": "Developer documentation for the ingestion service. It summarizes the upload-to-index flow, the chunk id and file layout, the request format and size limits, and how to run the tests. Tour step 5 uses it as a readable companion to `handlers.py` and `indexer.py`.",
+      "sections": [
+        {
+          "title": "Purpose",
+          "lineRange": [1, 3],
+          "explanation": "Scopes the service to upload, section chunking, Knowledge Base indexing and two-version retention, which corresponds to spec 02 and build step 2.",
+          "tourOrder": 5
+        },
+        {
+          "title": "End-to-end flow",
+          "lineRange": [5, 12],
+          "explanation": "Four steps: validate and store the upload, react to the S3 event through EventBridge and SQS, record success or failure with WebSocket notifications, and run cleanup. The closing note explains version pinning: existing sessions keep their `index_version`, and new sessions pin the current `indexed_version` or 0.",
+          "tourOrder": 5
+        },
+        {
+          "title": "Chunk ids and files",
+          "lineRange": [14, 23],
+          "explanation": "Chunk ids double as card `context_pointer` values, and each maps to a deterministic file under `chunks/{user_id}/`. The sidecar metadata fields match `FILTER_FIELDS` in the knowledge stack. Text above the first resume heading, such as name and contact details, is deliberately not indexed, which reduces PII in the vector store.",
+          "tourOrder": 5
+        },
+        {
+          "title": "Request format and limits",
+          "lineRange": [25, 27],
+          "explanation": "Files are sent as base64 JSON because API Gateway passes JSON to Lambda. The 4 MB limit follows from Lambda's 6 MB synchronous payload cap and base64's roughly one-third overhead. Presigned uploads are noted as a possible later change that would alter the API contract."
+        },
+        {
+          "title": "Running tests",
+          "lineRange": [29, 37],
+          "explanation": "Tests run from the repo root in a Python 3.11 virtualenv. S3 and DynamoDB are emulated with moto, while Bedrock, Lambda invoke and the WebSocket client are lightweight fakes in `tests/conftest.py`."
+        }
+      ]
+    }
+  }
+}

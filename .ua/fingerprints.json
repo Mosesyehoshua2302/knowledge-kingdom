@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "gitCommitHash": "031f5c15b2581fdeba4aff33560f2f6bd8866e4f",
-  "generatedAt": "2026-12-09T21:27:11.510Z",
+  "generatedAt": "2026-12-09T22:08:56.946Z",
   "files": {
     ".github/workflows/ci.yml": {
       "filePath": ".github/workflows/ci.yml",
@@ -2849,7 +2849,7 @@
     },
     "agents/shared/validate.py": {
       "filePath": "agents/shared/validate.py",
-      "contentHash": "9b13957b89ccf8d17b16c08919c5ff6e9c44551a8e4759f9c4622c455dfa7336",
+      "contentHash": "10bfe7c44488448268dbd6fc87271de780954bff070ece272840bd39bf1a1945",
       "functions": [
         {
           "name": "_registry",
@@ -2874,7 +2874,7 @@
           ],
           "returnType": "object",
           "exported": true,
-          "lineCount": 6
+          "lineCount": 15
         },
         {
           "name": "_describe",
@@ -2930,6 +2930,12 @@
           ]
         },
         {
+          "source": "re",
+          "specifiers": [
+            "re"
+          ]
+        },
+        {
           "source": "pathlib",
           "specifiers": [
             "Path"
@@ -2958,7 +2964,7 @@
         "validate",
         "_check_sources"
       ],
-      "totalLines": 73,
+      "totalLines": 86,
       "hasStructuralAnalysis": true
     },
     "agents/stubs/__init__.py": {
