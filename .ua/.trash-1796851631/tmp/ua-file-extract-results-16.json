@@ -1,0 +1,112 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 3,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 3,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 0,
+      "failed": 0,
+      "skipped": 3
+    }
+  },
+  "results": [
+    {
+      "path": ".kiro/specs/08-specialists-and-grading/design.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 34,
+      "nonEmptyLines": 22,
+      "sections": [
+        {
+          "heading": "08 Remaining specialists and grading: design",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "Specialists",
+          "level": 2,
+          "line": 3
+        },
+        {
+          "heading": "Grading",
+          "level": 2,
+          "line": 17
+        },
+        {
+          "heading": "Results view",
+          "level": 2,
+          "line": 28
+        },
+        {
+          "heading": "Tests",
+          "level": 2,
+          "line": 32
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 5
+      }
+    },
+    {
+      "path": ".kiro/specs/08-specialists-and-grading/requirements.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 21,
+      "nonEmptyLines": 17,
+      "sections": [
+        {
+          "heading": "08 Remaining specialists and grading: requirements",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "Specialists",
+          "level": 2,
+          "line": 3
+        },
+        {
+          "heading": "Grading",
+          "level": 2,
+          "line": 12
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 3
+      }
+    },
+    {
+      "path": ".kiro/specs/08-specialists-and-grading/tasks.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 15,
+      "nonEmptyLines": 14,
+      "sections": [
+        {
+          "heading": "08 Remaining specialists and grading: tasks",
+          "level": 1,
+          "line": 1
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    }
+  ]
+}

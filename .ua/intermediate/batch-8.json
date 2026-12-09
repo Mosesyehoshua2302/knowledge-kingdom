@@ -5,27 +5,28 @@
    "type": "pipeline",
    "name": "ci.yml",
    "filePath": ".github/workflows/ci.yml",
-   "summary": "GitHub Actions CI on pull requests and pushes: runs Python service/agent and infra pytest suites, an offline CDK synth with cdk-nag, frontend type checks, lint, unit tests, build and Playwright e2e, plus a cdk diff job against the real account.",
+   "summary": "GitHub Actions CI for pull requests and non-main pushes: runs Python service, agent and infra tests, offline CDK synth with cdk-nag, frontend type-generation check, lint, typecheck, unit, build and Playwright e2e, plus a read-only CDK diff posted to the PR.",
    "tags": [
     "ci-cd",
     "testing",
-    "github-actions",
     "cdk",
-    "build-system"
+    "frontend",
+    "github-actions"
    ],
-   "complexity": "moderate"
+   "complexity": "moderate",
+   "languageNotes": "Uses GitHub OIDC (id-token: write) to assume an AWS role for cdk diff, falling back from a read-only DIFF_ROLE_ARN to the deploy role."
   },
   {
    "id": "pipeline:.github/workflows/claude-review.yml",
    "type": "pipeline",
    "name": "claude-review.yml",
    "filePath": ".github/workflows/claude-review.yml",
-   "summary": "GitHub Actions workflow that runs an automated Claude code review on non-draft pull requests from the same repository, with per-PR concurrency cancellation.",
+   "summary": "GitHub Actions workflow that runs an automated Claude code review on same-repo pull requests, checking tenant isolation, schema validation of agent outputs and project steering rules.",
    "tags": [
     "ci-cd",
     "code-review",
-    "github-actions",
-    "automation"
+    "automation",
+    "github-actions"
    ],
    "complexity": "simple"
   },
@@ -34,16 +35,16 @@
    "type": "pipeline",
    "name": "deploy.yml",
    "filePath": ".github/workflows/deploy.yml",
-   "summary": "Production deploy workflow on merge to main or manual run: reruns backend and frontend tests, assumes an OIDC deploy role, optionally bootstraps and deploys all CDK stacks, then publishes the web build to S3 with a generated config.json and invalidates CloudFront.",
+   "summary": "Production deploy workflow on merges to main or manual dispatch: reruns tests and frontend build, deploys all CDK stacks via OIDC, then writes config.json from stack outputs, syncs the web build to S3 with cache headers and invalidates CloudFront.",
    "tags": [
     "ci-cd",
     "deployment",
-    "github-actions",
     "cdk",
-    "aws"
+    "s3",
+    "cloudfront"
    ],
    "complexity": "moderate",
-   "languageNotes": "The same frontend build is promoted to every environment; runtime settings are injected as config.json from CDK stack outputs rather than baked in at build time."
+   "languageNotes": "The same frontend build is promoted to every environment; runtime settings are injected as an uncached config.json derived from CloudFormation outputs."
   }
  ],
  "edges": [
@@ -69,8 +70,8 @@
    "weight": 0.6
   },
   {
-   "source": "pipeline:.github/workflows/deploy.yml",
-   "target": "file:infra/app.py",
+   "source": "pipeline:.github/workflows/ci.yml",
+   "target": "config:infra/pytest.ini",
    "type": "triggers",
    "direction": "forward",
    "weight": 0.6
@@ -97,14 +98,14 @@
    "weight": 0.6
   },
   {
-   "source": "pipeline:.github/workflows/deploy.yml",
-   "target": "pipeline:.github/workflows/ci.yml",
+   "source": "pipeline:.github/workflows/claude-review.yml",
+   "target": "document:.kiro/steering/agent-prompts.md",
    "type": "related",
    "direction": "forward",
    "weight": 0.5
   },
   {
-   "source": "pipeline:.github/workflows/claude-review.yml",
+   "source": "pipeline:.github/workflows/deploy.yml",
    "target": "pipeline:.github/workflows/ci.yml",
    "type": "related",
    "direction": "forward",

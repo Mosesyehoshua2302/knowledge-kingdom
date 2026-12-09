@@ -5,13 +5,13 @@
    "type": "document",
    "name": "design.md",
    "filePath": ".kiro/specs/09-history-reindex-isolation/design.md",
-   "summary": "Design for session history via the GSI, re-index refresh with pending_index_version, the DELETE /profile Step Functions workflow, Bedrock Guardrails in the specialist base, and the tenant isolation test strategy.",
+   "summary": "Design for session history via the GSI, the reindex_ready refresh flow, the DELETE /profile deletion workflow, Bedrock Guardrails in the specialist base, and the tenant isolation test strategy.",
    "tags": [
     "documentation",
     "design-spec",
     "tenant-isolation",
-    "data-deletion",
-    "guardrails"
+    "guardrails",
+    "data-deletion"
    ],
    "complexity": "simple"
   },
@@ -20,7 +20,7 @@
    "type": "document",
    "name": "requirements.md",
    "filePath": ".kiro/specs/09-history-reindex-isolation/requirements.md",
-   "summary": "Requirements for listing and reloading sessions, accepting or declining re-index refreshes, complete user deletion, guardrailed outputs, and tests proving user A can never touch user B's data.",
+   "summary": "Requirements for session history and reload, re-index refresh, full user data deletion, Bedrock Guardrails on outputs, and tests and lint ensuring user A can never touch user B's data.",
    "tags": [
     "documentation",
     "requirements",
@@ -34,7 +34,7 @@
    "type": "document",
    "name": "tasks.md",
    "filePath": ".kiro/specs/09-history-reindex-isolation/tasks.md",
-   "summary": "Completed task checklist for spec 09: session list and reload, last_active_at updates, index refresh, refresh dialog, deletion workflow, Guardrail in CDK, isolation test matrix, user-scope lint and final synth/diff.",
+   "summary": "Completed task checklist for session listing and reload, last_active_at updates, index refresh, refresh dialog, deletion workflow, guardrail integration, isolation test matrices, and the user-scope lint.",
    "tags": [
     "documentation",
     "task-list",
@@ -54,21 +54,7 @@
   },
   {
    "source": "document:.kiro/specs/09-history-reindex-isolation/design.md",
-   "target": "file:infra/stacks/deletion.py",
-   "type": "documents",
-   "direction": "forward",
-   "weight": 0.5
-  },
-  {
-   "source": "document:.kiro/specs/09-history-reindex-isolation/design.md",
    "target": "file:agents/shared/guardrail.py",
-   "type": "documents",
-   "direction": "forward",
-   "weight": 0.5
-  },
-  {
-   "source": "document:.kiro/specs/09-history-reindex-isolation/design.md",
-   "target": "file:agents/shared/specialist.py",
    "type": "documents",
    "direction": "forward",
    "weight": 0.5
@@ -82,7 +68,14 @@
   },
   {
    "source": "document:.kiro/specs/09-history-reindex-isolation/design.md",
-   "target": "file:agents/shared/retrieval.py",
+   "target": "file:infra/stacks/deletion.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/09-history-reindex-isolation/design.md",
+   "target": "file:frontend/src/components/RefreshDialog.tsx",
    "type": "documents",
    "direction": "forward",
    "weight": 0.5
@@ -103,7 +96,21 @@
   },
   {
    "source": "document:.kiro/specs/09-history-reindex-isolation/tasks.md",
+   "target": "file:frontend/src/components/RefreshDialog.tsx",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/09-history-reindex-isolation/tasks.md",
    "target": "file:services/deletion/handlers.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/09-history-reindex-isolation/tasks.md",
+   "target": "file:agents/shared/guardrail.py",
    "type": "documents",
    "direction": "forward",
    "weight": 0.5
@@ -116,9 +123,9 @@
    "weight": 0.5
   },
   {
-   "source": "document:.kiro/specs/09-history-reindex-isolation/tasks.md",
-   "target": "file:agents/shared/guardrail.py",
-   "type": "documents",
+   "source": "document:.kiro/specs/09-history-reindex-isolation/requirements.md",
+   "target": "document:.kiro/specs/09-history-reindex-isolation/design.md",
+   "type": "related",
    "direction": "forward",
    "weight": 0.5
   },
@@ -130,8 +137,8 @@
    "weight": 0.5
   },
   {
-   "source": "document:.kiro/specs/09-history-reindex-isolation/design.md",
-   "target": "document:.kiro/specs/09-history-reindex-isolation/requirements.md",
+   "source": "document:.kiro/specs/09-history-reindex-isolation/tasks.md",
+   "target": "document:.kiro/specs/09-history-reindex-isolation/design.md",
    "type": "related",
    "direction": "forward",
    "weight": 0.5

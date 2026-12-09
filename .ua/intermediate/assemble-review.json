@@ -6,11 +6,10 @@
   "typesRemapped": 0,
   "complexityRemapped": 0,
   "notes": [
-    "Only fix was 9 tested_by edges dropped; all 9 target test files excluded by .understandignore, so dropping them is correct.",
-    "All 223 scanned files have exactly one file-level node (file/document/config/pipeline) whose ID matches its filePath.",
-    "All 267 internal importMap edges are present as imports edges; no cross-batch gaps.",
-    "No nodes without id in batch files; no dangling edges besides the 9 tested_by edges.",
-    "Guessed cross-batch prefixes resolve: document:agents/shared/contract.txt, config:agents/shared/schemas/*.schema.json, pipeline:.github/workflows/*.yml, config:frontend/package.json, config:pytest.ini all exist.",
-    "All node types are valid, all ID prefixes match types, all complexity values are simple/moderate/complex, no duplicate IDs or self-loops."
+    "Merge script only corrected 3 items: tested_by edges dropped because test files are excluded via .understandignore. Expected and harmless.",
+    "No ID normalization or complexity remapping was needed; batch output was already clean.",
+    "Could-not-fix section was empty: no missing IDs, unknown types, unknown complexity values, or dangling edges.",
+    "All 267 import relationships in scan-result.json importMap (221 files) have matching imports edges in the assembled graph.",
+    "Node types are all valid (function 310, file 140, document 65, class 51, config 13, pipeline 3); all IDs carry the correct type prefix; no dangling edges or self-loops."
   ]
 }

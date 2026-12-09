@@ -5,13 +5,13 @@
    "type": "document",
    "name": "SKILL.md",
    "filePath": ".kiro/skills/premium-frontend-ui/SKILL.md",
-   "summary": "Workspace skill guide for building premium, immersive frontend UIs, covering creative direction, motion, typography, layout structure and performance standards.",
+   "summary": "Kiro skill guide for building immersive, high-performance web UIs: entry sequences, hero layout, navigation, scroll-driven and micro-interaction motion, typography, performance and React/vanilla implementation tooling.",
    "tags": [
     "documentation",
     "skill",
     "frontend",
-    "design-guidelines",
-    "animation"
+    "motion-design",
+    "ui-design"
    ],
    "complexity": "moderate"
   },
@@ -20,39 +20,12 @@
    "type": "document",
    "name": "README.md",
    "filePath": ".kiro/specs/README.md",
-   "summary": "Spec index listing the nine ordered build specs (infrastructure through history/isolation) with their dependencies, plus project-wide assumptions, decisions and build rules every spec inherits.",
+   "summary": "Index of the nine Kiro build specs (infrastructure through history/reindex/isolation) with dependencies and deliverables, plus project assumptions, key decisions and build rules every spec inherits.",
    "tags": [
     "documentation",
-    "entry-point",
     "specification",
-    "roadmap",
-    "build-rules"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "config:.ua/config.json",
-   "type": "config",
-   "name": "config.json",
-   "filePath": ".ua/config.json",
-   "summary": "Understand-Anything tool configuration setting the knowledge graph output language to English.",
-   "tags": [
-    "configuration",
-    "tooling",
-    "understand-anything"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "file:.ua/tmp/scan.err",
-   "type": "file",
-   "name": "scan.err",
-   "filePath": ".ua/tmp/scan.err",
-   "summary": "Empty stderr capture from the Understand-Anything project scan; a temporary tool artifact with no content.",
-   "tags": [
-    "tooling",
-    "log",
-    "temporary"
+    "build-order",
+    "planning"
    ],
    "complexity": "simple"
   },
@@ -61,11 +34,11 @@
    "type": "file",
    "name": "__init__.py",
    "filePath": "agents/__init__.py",
-   "summary": "Root Python package marker for the agents tree, letting agent modules import each other as `agents.*`.",
+   "summary": "Top-level agents package marker; empty file that makes the directory importable as a Python package.",
    "tags": [
-    "package-marker",
-    "python",
-    "entry-point"
+    "entry-point",
+    "python-package",
+    "agents"
    ],
    "complexity": "simple"
   },
@@ -74,11 +47,11 @@
    "type": "file",
    "name": "__init__.py",
    "filePath": "agents/behavioral/__init__.py",
-   "summary": "Empty package marker that makes the Behavioral specialist agent directory importable as a Python package.",
+   "summary": "Package marker for the Behavioral specialist agent; empty file that makes the directory importable as a Python package.",
    "tags": [
-    "package-marker",
-    "python",
-    "entry-point"
+    "entry-point",
+    "python-package",
+    "agents"
    ],
    "complexity": "simple"
   },
@@ -87,11 +60,11 @@
    "type": "file",
    "name": "__init__.py",
    "filePath": "agents/company_researcher/__init__.py",
-   "summary": "Empty package marker that makes the Company Researcher agent directory importable as a Python package.",
+   "summary": "Package marker for the Company Researcher agent; empty file that makes the directory importable as a Python package.",
    "tags": [
-    "package-marker",
-    "python",
-    "entry-point"
+    "entry-point",
+    "python-package",
+    "agents"
    ],
    "complexity": "simple"
   },
@@ -100,11 +73,11 @@
    "type": "file",
    "name": "__init__.py",
    "filePath": "agents/experience_auditor/__init__.py",
-   "summary": "Empty package marker that makes the Experience Auditor agent directory importable as a Python package.",
+   "summary": "Package marker for the Experience Auditor agent; empty file that makes the directory importable as a Python package.",
    "tags": [
-    "package-marker",
-    "python",
-    "entry-point"
+    "entry-point",
+    "python-package",
+    "agents"
    ],
    "complexity": "simple"
   },
@@ -113,11 +86,11 @@
    "type": "file",
    "name": "__init__.py",
    "filePath": "agents/grading/__init__.py",
-   "summary": "Empty package marker that makes the Grading agent directory importable as a Python package.",
+   "summary": "Package marker for the Grading agent; empty file that makes the directory importable as a Python package.",
    "tags": [
-    "package-marker",
-    "python",
-    "entry-point"
+    "entry-point",
+    "python-package",
+    "agents"
    ],
    "complexity": "simple"
   },
@@ -126,11 +99,11 @@
    "type": "file",
    "name": "__init__.py",
    "filePath": "agents/profiler/__init__.py",
-   "summary": "Empty package marker that makes the Profiler agent directory importable as a Python package.",
+   "summary": "Package marker for the Profiler agent; empty file that makes the directory importable as a Python package.",
    "tags": [
-    "package-marker",
-    "python",
-    "entry-point"
+    "entry-point",
+    "python-package",
+    "agents"
    ],
    "complexity": "simple"
   },
@@ -139,11 +112,11 @@
    "type": "file",
    "name": "__init__.py",
    "filePath": "agents/router/__init__.py",
-   "summary": "Empty package marker that makes the Router orchestrator agent directory importable as a Python package.",
+   "summary": "Package marker for the Router agent; empty file that makes the directory importable as a Python package.",
    "tags": [
-    "package-marker",
-    "python",
-    "entry-point"
+    "entry-point",
+    "python-package",
+    "agents"
    ],
    "complexity": "simple"
   },
@@ -152,11 +125,11 @@
    "type": "file",
    "name": "__init__.py",
    "filePath": "agents/stubs/__init__.py",
-   "summary": "Empty package marker that makes the stub specialists directory importable as a Python package.",
+   "summary": "Package marker for the local stub specialists; empty file that makes the directory importable as a Python package.",
    "tags": [
-    "package-marker",
-    "python",
-    "entry-point"
+    "entry-point",
+    "python-package",
+    "agents"
    ],
    "complexity": "simple"
   },
@@ -165,11 +138,11 @@
    "type": "file",
    "name": "__init__.py",
    "filePath": "agents/technical/__init__.py",
-   "summary": "Empty package marker that makes the Technical specialist agent directory importable as a Python package.",
+   "summary": "Package marker for the Technical specialist agent; empty file that makes the directory importable as a Python package.",
    "tags": [
-    "package-marker",
-    "python",
-    "entry-point"
+    "entry-point",
+    "python-package",
+    "agents"
    ],
    "complexity": "simple"
   },
@@ -178,12 +151,12 @@
    "type": "document",
    "name": "prompt.txt",
    "filePath": "agents/behavioral/prompt.txt",
-   "summary": "System prompt for the Behavioral agent: a hiring-manager persona asking STAR-based situational and past-behavior questions tied to JD competencies and the company brief.",
+   "summary": "System prompt for the Behavioral specialist: a hiring manager asking STAR-structured situational questions tied to JD competencies and the company brief.",
    "tags": [
-    "prompt",
-    "agent-instructions",
+    "prompt-engineering",
+    "agents",
     "behavioral",
-    "llm"
+    "star-method"
    ],
    "complexity": "simple"
   },
@@ -192,12 +165,11 @@
    "type": "document",
    "name": "requirements.txt",
    "filePath": "agents/behavioral/requirements.txt",
-   "summary": "Python dependency list for the Behavioral agent runtime: boto3, jsonschema and bedrock-agentcore.",
+   "summary": "Python runtime dependencies for the behavioral agent: boto3, jsonschema and bedrock-agentcore.",
    "tags": [
     "dependencies",
-    "python",
-    "build-system",
-    "agentcore"
+    "agents",
+    "bedrock-agentcore"
    ],
    "complexity": "simple"
   },
@@ -206,12 +178,12 @@
    "type": "document",
    "name": "prompt.txt",
    "filePath": "agents/company_researcher/prompt.txt",
-   "summary": "System prompt for the Company Researcher agent: a researcher that builds a sourced company brief (mission, values, products, news, themes) and creates company cards.",
+   "summary": "System prompt for the Company Researcher: builds a sourced company brief (mission, values, products, news, themes) and generates company-fit cards.",
    "tags": [
-    "prompt",
-    "agent-instructions",
-    "company",
-    "llm"
+    "prompt-engineering",
+    "agents",
+    "company-research",
+    "sourcing"
    ],
    "complexity": "simple"
   },
@@ -220,12 +192,11 @@
    "type": "document",
    "name": "requirements.txt",
    "filePath": "agents/company_researcher/requirements.txt",
-   "summary": "Python dependency list for the Company Researcher agent runtime: boto3, jsonschema and bedrock-agentcore.",
+   "summary": "Python runtime dependencies for the company researcher agent: boto3, jsonschema and bedrock-agentcore.",
    "tags": [
     "dependencies",
-    "python",
-    "build-system",
-    "agentcore"
+    "agents",
+    "bedrock-agentcore"
    ],
    "complexity": "simple"
   },
@@ -234,12 +205,12 @@
    "type": "document",
    "name": "prompt.txt",
    "filePath": "agents/experience_auditor/prompt.txt",
-   "summary": "System prompt for the Experience Auditor agent: a skeptical Bar Raiser persona probing the candidate's resume claims for role, decisions, trade-offs and measurable impact.",
+   "summary": "System prompt for the Experience Auditor: a skeptical Bar Raiser probing resume claims for role, decisions, trade-offs and measurable impact.",
    "tags": [
-    "prompt",
-    "agent-instructions",
-    "experience",
-    "llm"
+    "prompt-engineering",
+    "agents",
+    "experience-audit",
+    "resume"
    ],
    "complexity": "simple"
   },
@@ -248,12 +219,11 @@
    "type": "document",
    "name": "requirements.txt",
    "filePath": "agents/experience_auditor/requirements.txt",
-   "summary": "Python dependency list for the Experience Auditor agent runtime: boto3, jsonschema and bedrock-agentcore.",
+   "summary": "Python runtime dependencies for the experience auditor agent: boto3, jsonschema and bedrock-agentcore.",
    "tags": [
     "dependencies",
-    "python",
-    "build-system",
-    "agentcore"
+    "agents",
+    "bedrock-agentcore"
    ],
    "complexity": "simple"
   },
@@ -262,12 +232,12 @@
    "type": "document",
    "name": "prompt.txt",
    "filePath": "agents/grading/prompt.txt",
-   "summary": "System prompt for the Grading agent: a debrief lead that computes domain scores, a 0-100 readiness score, an improvement plan and history comparison as GradingHistory JSON.",
+   "summary": "System prompt for the Grading agent: scores domains with difficulty and hint weighting, produces a 0-100 readiness score, rationale and a three-weakness improvement plan as GradingHistory JSON.",
    "tags": [
-    "prompt",
-    "agent-instructions",
+    "prompt-engineering",
+    "agents",
     "grading",
-    "llm"
+    "scoring"
    ],
    "complexity": "simple"
   },
@@ -276,12 +246,11 @@
    "type": "document",
    "name": "requirements.txt",
    "filePath": "agents/grading/requirements.txt",
-   "summary": "Python dependency list for the Grading agent runtime: boto3, jsonschema and bedrock-agentcore.",
+   "summary": "Python runtime dependencies for the grading agent: boto3, jsonschema and bedrock-agentcore.",
    "tags": [
     "dependencies",
-    "python",
-    "build-system",
-    "agentcore"
+    "agents",
+    "bedrock-agentcore"
    ],
    "complexity": "simple"
   },
@@ -290,12 +259,12 @@
    "type": "document",
    "name": "prompt.txt",
    "filePath": "agents/technical/prompt.txt",
-   "summary": "System prompt for the Technical agent: a senior technical interviewer testing hard skills starting from critical gaps, using JD context from the knowledge base.",
+   "summary": "System prompt for the Technical specialist: a senior interviewer testing the role's hard skills starting from critical gaps, grounded in JD knowledge-base context.",
    "tags": [
-    "prompt",
-    "agent-instructions",
-    "technical",
-    "llm"
+    "prompt-engineering",
+    "agents",
+    "technical-interview",
+    "hard-skills"
    ],
    "complexity": "simple"
   },
@@ -304,12 +273,11 @@
    "type": "document",
    "name": "requirements.txt",
    "filePath": "agents/technical/requirements.txt",
-   "summary": "Python dependency list for the Technical agent runtime: boto3, jsonschema and bedrock-agentcore.",
+   "summary": "Python runtime dependencies for the technical agent: boto3, jsonschema and bedrock-agentcore.",
    "tags": [
     "dependencies",
-    "python",
-    "build-system",
-    "agentcore"
+    "agents",
+    "bedrock-agentcore"
    ],
    "complexity": "simple"
   },
@@ -318,13 +286,12 @@
    "type": "document",
    "name": "contract.txt",
    "filePath": "agents/shared/contract.txt",
-   "summary": "Shared Specialist Contract text appended to specialist prompts: rules for generating 8-12 flashcards per tab, evaluating transcribed answers (cleared/follow_up/failed), and Learning vs Grill mode feedback.",
+   "summary": "Shared Specialist Contract text appended to every card specialist prompt: rules for generating 8-12 cards, evaluating transcripts into cleared/follow_up/failed, and Learning vs Grill feedback behaviour.",
    "tags": [
-    "prompt",
+    "prompt-engineering",
     "contract",
-    "agent-instructions",
-    "shared",
-    "flashcards"
+    "agents",
+    "evaluation"
    ],
    "complexity": "simple"
   },
@@ -333,12 +300,46 @@
    "type": "file",
    "name": "specialists.py",
    "filePath": "agents/stubs/specialists.py",
-   "summary": "Stand-in specialist implementations for local runs and tests that return schema-valid fixture flashcards per tab (plus a fixture company brief) and can be told to fail to exercise error paths.",
+   "summary": "Stand-in specialists for local runs and tests that return schema-valid fixture flashcards per tab (plus a fixture company brief) and can be told to fail to exercise error paths; not deployed.",
    "tags": [
     "test-fixture",
     "stub",
-    "utility",
-    "flashcards"
+    "agents",
+    "factory"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:agents/stubs/specialists.py:_card",
+   "type": "function",
+   "name": "_card",
+   "filePath": "agents/stubs/specialists.py",
+   "lineRange": [
+    24,
+    36
+   ],
+   "summary": "Builds one fixture flashcard dict for a tab with a prefixed card_id, intermediate difficulty, three criteria and a hint.",
+   "tags": [
+    "factory",
+    "fixture",
+    "flashcard"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:agents/stubs/specialists.py:stub_specialist",
+   "type": "function",
+   "name": "stub_specialist",
+   "filePath": "agents/stubs/specialists.py",
+   "lineRange": [
+    39,
+    48
+   ],
+   "summary": "Returns {\"cards\": [...]} with eight fixture cards for a known tab, adds a company brief for the company tab, and raises StubFailure when asked to fail.",
+   "tags": [
+    "stub",
+    "fixture",
+    "agents"
    ],
    "complexity": "simple"
   },
@@ -347,207 +348,54 @@
    "type": "class",
    "name": "StubFailure",
    "filePath": "agents/stubs/specialists.py",
-   "summary": "Exception raised by a stub specialist when told to fail, used to test the provisioning failure path.",
-   "tags": [
-    "exception",
-    "test-fixture",
-    "error-handling"
-   ],
-   "complexity": "simple",
    "lineRange": [
     20,
     21
-   ]
-  },
-  {
-   "id": "function:agents/stubs/specialists.py:_card",
-   "type": "function",
-   "name": "_card",
-   "filePath": "agents/stubs/specialists.py",
-   "summary": "Builds one fixture flashcard dict for a tab with a prefixed card id, intermediate difficulty, criteria, hint and context pointer.",
-   "tags": [
-    "factory",
-    "fixture",
-    "flashcards"
    ],
-   "complexity": "simple",
-   "lineRange": [
-    24,
-    36
-   ]
-  },
-  {
-   "id": "function:agents/stubs/specialists.py:stub_specialist",
-   "type": "function",
-   "name": "stub_specialist",
-   "filePath": "agents/stubs/specialists.py",
-   "summary": "Returns {'cards': [...]} of eight fixture cards for a known tab, adds a company brief for the company tab, and raises on unknown tab or when fail=True.",
+   "summary": "Exception raised by a stub specialist told to fail, used to test provisioning failure handling.",
    "tags": [
+    "exception",
     "stub",
-    "factory",
-    "test-fixture"
+    "testing"
    ],
-   "complexity": "simple",
-   "lineRange": [
-    39,
-    48
-   ]
+   "complexity": "simple"
+  },
+  {
+   "id": "document:docs/post-deploy-checks.md",
+   "type": "document",
+   "name": "post-deploy-checks.md",
+   "filePath": "docs/post-deploy-checks.md",
+   "summary": "Checklist of eleven manual post-deploy verifications: bootstrap, AgentCore runtimes, presigned upload retention tags, Transcribe with SSE-KMS, WebSocket authorizer, KMS grants, Knowledge Base retrieval, CloudFront CSP, deploy role, guardrail and deletion completeness.",
+   "tags": [
+    "documentation",
+    "deployment",
+    "verification",
+    "runbook"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "file:frontend/eslint.config.js",
+   "type": "file",
+   "name": "eslint.config.js",
+   "filePath": "frontend/eslint.config.js",
+   "summary": "ESLint flat config for the frontend combining recommended JS, typescript-eslint, jsx-a11y and react-hooks rules, with browser globals for TS/TSX and node globals for scripts and config files.",
+   "tags": [
+    "config",
+    "linting",
+    "frontend",
+    "accessibility"
+   ],
+   "complexity": "simple"
   }
  ],
  "edges": [
   {
-   "source": "document:agents/behavioral/prompt.txt",
-   "target": "file:agents/behavioral/agent.py",
-   "type": "documents",
-   "direction": "forward",
-   "weight": 0.5
-  },
-  {
-   "source": "document:agents/behavioral/requirements.txt",
-   "target": "file:agents/behavioral/agent.py",
+   "source": "document:.kiro/skills/premium-frontend-ui/SKILL.md",
+   "target": "document:frontend/DESIGN.md",
    "type": "related",
    "direction": "forward",
    "weight": 0.5
-  },
-  {
-   "source": "document:agents/company_researcher/prompt.txt",
-   "target": "file:agents/company_researcher/agent.py",
-   "type": "documents",
-   "direction": "forward",
-   "weight": 0.5
-  },
-  {
-   "source": "document:agents/company_researcher/requirements.txt",
-   "target": "file:agents/company_researcher/agent.py",
-   "type": "related",
-   "direction": "forward",
-   "weight": 0.5
-  },
-  {
-   "source": "document:agents/experience_auditor/prompt.txt",
-   "target": "file:agents/experience_auditor/agent.py",
-   "type": "documents",
-   "direction": "forward",
-   "weight": 0.5
-  },
-  {
-   "source": "document:agents/experience_auditor/requirements.txt",
-   "target": "file:agents/experience_auditor/agent.py",
-   "type": "related",
-   "direction": "forward",
-   "weight": 0.5
-  },
-  {
-   "source": "document:agents/grading/prompt.txt",
-   "target": "file:agents/grading/agent.py",
-   "type": "documents",
-   "direction": "forward",
-   "weight": 0.5
-  },
-  {
-   "source": "document:agents/grading/requirements.txt",
-   "target": "file:agents/grading/agent.py",
-   "type": "related",
-   "direction": "forward",
-   "weight": 0.5
-  },
-  {
-   "source": "document:agents/technical/prompt.txt",
-   "target": "file:agents/technical/agent.py",
-   "type": "documents",
-   "direction": "forward",
-   "weight": 0.5
-  },
-  {
-   "source": "document:agents/technical/requirements.txt",
-   "target": "file:agents/technical/agent.py",
-   "type": "related",
-   "direction": "forward",
-   "weight": 0.5
-  },
-  {
-   "source": "document:agents/shared/contract.txt",
-   "target": "file:agents/shared/contract.py",
-   "type": "documents",
-   "direction": "forward",
-   "weight": 0.5
-  },
-  {
-   "source": "document:agents/shared/contract.txt",
-   "target": "document:agents/behavioral/prompt.txt",
-   "type": "related",
-   "direction": "forward",
-   "weight": 0.5
-  },
-  {
-   "source": "document:agents/shared/contract.txt",
-   "target": "document:agents/company_researcher/prompt.txt",
-   "type": "related",
-   "direction": "forward",
-   "weight": 0.5
-  },
-  {
-   "source": "document:agents/shared/contract.txt",
-   "target": "document:agents/experience_auditor/prompt.txt",
-   "type": "related",
-   "direction": "forward",
-   "weight": 0.5
-  },
-  {
-   "source": "document:agents/shared/contract.txt",
-   "target": "document:agents/technical/prompt.txt",
-   "type": "related",
-   "direction": "forward",
-   "weight": 0.5
-  },
-  {
-   "source": "file:agents/stubs/specialists.py",
-   "target": "class:agents/stubs/specialists.py:StubFailure",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:agents/stubs/specialists.py",
-   "target": "function:agents/stubs/specialists.py:_card",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:agents/stubs/specialists.py",
-   "target": "function:agents/stubs/specialists.py:stub_specialist",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:agents/stubs/specialists.py",
-   "target": "class:agents/stubs/specialists.py:StubFailure",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:agents/stubs/specialists.py",
-   "target": "function:agents/stubs/specialists.py:stub_specialist",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:agents/stubs/specialists.py",
-   "target": "file:agents/stubs/tests/test_specialists.py",
-   "type": "tested_by",
-   "direction": "forward",
-   "weight": 0.5
-  },
-  {
-   "source": "function:agents/stubs/specialists.py:stub_specialist",
-   "target": "function:agents/stubs/specialists.py:_card",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
   },
   {
    "source": "document:.kiro/specs/README.md",
@@ -564,11 +412,200 @@
    "weight": 0.5
   },
   {
-   "source": "document:.kiro/specs/README.md",
+   "source": "document:agents/behavioral/prompt.txt",
+   "target": "file:agents/behavioral/agent.py",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "document:agents/behavioral/prompt.txt",
    "target": "document:.kiro/steering/agent-prompts.md",
    "type": "related",
    "direction": "forward",
    "weight": 0.5
+  },
+  {
+   "source": "document:agents/behavioral/requirements.txt",
+   "target": "file:agents/behavioral/agent.py",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:agents/company_researcher/prompt.txt",
+   "target": "file:agents/company_researcher/agent.py",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "document:agents/company_researcher/prompt.txt",
+   "target": "document:.kiro/steering/agent-prompts.md",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:agents/company_researcher/requirements.txt",
+   "target": "file:agents/company_researcher/agent.py",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:agents/experience_auditor/prompt.txt",
+   "target": "file:agents/experience_auditor/agent.py",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "document:agents/experience_auditor/prompt.txt",
+   "target": "document:.kiro/steering/agent-prompts.md",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:agents/experience_auditor/requirements.txt",
+   "target": "file:agents/experience_auditor/agent.py",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:agents/grading/prompt.txt",
+   "target": "file:agents/grading/agent.py",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "document:agents/grading/prompt.txt",
+   "target": "document:.kiro/steering/agent-prompts.md",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:agents/grading/requirements.txt",
+   "target": "file:agents/grading/agent.py",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:agents/technical/prompt.txt",
+   "target": "file:agents/technical/agent.py",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "document:agents/technical/prompt.txt",
+   "target": "document:.kiro/steering/agent-prompts.md",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:agents/technical/requirements.txt",
+   "target": "file:agents/technical/agent.py",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:agents/shared/contract.txt",
+   "target": "file:agents/shared/contract.py",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "document:agents/shared/contract.txt",
+   "target": "document:.kiro/steering/agent-prompts.md",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:agents/stubs/specialists.py",
+   "target": "function:agents/stubs/specialists.py:_card",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/stubs/specialists.py",
+   "target": "function:agents/stubs/specialists.py:stub_specialist",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/stubs/specialists.py",
+   "target": "class:agents/stubs/specialists.py:StubFailure",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/stubs/specialists.py",
+   "target": "function:agents/stubs/specialists.py:stub_specialist",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/stubs/specialists.py",
+   "target": "class:agents/stubs/specialists.py:StubFailure",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "document:docs/post-deploy-checks.md",
+   "target": "file:infra/stacks/agents.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:docs/post-deploy-checks.md",
+   "target": "file:infra/stacks/voice.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:docs/post-deploy-checks.md",
+   "target": "file:infra/stacks/hosting.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:docs/post-deploy-checks.md",
+   "target": "file:infra/stacks/knowledge.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:docs/post-deploy-checks.md",
+   "target": "file:infra/stacks/deletion.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:frontend/eslint.config.js",
+   "target": "file:frontend/src/main.tsx",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
   }
  ]
 }

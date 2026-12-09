@@ -1,227 +1,26 @@
 {
  "nodes": [
   {
-   "id": "document:docs/post-deploy-checks.md",
-   "type": "document",
-   "name": "post-deploy-checks.md",
-   "filePath": "docs/post-deploy-checks.md",
-   "summary": "Ordered, read-only checklist to run after the first real AWS deploy, covering CDK bootstrap, the seven AgentCore runtimes, presigned audio uploads with retention tags, and other per-spec pass/fail checks.",
-   "tags": [
-    "documentation",
-    "deployment",
-    "runbook",
-    "verification",
-    "aws"
-   ],
-   "complexity": "moderate"
-  },
-  {
-   "id": "file:frontend/eslint.config.js",
-   "type": "file",
-   "name": "eslint.config.js",
-   "filePath": "frontend/eslint.config.js",
-   "summary": "ESLint flat config for the frontend combining recommended JS, typescript-eslint, jsx-a11y and react-hooks rules, ignoring generated API types and the MSW worker, with Node globals for scripts and config files.",
-   "tags": [
-    "config",
-    "linting",
-    "build-system",
-    "accessibility"
-   ],
-   "complexity": "simple"
-  },
-  {
    "id": "file:frontend/mock-public/mockServiceWorker.js",
    "type": "file",
    "name": "mockServiceWorker.js",
    "filePath": "frontend/mock-public/mockServiceWorker.js",
-   "summary": "Vendored Mock Service Worker (MSW 3.0.9) script served only in mock mode; it intercepts fetches from registered clients and relays them to the page so the app can run against mocked APIs without AWS.",
+   "summary": "Generated Mock Service Worker script served only in Vite mock mode; it intercepts browser fetches so the frontend and Playwright e2e flows run against MSW handlers without AWS.",
    "tags": [
-    "service-worker",
+    "generated",
     "mocking",
-    "vendored",
-    "testing",
-    "event-handler"
-   ],
-   "complexity": "complex",
-   "lineRange": "Generated third-party file that must not be edited by hand; communicates with the page over MessageChannel."
-  },
-  {
-   "id": "function:frontend/mock-public/mockServiceWorker.js:restoreActiveClientIds",
-   "type": "function",
-   "name": "restoreActiveClientIds",
-   "filePath": "frontend/mock-public/mockServiceWorker.js",
-   "summary": "Rebuilds the set of active client ids after the worker restarts, from persisted storage filtered against currently open clients.",
-   "tags": [
-    "state",
     "service-worker",
-    "persistence"
+    "msw",
+    "test-infrastructure"
    ],
-   "complexity": "simple",
-   "lineRange": [
-    196,
-    213
-   ]
-  },
-  {
-   "id": "function:frontend/mock-public/mockServiceWorker.js:readStoredActiveClientIds",
-   "type": "function",
-   "name": "readStoredActiveClientIds",
-   "filePath": "frontend/mock-public/mockServiceWorker.js",
-   "summary": "Reads the persisted list of active client ids from worker storage.",
-   "tags": [
-    "persistence",
-    "service-worker",
-    "utility"
-   ],
-   "complexity": "simple",
-   "lineRange": [
-    218,
-    227
-   ]
-  },
-  {
-   "id": "function:frontend/mock-public/mockServiceWorker.js:writeActiveClientIds",
-   "type": "function",
-   "name": "writeActiveClientIds",
-   "filePath": "frontend/mock-public/mockServiceWorker.js",
-   "summary": "Persists the current active client ids so mocking survives a worker restart.",
-   "tags": [
-    "persistence",
-    "service-worker",
-    "utility"
-   ],
-   "complexity": "simple",
-   "lineRange": [
-    241,
-    253
-   ]
-  },
-  {
-   "id": "function:frontend/mock-public/mockServiceWorker.js:handleRequest",
-   "type": "function",
-   "name": "handleRequest",
-   "filePath": "frontend/mock-public/mockServiceWorker.js",
-   "summary": "Core fetch handler: resolves the owning client, asks it for a mocked response and falls back to the network, emitting request and response lifecycle events.",
-   "tags": [
-    "event-handler",
-    "mocking",
-    "fetch",
-    "core-logic"
-   ],
-   "complexity": "complex",
-   "lineRange": [
-    266,
-    354
-   ]
-  },
-  {
-   "id": "function:frontend/mock-public/mockServiceWorker.js:resolveMainClient",
-   "type": "function",
-   "name": "resolveMainClient",
-   "filePath": "frontend/mock-public/mockServiceWorker.js",
-   "summary": "Finds the window client that should handle a request, handling iframes and clients that are not yet active.",
-   "tags": [
-    "service-worker",
-    "routing",
-    "utility"
-   ],
-   "complexity": "moderate",
-   "lineRange": [
-    364,
-    389
-   ]
-  },
-  {
-   "id": "function:frontend/mock-public/mockServiceWorker.js:getResponse",
-   "type": "function",
-   "name": "getResponse",
-   "filePath": "frontend/mock-public/mockServiceWorker.js",
-   "summary": "Sends the serialized request to the client and returns a mocked response, a passthrough network fetch, or an error depending on the client's reply.",
-   "tags": [
-    "mocking",
-    "fetch",
-    "core-logic"
-   ],
-   "complexity": "complex",
-   "lineRange": [
-    397,
-    480
-   ]
-  },
-  {
-   "id": "function:frontend/mock-public/mockServiceWorker.js:serializeError",
-   "type": "function",
-   "name": "serializeError",
-   "filePath": "frontend/mock-public/mockServiceWorker.js",
-   "summary": "Converts an Error into a plain object safe to post across the worker boundary.",
-   "tags": [
-    "serialization",
-    "error-handling",
-    "utility"
-   ],
-   "complexity": "simple",
-   "lineRange": [
-    486,
-    498
-   ]
-  },
-  {
-   "id": "function:frontend/mock-public/mockServiceWorker.js:sendToClient",
-   "type": "function",
-   "name": "sendToClient",
-   "filePath": "frontend/mock-public/mockServiceWorker.js",
-   "summary": "Posts a message to a client over a MessageChannel and resolves with its reply.",
-   "tags": [
-    "messaging",
-    "service-worker",
-    "utility"
-   ],
-   "complexity": "simple",
-   "lineRange": [
-    506,
-    523
-   ]
-  },
-  {
-   "id": "function:frontend/mock-public/mockServiceWorker.js:respondWithMock",
-   "type": "function",
-   "name": "respondWithMock",
-   "filePath": "frontend/mock-public/mockServiceWorker.js",
-   "summary": "Builds a Response from the client's mock payload and tags it as a mocked response.",
-   "tags": [
-    "mocking",
-    "response",
-    "utility"
-   ],
-   "complexity": "moderate",
-   "lineRange": [
-    550,
-    579
-   ]
-  },
-  {
-   "id": "function:frontend/mock-public/mockServiceWorker.js:serializeRequest",
-   "type": "function",
-   "name": "serializeRequest",
-   "filePath": "frontend/mock-public/mockServiceWorker.js",
-   "summary": "Serializes a Request (method, url, headers, body and more) into a transferable object.",
-   "tags": [
-    "serialization",
-    "fetch",
-    "utility"
-   ],
-   "complexity": "simple",
-   "lineRange": [
-    584,
-    600
-   ]
+   "complexity": "complex"
   },
   {
    "id": "file:frontend/playwright.config.ts",
    "type": "file",
    "name": "playwright.config.ts",
    "filePath": "frontend/playwright.config.ts",
-   "summary": "Playwright config for headless end-to-end tests against the MSW mock dev server, with a fake pre-allowed microphone, CI-aware retries and reporters, and a configurable port.",
+   "summary": "Playwright configuration for headless Chromium e2e tests against the MSW mock dev server, with a fake pre-allowed microphone and CI-aware retries and reporters.",
    "tags": [
     "config",
     "test",
@@ -235,13 +34,12 @@
    "type": "file",
    "name": "playwright.screenshots.config.ts",
    "filePath": "frontend/playwright.screenshots.config.ts",
-   "summary": "Separate Playwright config that runs only the screenshot and intro capture scripts to write design screenshots, outside the normal e2e run.",
+   "summary": "Separate Playwright configuration that runs only the screenshot and intro capture specs to produce design screenshots against the mock server.",
    "tags": [
     "config",
+    "test",
     "e2e",
-    "screenshots",
-    "playwright",
-    "design"
+    "screenshots"
    ],
    "complexity": "simple"
   },
@@ -250,60 +48,58 @@
    "type": "file",
    "name": "gen-types.mjs",
    "filePath": "frontend/scripts/gen-types.mjs",
-   "summary": "Build script that compiles the agents' shared JSON schemas into src/api/generated/schemas.ts with json-schema-to-typescript, with a --check mode that fails CI when the generated file is stale.",
+   "summary": "Build script that compiles the agents' shared JSON schemas into TypeScript types at src/api/generated/schemas.ts, with a --check mode for CI to detect stale output.",
    "tags": [
-    "script",
-    "code-generation",
     "build-system",
-    "schema",
+    "code-generation",
+    "script",
+    "json-schema",
     "type-definition"
    ],
    "complexity": "moderate",
-   "lineRange": "Uses top-level await in an ES module and a custom $ref resolver that maps schema $id URLs to local files."
+   "languageNotes": "Uses a custom $ref resolver so schemas that reference each other by $id resolve to local files."
   },
   {
    "id": "file:frontend/src/intro/intro.css",
    "type": "file",
    "name": "intro.css",
    "filePath": "frontend/src/intro/intro.css",
-   "summary": "Stylesheet for the landing intro animation: a laptop opens, shows the sign-in prompt and pushes in to the page on one percentage-keyed timeline that can be frozen at any progress for screenshots.",
+   "summary": "Styles and keyframe timeline for the landing intro animation: a laptop opens, shows the sign-in prompt, then pushes in to the real page; supports freezing at a given progress for mock builds.",
    "tags": [
     "styles",
     "animation",
-    "landing",
-    "css",
-    "component"
+    "landing-page",
+    "css"
    ],
    "complexity": "complex",
-   "lineRange": "All animations share one duration custom property; freezing uses a negative animation-delay with the animation paused."
+   "languageNotes": "Drives every beat from one duration custom property and uses negative animation-delay with paused state to freeze frames."
   },
   {
    "id": "file:frontend/src/styles.css",
    "type": "file",
    "name": "styles.css",
    "filePath": "frontend/src/styles.css",
-   "summary": "Main application stylesheet for layout and components (header, sign-in, buttons, mode toggle, session picker, tabs, flashcards, progress, results, settings, dialogs and motion), drawing every colour from the theme tokens.",
+   "summary": "Global layout and component stylesheet for the app (header, sign-in, buttons, mode toggle, session picker, tabs, cards, results, settings, dialogs, motion) using colours from the theme tokens.",
    "tags": [
     "styles",
+    "component",
     "css",
     "design-system",
-    "layout",
-    "component"
+    "accessibility"
    ],
-   "complexity": "complex",
-   "lineRange": "Restricts motion to transform and opacity under prefers-reduced-motion checks, and gates hover fills on pointer media queries."
+   "complexity": "complex"
   },
   {
    "id": "file:frontend/src/test/setup.ts",
    "type": "file",
    "name": "setup.ts",
    "filePath": "frontend/src/test/setup.ts",
-   "summary": "Vitest setup that loads jest-dom matchers and cleans up React Testing Library renders after each test.",
+   "summary": "Vitest setup file that registers jest-dom matchers and cleans up React Testing Library renders after each test.",
    "tags": [
     "test",
-    "setup",
     "config",
-    "testing-library"
+    "setup",
+    "vitest"
    ],
    "complexity": "simple"
   },
@@ -312,27 +108,27 @@
    "type": "file",
    "name": "tokens.css",
    "filePath": "frontend/src/theme/tokens.css",
-   "summary": "Design tokens as CSS custom properties: brand and derived colours, hairlines, dot-matrix art, type families and other scales for the single light theme, mirroring tokens.ts.",
+   "summary": "Design token stylesheet declaring the brand and derived colour palette as CSS custom properties on :root, mirroring tokens.ts.",
    "tags": [
     "design-system",
-    "css",
     "theme",
-    "design-tokens"
+    "css",
+    "configuration"
    ],
-   "complexity": "moderate"
+   "complexity": "simple"
   },
   {
    "id": "file:frontend/src/theme/tokens.ts",
    "type": "file",
    "name": "tokens.ts",
    "filePath": "frontend/src/theme/tokens.ts",
-   "summary": "Single source of the colour palette and the list of foreground/background pairs the UI uses, plus WCAG relative-luminance and contrast helpers so a unit test can enforce AA contrast and parity with tokens.css.",
+   "summary": "Single source of the colour tokens plus the list of foreground/background pairs the UI uses and WCAG 2.1 luminance and contrast helpers used to verify AA compliance.",
    "tags": [
     "design-system",
     "theme",
     "accessibility",
-    "design-tokens",
-    "utility"
+    "utility",
+    "constants"
    ],
    "complexity": "moderate"
   },
@@ -341,11 +137,11 @@
    "type": "function",
    "name": "luminance",
    "filePath": "frontend/src/theme/tokens.ts",
-   "summary": "Computes WCAG 2.1 relative luminance of a hex colour.",
+   "summary": "Computes the WCAG relative luminance of a hex colour from its sRGB channels.",
    "tags": [
-    "accessibility",
+    "utility",
     "color",
-    "utility"
+    "accessibility"
    ],
    "complexity": "simple",
    "lineRange": [
@@ -360,9 +156,9 @@
    "filePath": "frontend/src/theme/tokens.ts",
    "summary": "Returns the WCAG contrast ratio between two hex colours.",
    "tags": [
-    "accessibility",
+    "utility",
     "color",
-    "utility"
+    "accessibility"
    ],
    "complexity": "simple",
    "lineRange": [
@@ -375,7 +171,7 @@
    "type": "file",
    "name": "vite-env.d.ts",
    "filePath": "frontend/src/vite-env.d.ts",
-   "summary": "Ambient type reference that pulls in Vite client types for the frontend TypeScript build.",
+   "summary": "Ambient type reference pulling in Vite client types for the frontend.",
    "tags": [
     "type-definition",
     "vite",
@@ -388,7 +184,7 @@
    "type": "file",
    "name": "vite.config.ts",
    "filePath": "frontend/vite.config.ts",
-   "summary": "Vite and Vitest configuration: React plugin, MSW public dir only in mock mode, fixed dev port, no sourcemaps, and a jsdom test environment with the shared setup file.",
+   "summary": "Vite and Vitest configuration: React plugin, mock mode serving the MSW worker from mock-public, fixed dev port, and jsdom unit test settings.",
    "tags": [
     "config",
     "build-system",
@@ -402,13 +198,13 @@
    "type": "file",
    "name": "tenancy.py",
    "filePath": "infra/tenancy.py",
-   "summary": "Tenant-isolation checker for synthesized CDK templates: verifies every DynamoDB table and IAM policy on data paths is scoped to the user_id principal tag, with documented table and role exceptions.",
+   "summary": "Tenant-isolation checker for synthesized CDK templates: verifies DynamoDB tables and IAM policies are scoped to the user_id principal tag, with documented table and role exceptions; used by the infra unit tests.",
    "tags": [
     "security",
     "validation",
+    "infrastructure",
     "multi-tenancy",
-    "iam",
-    "infrastructure"
+    "test-utility"
    ],
    "complexity": "moderate"
   },
@@ -417,13 +213,13 @@
    "type": "function",
    "name": "check_tables",
    "filePath": "infra/tenancy.py",
-   "summary": "Returns violations for DynamoDB tables not keyed by user_id, unless excepted and backed by a user_id GSI.",
+   "summary": "Checks every DynamoDB table in a template is keyed by user_id or is a listed exception with a user_id GSI, returning violations.",
    "tags": [
     "validation",
     "dynamodb",
     "multi-tenancy"
    ],
-   "complexity": "simple",
+   "complexity": "moderate",
    "lineRange": [
     51,
     71
@@ -434,13 +230,13 @@
    "type": "function",
    "name": "_statement_is_scoped",
    "filePath": "infra/tenancy.py",
-   "summary": "Decides whether an IAM statement on data actions restricts its resources or conditions to the tenant user_id tag.",
+   "summary": "Decides whether an IAM policy statement touching DynamoDB items or S3 objects is constrained to the caller's user_id tag.",
    "tags": [
-    "iam",
     "validation",
-    "security"
+    "iam",
+    "multi-tenancy"
    ],
-   "complexity": "simple",
+   "complexity": "moderate",
    "lineRange": [
     74,
     86
@@ -451,10 +247,10 @@
    "type": "function",
    "name": "check_policies",
    "filePath": "infra/tenancy.py",
-   "summary": "Scans IAM policies in the template and reports unscoped data-access statements, skipping roles in the exception list.",
+   "summary": "Scans IAM policies in a template and reports data-access statements not scoped to the tenant, skipping documented cross-user roles.",
    "tags": [
-    "iam",
     "validation",
+    "iam",
     "security"
    ],
    "complexity": "moderate",
@@ -468,11 +264,11 @@
    "type": "function",
    "name": "check_template",
    "filePath": "infra/tenancy.py",
-   "summary": "Entry point that runs the table and policy checks over a synthesized template.",
+   "summary": "Entry point combining the table and policy checks for a synthesized template.",
    "tags": [
     "validation",
     "entry-point",
-    "multi-tenancy"
+    "security"
    ],
    "complexity": "simple",
    "lineRange": [
@@ -485,11 +281,11 @@
    "type": "file",
    "name": "__init__.py",
    "filePath": "services/deletion/__init__.py",
-   "summary": "Empty package marker for the deletion service, which holds the Lambda handlers that delete all of a user's data.",
+   "summary": "Empty package marker for the deletion service.",
    "tags": [
-    "entry-point",
     "package-marker",
-    "python"
+    "python",
+    "barrel"
    ],
    "complexity": "simple"
   },
@@ -498,11 +294,11 @@
    "type": "file",
    "name": "__init__.py",
    "filePath": "services/grading/__init__.py",
-   "summary": "Empty package marker for the grading service, which holds the Lambda handlers that grade interview sessions.",
+   "summary": "Empty package marker for the grading service.",
    "tags": [
-    "entry-point",
     "package-marker",
-    "python"
+    "python",
+    "barrel"
    ],
    "complexity": "simple"
   },
@@ -511,11 +307,11 @@
    "type": "file",
    "name": "__init__.py",
    "filePath": "services/ingestion/__init__.py",
-   "summary": "Empty package marker for the ingestion service, which holds the resume and job description upload and indexing handlers.",
+   "summary": "Empty package marker for the ingestion service.",
    "tags": [
-    "entry-point",
     "package-marker",
-    "python"
+    "python",
+    "barrel"
    ],
    "complexity": "simple"
   },
@@ -524,7 +320,7 @@
    "type": "document",
    "name": "requirements.txt",
    "filePath": "services/deletion/requirements.txt",
-   "summary": "Python dependencies bundled into the deletion Lambda asset: only jsonschema for shared schema validation, since boto3 ships with the runtime.",
+   "summary": "Python dependencies bundled into the deletion Lambda asset (jsonschema); boto3 comes from the Lambda runtime.",
    "tags": [
     "dependencies",
     "python",
@@ -538,7 +334,7 @@
    "type": "document",
    "name": "requirements.txt",
    "filePath": "services/grading/requirements.txt",
-   "summary": "Grading Lambda dependencies, which reuse the provisioning requirements because the grading asset bundles provisioning's notify and common modules.",
+   "summary": "Grading Lambda dependencies, inheriting the provisioning requirements because the grading bundle includes provisioning modules.",
    "tags": [
     "dependencies",
     "python",
@@ -552,7 +348,7 @@
    "type": "document",
    "name": "requirements.txt",
    "filePath": "services/ingestion/requirements.txt",
-   "summary": "Ingestion Lambda dependencies: a pinned pypdf for extracting resume and JD text.",
+   "summary": "Ingestion Lambda dependencies: pinned pypdf for resume and JD text extraction.",
    "tags": [
     "dependencies",
     "python",
@@ -566,7 +362,7 @@
    "type": "document",
    "name": "requirements.txt",
    "filePath": "services/provisioning/requirements.txt",
-   "summary": "Provisioning Lambda dependencies: jsonschema for schema validation and PyJWT plus cryptography for token handling.",
+   "summary": "Provisioning Lambda dependencies: jsonschema, PyJWT and cryptography, bundled with agents/shared.",
    "tags": [
     "dependencies",
     "python",
@@ -580,11 +376,11 @@
    "type": "document",
    "name": "requirements-dev.txt",
    "filePath": "services/requirements-dev.txt",
-   "summary": "Development and test dependencies for all services: ingestion requirements plus boto3, moto for DynamoDB/S3 mocks, pytest, jsonschema, PyJWT and cryptography.",
+   "summary": "Development and test dependencies for the services: boto3, moto for DynamoDB/S3, pytest, plus runtime libraries.",
    "tags": [
     "dependencies",
     "python",
-    "testing",
+    "test",
     "development"
    ],
    "complexity": "simple"
@@ -594,7 +390,7 @@
    "type": "document",
    "name": "requirements.txt",
    "filePath": "services/voice/requirements.txt",
-   "summary": "Voice Lambda dependencies, which reuse the provisioning requirements because the voice asset bundles provisioning's notify module.",
+   "summary": "Voice Lambda dependencies, inheriting the provisioning requirements because the voice bundle includes provisioning's notify module.",
    "tags": [
     "dependencies",
     "python",
@@ -608,167 +404,55 @@
    "type": "document",
    "name": "README.md",
    "filePath": "services/ingestion/README.md",
-   "summary": "Ingestion service guide describing the upload-to-index flow (validation, S3 layout, EventBridge queue, chunking with metadata sidecars, Knowledge Base ingestion, two-version retention), chunk id format, request format and tests.",
+   "summary": "Documents the ingestion service: upload validation, S3/EventBridge-driven indexing into the Knowledge Base, two-version resume retention, chunk id and metadata format, request format limits and how to run tests.",
    "tags": [
     "documentation",
     "ingestion",
     "knowledge-base",
-    "data-pipeline"
+    "architecture"
    ],
    "complexity": "moderate"
   }
  ],
  "edges": [
   {
-   "source": "document:docs/post-deploy-checks.md",
-   "target": "pipeline:.github/workflows/deploy.yml",
-   "type": "related",
-   "direction": "forward",
-   "weight": 0.5
-  },
-  {
-   "source": "file:frontend/mock-public/mockServiceWorker.js",
-   "target": "function:frontend/mock-public/mockServiceWorker.js:restoreActiveClientIds",
+   "source": "file:frontend/src/theme/tokens.ts",
+   "target": "function:frontend/src/theme/tokens.ts:luminance",
    "type": "contains",
    "direction": "forward",
    "weight": 1.0
-  },
-  {
-   "source": "file:frontend/mock-public/mockServiceWorker.js",
-   "target": "function:frontend/mock-public/mockServiceWorker.js:readStoredActiveClientIds",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:frontend/mock-public/mockServiceWorker.js",
-   "target": "function:frontend/mock-public/mockServiceWorker.js:writeActiveClientIds",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:frontend/mock-public/mockServiceWorker.js",
-   "target": "function:frontend/mock-public/mockServiceWorker.js:handleRequest",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:frontend/mock-public/mockServiceWorker.js",
-   "target": "function:frontend/mock-public/mockServiceWorker.js:resolveMainClient",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:frontend/mock-public/mockServiceWorker.js",
-   "target": "function:frontend/mock-public/mockServiceWorker.js:getResponse",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:frontend/mock-public/mockServiceWorker.js",
-   "target": "function:frontend/mock-public/mockServiceWorker.js:serializeError",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:frontend/mock-public/mockServiceWorker.js",
-   "target": "function:frontend/mock-public/mockServiceWorker.js:sendToClient",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:frontend/mock-public/mockServiceWorker.js",
-   "target": "function:frontend/mock-public/mockServiceWorker.js:respondWithMock",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:frontend/mock-public/mockServiceWorker.js",
-   "target": "function:frontend/mock-public/mockServiceWorker.js:serializeRequest",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:frontend/scripts/gen-types.mjs",
-   "target": "file:frontend/src/api/generated/schemas.ts",
-   "type": "depends_on",
-   "direction": "forward",
-   "weight": 0.6
-  },
-  {
-   "source": "file:frontend/scripts/gen-types.mjs",
-   "target": "config:agents/shared/schemas/flashcard.schema.json",
-   "type": "depends_on",
-   "direction": "forward",
-   "weight": 0.6
-  },
-  {
-   "source": "file:frontend/scripts/gen-types.mjs",
-   "target": "config:agents/shared/schemas/evaluation_result.schema.json",
-   "type": "depends_on",
-   "direction": "forward",
-   "weight": 0.6
-  },
-  {
-   "source": "file:frontend/scripts/gen-types.mjs",
-   "target": "config:agents/shared/schemas/cards.schema.json",
-   "type": "depends_on",
-   "direction": "forward",
-   "weight": 0.6
-  },
-  {
-   "source": "file:frontend/scripts/gen-types.mjs",
-   "target": "config:agents/shared/schemas/gap_analysis.schema.json",
-   "type": "depends_on",
-   "direction": "forward",
-   "weight": 0.6
-  },
-  {
-   "source": "file:frontend/scripts/gen-types.mjs",
-   "target": "config:agents/shared/schemas/grade.schema.json",
-   "type": "depends_on",
-   "direction": "forward",
-   "weight": 0.6
-  },
-  {
-   "source": "file:frontend/src/intro/intro.css",
-   "target": "file:frontend/src/intro/LaptopIntro.tsx",
-   "type": "related",
-   "direction": "forward",
-   "weight": 0.5
-  },
-  {
-   "source": "file:frontend/src/intro/intro.css",
-   "target": "file:frontend/src/theme/tokens.css",
-   "type": "depends_on",
-   "direction": "forward",
-   "weight": 0.6
-  },
-  {
-   "source": "file:frontend/src/styles.css",
-   "target": "file:frontend/src/theme/tokens.css",
-   "type": "depends_on",
-   "direction": "forward",
-   "weight": 0.6
-  },
-  {
-   "source": "file:frontend/src/theme/tokens.css",
-   "target": "file:frontend/src/theme/tokens.ts",
-   "type": "related",
-   "direction": "forward",
-   "weight": 0.5
   },
   {
    "source": "file:frontend/src/theme/tokens.ts",
-   "target": "function:frontend/src/theme/tokens.ts:luminance",
+   "target": "function:frontend/src/theme/tokens.ts:contrast",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:infra/tenancy.py",
+   "target": "function:infra/tenancy.py:check_tables",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:infra/tenancy.py",
+   "target": "function:infra/tenancy.py:_statement_is_scoped",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:infra/tenancy.py",
+   "target": "function:infra/tenancy.py:check_policies",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:infra/tenancy.py",
+   "target": "function:infra/tenancy.py:check_template",
    "type": "contains",
    "direction": "forward",
    "weight": 1.0
@@ -783,14 +467,49 @@
   {
    "source": "file:frontend/src/theme/tokens.ts",
    "target": "function:frontend/src/theme/tokens.ts:contrast",
-   "type": "contains",
+   "type": "exports",
    "direction": "forward",
-   "weight": 1.0
+   "weight": 0.8
   },
   {
-   "source": "file:frontend/src/theme/tokens.ts",
-   "target": "function:frontend/src/theme/tokens.ts:contrast",
+   "source": "file:infra/tenancy.py",
+   "target": "function:infra/tenancy.py:check_tables",
    "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:infra/tenancy.py",
+   "target": "function:infra/tenancy.py:check_policies",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:infra/tenancy.py",
+   "target": "function:infra/tenancy.py:check_template",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:infra/tenancy.py:check_policies",
+   "target": "function:infra/tenancy.py:_statement_is_scoped",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:infra/tenancy.py:check_template",
+   "target": "function:infra/tenancy.py:check_tables",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:infra/tenancy.py:check_template",
+   "target": "function:infra/tenancy.py:check_policies",
+   "type": "calls",
    "direction": "forward",
    "weight": 0.8
   },
@@ -803,10 +522,17 @@
   },
   {
    "source": "file:frontend/src/theme/tokens.ts",
-   "target": "file:frontend/src/theme/tokens.test.ts",
-   "type": "tested_by",
+   "target": "file:frontend/src/theme/tokens.css",
+   "type": "related",
    "direction": "forward",
    "weight": 0.5
+  },
+  {
+   "source": "file:frontend/src/styles.css",
+   "target": "file:frontend/src/theme/tokens.css",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
   },
   {
    "source": "file:frontend/vite.config.ts",
@@ -817,80 +543,24 @@
   },
   {
    "source": "file:frontend/vite.config.ts",
-   "target": "file:frontend/src/main.tsx",
-   "type": "configures",
+   "target": "file:frontend/mock-public/mockServiceWorker.js",
+   "type": "depends_on",
    "direction": "forward",
    "weight": 0.6
   },
   {
-   "source": "file:infra/tenancy.py",
-   "target": "function:infra/tenancy.py:check_tables",
-   "type": "contains",
+   "source": "file:frontend/playwright.screenshots.config.ts",
+   "target": "file:frontend/playwright.config.ts",
+   "type": "related",
    "direction": "forward",
-   "weight": 1.0
+   "weight": 0.5
   },
   {
-   "source": "file:infra/tenancy.py",
-   "target": "function:infra/tenancy.py:check_tables",
-   "type": "exports",
+   "source": "file:frontend/src/theme/tokens.ts",
+   "target": "file:frontend/src/theme/tokens.test.ts",
+   "type": "tested_by",
    "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:infra/tenancy.py",
-   "target": "function:infra/tenancy.py:_statement_is_scoped",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:infra/tenancy.py",
-   "target": "function:infra/tenancy.py:check_policies",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:infra/tenancy.py",
-   "target": "function:infra/tenancy.py:check_policies",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:infra/tenancy.py",
-   "target": "function:infra/tenancy.py:check_template",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:infra/tenancy.py",
-   "target": "function:infra/tenancy.py:check_template",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "function:infra/tenancy.py:check_template",
-   "target": "function:infra/tenancy.py:check_tables",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "function:infra/tenancy.py:check_template",
-   "target": "function:infra/tenancy.py:check_policies",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "function:infra/tenancy.py:check_policies",
-   "target": "function:infra/tenancy.py:_statement_is_scoped",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
+   "weight": 0.5
   },
   {
    "source": "file:infra/tenancy.py",
@@ -900,7 +570,21 @@
    "weight": 0.5
   },
   {
+   "source": "file:frontend/scripts/gen-types.mjs",
+   "target": "file:frontend/src/api/generated/schemas.ts",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
    "source": "document:services/grading/requirements.txt",
+   "target": "document:services/provisioning/requirements.txt",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "document:services/voice/requirements.txt",
    "target": "document:services/provisioning/requirements.txt",
    "type": "depends_on",
    "direction": "forward",
@@ -914,37 +598,16 @@
    "weight": 0.6
   },
   {
-   "source": "document:services/voice/requirements.txt",
-   "target": "document:services/provisioning/requirements.txt",
-   "type": "depends_on",
-   "direction": "forward",
-   "weight": 0.6
-  },
-  {
    "source": "document:services/ingestion/README.md",
-   "target": "file:services/ingestion/handlers.py",
+   "target": "file:services/ingestion/__init__.py",
    "type": "documents",
    "direction": "forward",
    "weight": 0.5
   },
   {
    "source": "document:services/ingestion/README.md",
-   "target": "file:services/ingestion/indexer.py",
-   "type": "documents",
-   "direction": "forward",
-   "weight": 0.5
-  },
-  {
-   "source": "document:services/ingestion/README.md",
-   "target": "file:services/ingestion/retention.py",
-   "type": "documents",
-   "direction": "forward",
-   "weight": 0.5
-  },
-  {
-   "source": "document:services/ingestion/README.md",
-   "target": "file:services/ingestion/split.py",
-   "type": "documents",
+   "target": "document:services/requirements-dev.txt",
+   "type": "related",
    "direction": "forward",
    "weight": 0.5
   }

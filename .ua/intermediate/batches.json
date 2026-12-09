@@ -1,10 +1,9 @@
 {
   "schemaVersion": 1,
   "algorithm": "louvain",
-  "totalFiles": 223,
+  "totalFiles": 221,
   "totalBatches": 26,
   "exportsByPath": {
-    ".ua/tmp/scan.err": [],
     "agents/__init__.py": [],
     "agents/behavioral/__init__.py": [],
     "agents/behavioral/agent.py": [
@@ -3718,18 +3717,6 @@
           "fileCategory": "docs"
         },
         {
-          "path": ".ua/config.json",
-          "language": "json",
-          "sizeLines": 1,
-          "fileCategory": "config"
-        },
-        {
-          "path": ".ua/tmp/scan.err",
-          "language": "err",
-          "sizeLines": 0,
-          "fileCategory": "code"
-        },
-        {
           "path": "agents/__init__.py",
           "language": "python",
           "sizeLines": 0,
@@ -3854,13 +3841,23 @@
           "language": "txt",
           "sizeLines": 3,
           "fileCategory": "docs"
+        },
+        {
+          "path": "docs/post-deploy-checks.md",
+          "language": "markdown",
+          "sizeLines": 77,
+          "fileCategory": "docs"
+        },
+        {
+          "path": "frontend/eslint.config.js",
+          "language": "javascript",
+          "sizeLines": 22,
+          "fileCategory": "code"
         }
       ],
       "batchImportData": {
         ".kiro/skills/premium-frontend-ui/SKILL.md": [],
         ".kiro/specs/README.md": [],
-        ".ua/config.json": [],
-        ".ua/tmp/scan.err": [],
         "agents/__init__.py": [],
         "agents/behavioral/__init__.py": [],
         "agents/behavioral/prompt.txt": [],
@@ -3881,25 +3878,15 @@
         "agents/stubs/specialists.py": [],
         "agents/technical/__init__.py": [],
         "agents/technical/prompt.txt": [],
-        "agents/technical/requirements.txt": []
+        "agents/technical/requirements.txt": [],
+        "docs/post-deploy-checks.md": [],
+        "frontend/eslint.config.js": []
       },
       "neighborMap": {}
     },
     {
       "batchIndex": 26,
       "files": [
-        {
-          "path": "docs/post-deploy-checks.md",
-          "language": "markdown",
-          "sizeLines": 77,
-          "fileCategory": "docs"
-        },
-        {
-          "path": "frontend/eslint.config.js",
-          "language": "javascript",
-          "sizeLines": 22,
-          "fileCategory": "code"
-        },
         {
           "path": "frontend/mock-public/mockServiceWorker.js",
           "language": "javascript",
@@ -4034,8 +4021,6 @@
         }
       ],
       "batchImportData": {
-        "docs/post-deploy-checks.md": [],
-        "frontend/eslint.config.js": [],
         "frontend/mock-public/mockServiceWorker.js": [],
         "frontend/playwright.config.ts": [],
         "frontend/playwright.screenshots.config.ts": [],

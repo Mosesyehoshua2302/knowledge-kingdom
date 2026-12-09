@@ -1,8 +1,7 @@
 {
   "scriptCompleted": true,
-  "filesAnalyzed": 13,
+  "filesAnalyzed": 14,
   "filesSkipped": [
-    ".ua/tmp/scan.err",
     "agents/behavioral/prompt.txt",
     "agents/behavioral/requirements.txt",
     "agents/company_researcher/prompt.txt",
@@ -18,11 +17,11 @@
   "filesUnreadable": [],
   "analysisOutcomes": {
     "structure": {
-      "succeeded": 13,
+      "succeeded": 14,
       "failed": 0
     },
     "callGraph": {
-      "succeeded": 10,
+      "succeeded": 11,
       "failed": 0,
       "skipped": 3
     }
@@ -153,27 +152,6 @@
         "functionCount": 0,
         "classCount": 0,
         "sectionCount": 4
-      }
-    },
-    {
-      "path": ".ua/config.json",
-      "language": "json",
-      "fileCategory": "config",
-      "totalLines": 1,
-      "nonEmptyLines": 1,
-      "sections": [
-        {
-          "heading": "outputLanguage",
-          "level": 1,
-          "line": 1
-        }
-      ],
-      "metrics": {
-        "importCount": 0,
-        "exportCount": 0,
-        "functionCount": 0,
-        "classCount": 0,
-        "sectionCount": 1
       }
     },
     {
@@ -373,6 +351,95 @@
       "fileCategory": "code",
       "totalLines": 1,
       "nonEmptyLines": 0,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "docs/post-deploy-checks.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 77,
+      "nonEmptyLines": 53,
+      "sections": [
+        {
+          "heading": "Post-deploy checks",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "1. Bootstrap (spec 01)",
+          "level": 2,
+          "line": 7
+        },
+        {
+          "heading": "2. AgentCore runtimes from the code zips (specs 03, 04, 05, 08)",
+          "level": 2,
+          "line": 13
+        },
+        {
+          "heading": "3. Presigned upload and the retention tag (specs 02, 06)",
+          "level": 2,
+          "line": 21
+        },
+        {
+          "heading": "4. Transcribe with SSE-KMS audio (spec 06)",
+          "level": 2,
+          "line": 27
+        },
+        {
+          "heading": "5. WebSocket authorizer with a real user pool (specs 01, 07)",
+          "level": 2,
+          "line": 33
+        },
+        {
+          "heading": "6. KMS grants for the state machines and log groups (specs 04, 06, 08, 09)",
+          "level": 2,
+          "line": 38
+        },
+        {
+          "heading": "7. Knowledge Base ingestion and a filtered retrieval (specs 02, 03)",
+          "level": 2,
+          "line": 43
+        },
+        {
+          "heading": "8. CloudFront CSP loading presigned S3 audio (spec 07)",
+          "level": 2,
+          "line": 50
+        },
+        {
+          "heading": "9. Deploy role permissions (specs 01, 07)",
+          "level": 2,
+          "line": 55
+        },
+        {
+          "heading": "10. Guardrail behavior (spec 09)",
+          "level": 2,
+          "line": 60
+        },
+        {
+          "heading": "11. Deletion completeness (spec 09)",
+          "level": 2,
+          "line": 67
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 12
+      }
+    },
+    {
+      "path": "frontend/eslint.config.js",
+      "language": "javascript",
+      "fileCategory": "code",
+      "totalLines": 22,
+      "nonEmptyLines": 21,
       "metrics": {
         "importCount": 0,
         "exportCount": 0,

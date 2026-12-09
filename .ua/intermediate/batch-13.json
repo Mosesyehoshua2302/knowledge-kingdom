@@ -5,11 +5,11 @@
    "type": "document",
    "name": "design.md",
    "filePath": ".kiro/specs/05-experience-auditor-contract/design.md",
-   "summary": "Design for the shared Specialist base class (prompt composition with the contract, generate/evaluate calls, code-side post-checks, retry once, code-assigned card ids) and the Experience Auditor built on it.",
+   "summary": "Design for the shared Specialist base class (prompt plus contract, generate and evaluate, code-side post-checks, id assignment, forced feedback_deferred) and the Experience Auditor built on it.",
    "tags": [
     "documentation",
     "design-spec",
-    "agent",
+    "ai-agent",
     "flashcards",
     "validation"
    ],
@@ -20,11 +20,11 @@
    "type": "document",
    "name": "requirements.md",
    "filePath": ".kiro/specs/05-experience-auditor-contract/requirements.md",
-   "summary": "Requirements for Flashcard and Evaluation Result schemas, the Shared Specialist Contract module, and the Experience Auditor's card generation, evaluation outcomes, follow-ups and mode-dependent feedback.",
+   "summary": "Requirements for Flashcard and Evaluation Result schemas, the shared specialist contract, and the Experience Auditor's card generation, evaluation outcomes, follow-up cards, and mode-specific feedback.",
    "tags": [
     "documentation",
     "requirements",
-    "agent",
+    "ai-agent",
     "flashcards",
     "schema-definition"
    ],
@@ -35,12 +35,12 @@
    "type": "document",
    "name": "tasks.md",
    "filePath": ".kiro/specs/05-experience-auditor-contract/tasks.md",
-   "summary": "Task checklist for spec 05 with schemas, contract loader, Specialist base, post-checks, Experience Auditor and state-machine wiring done, and an open review checkpoint for sample cards.",
+   "summary": "Task checklist for schemas, contract loader, Specialist base, post-checks, Experience Auditor, follow-up cards and fixtures; the final review checkpoint is still open.",
    "tags": [
     "documentation",
     "task-list",
-    "agent",
-    "review"
+    "ai-agent",
+    "flashcards"
    ],
    "complexity": "simple"
   }
@@ -75,6 +75,13 @@
    "weight": 0.5
   },
   {
+   "source": "document:.kiro/specs/05-experience-auditor-contract/design.md",
+   "target": "file:agents/experience_auditor/tools.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
    "source": "document:.kiro/specs/05-experience-auditor-contract/requirements.md",
    "target": "file:agents/shared/contract.py",
    "type": "documents",
@@ -85,13 +92,6 @@
    "source": "document:.kiro/specs/05-experience-auditor-contract/requirements.md",
    "target": "file:agents/experience_auditor/agent.py",
    "type": "documents",
-   "direction": "forward",
-   "weight": 0.5
-  },
-  {
-   "source": "document:.kiro/specs/05-experience-auditor-contract/requirements.md",
-   "target": "document:.kiro/steering/tech.md",
-   "type": "related",
    "direction": "forward",
    "weight": 0.5
   },
@@ -118,15 +118,15 @@
   },
   {
    "source": "document:.kiro/specs/05-experience-auditor-contract/tasks.md",
-   "target": "file:agents/shared/contract.py",
+   "target": "file:agents/experience_auditor/agent.py",
    "type": "documents",
    "direction": "forward",
    "weight": 0.5
   },
   {
-   "source": "document:.kiro/specs/05-experience-auditor-contract/tasks.md",
-   "target": "file:agents/experience_auditor/agent.py",
-   "type": "documents",
+   "source": "document:.kiro/specs/05-experience-auditor-contract/requirements.md",
+   "target": "document:.kiro/specs/05-experience-auditor-contract/design.md",
+   "type": "related",
    "direction": "forward",
    "weight": 0.5
   },
@@ -138,8 +138,8 @@
    "weight": 0.5
   },
   {
-   "source": "document:.kiro/specs/05-experience-auditor-contract/design.md",
-   "target": "document:.kiro/specs/05-experience-auditor-contract/requirements.md",
+   "source": "document:.kiro/specs/05-experience-auditor-contract/tasks.md",
+   "target": "document:.kiro/specs/05-experience-auditor-contract/design.md",
    "type": "related",
    "direction": "forward",
    "weight": 0.5

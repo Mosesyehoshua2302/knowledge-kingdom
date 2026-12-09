@@ -1,0 +1,146 @@
+{
+ "nodes": [
+  {
+   "id": "document:frontend/DESIGN.md",
+   "type": "document",
+   "name": "DESIGN.md",
+   "filePath": "frontend/DESIGN.md",
+   "summary": "Frontend design system doc for the \"annotated paper\" direction: palette mapping with measured contrast, tag colours, type, spacing, motion, views, results data rules, the landing intro and accessibility rules that override style.",
+   "tags": [
+    "documentation",
+    "design-system",
+    "ui",
+    "accessibility"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "config:frontend/config.example.json",
+   "type": "config",
+   "name": "config.example.json",
+   "filePath": "frontend/config.example.json",
+   "summary": "Example runtime config for the web app listing region, REST API base URL, WebSocket notifications URL and Cognito user pool, client and hosted domain; the real config.json is written at deploy time.",
+   "tags": [
+    "configuration",
+    "runtime-config",
+    "cognito",
+    "example"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:frontend/index.html",
+   "type": "file",
+   "name": "index.html",
+   "filePath": "frontend/index.html",
+   "summary": "Vite HTML entry page that sets the title and theme colour and mounts the React app at #root by loading src/main.tsx as a module.",
+   "tags": [
+    "entry-point",
+    "html",
+    "vite",
+    "markup"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "config:frontend/package.json",
+   "type": "config",
+   "name": "package.json",
+   "filePath": "frontend/package.json",
+   "summary": "npm manifest for the React 19 + Vite frontend with zustand state, scripts for dev (including MSW mock mode), build, lint, Vitest, Playwright e2e and screenshots, and JSON-schema type generation.",
+   "tags": [
+    "configuration",
+    "build-system",
+    "dependencies",
+    "npm"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "config:frontend/tsconfig.json",
+   "type": "config",
+   "name": "tsconfig.json",
+   "filePath": "frontend/tsconfig.json",
+   "summary": "TypeScript config for the frontend: ES2022 target, bundler resolution, react-jsx, strict mode with unchecked index access, no emit, covering src, e2e and the Vite and Playwright configs.",
+   "tags": [
+    "configuration",
+    "typescript",
+    "build-system",
+    "strict-mode"
+   ],
+   "complexity": "simple"
+  }
+ ],
+ "edges": [
+  {
+   "source": "document:frontend/DESIGN.md",
+   "target": "file:frontend/src/theme/tokens.css",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:frontend/DESIGN.md",
+   "target": "file:frontend/src/theme/tokens.ts",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:frontend/DESIGN.md",
+   "target": "file:frontend/src/App.tsx",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "config:frontend/config.example.json",
+   "target": "file:frontend/src/config.ts",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "file:frontend/index.html",
+   "target": "file:frontend/src/main.tsx",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "config:frontend/package.json",
+   "target": "file:frontend/scripts/gen-types.mjs",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "config:frontend/package.json",
+   "target": "file:frontend/vite.config.ts",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "config:frontend/package.json",
+   "target": "file:frontend/src/main.tsx",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "config:frontend/tsconfig.json",
+   "target": "file:frontend/src/main.tsx",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "config:frontend/tsconfig.json",
+   "target": "file:frontend/vite.config.ts",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  }
+ ]
+}

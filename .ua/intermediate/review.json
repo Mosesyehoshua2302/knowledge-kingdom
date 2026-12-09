@@ -1,0 +1,49 @@
+{
+  "issues": [],
+  "warnings": [
+    "Node 'document:.kiro/steering/aws-safety.md' has no edges (orphan)",
+    "Node 'document:.kiro/steering/writing-style.md' has no edges (orphan)",
+    "Node 'document:README.md' has no edges (orphan)",
+    "Node 'file:agents/__init__.py' has no edges (orphan)",
+    "Node 'file:agents/behavioral/__init__.py' has no edges (orphan)",
+    "Node 'file:agents/company_researcher/__init__.py' has no edges (orphan)",
+    "Node 'file:agents/experience_auditor/__init__.py' has no edges (orphan)",
+    "Node 'file:agents/grading/__init__.py' has no edges (orphan)",
+    "Node 'file:agents/profiler/__init__.py' has no edges (orphan)",
+    "Node 'file:agents/router/__init__.py' has no edges (orphan)",
+    "Node 'file:agents/stubs/__init__.py' has no edges (orphan)",
+    "Node 'file:agents/technical/__init__.py' has no edges (orphan)",
+    "Node 'file:frontend/src/vite-env.d.ts' has no edges (orphan)",
+    "Node 'file:services/deletion/__init__.py' has no edges (orphan)",
+    "Node 'file:services/grading/__init__.py' has no edges (orphan)",
+    "Node 'document:services/deletion/requirements.txt' has no edges (orphan)"
+  ],
+  "stats": {
+    "totalNodes": 582,
+    "totalEdges": 1505,
+    "totalLayers": 7,
+    "tourSteps": 15,
+    "nodeTypes": {
+      "file": 140,
+      "function": 310,
+      "class": 51,
+      "pipeline": 3,
+      "document": 65,
+      "config": 13
+    },
+    "edgeTypes": {
+      "contains": 361,
+      "exports": 304,
+      "imports": 267,
+      "inherits": 5,
+      "calls": 295,
+      "depends_on": 10,
+      "triggers": 6,
+      "deploys": 1,
+      "related": 67,
+      "documents": 155,
+      "configures": 21,
+      "defines_schema": 13
+    }
+  }
+}

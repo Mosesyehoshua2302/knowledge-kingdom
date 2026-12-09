@@ -5,11 +5,11 @@
    "type": "file",
    "name": "TabBar.tsx",
    "filePath": "frontend/src/components/TabBar.tsx",
-   "summary": "Accessible tab bar for the interview-prep tabs, showing per-tab build/ready status and exposing tab and panel id helpers for ARIA wiring.",
+   "summary": "Accessible tab bar for the practice domains plus Results, showing each tab's build/progress status and exposing tab and panel id helpers.",
    "tags": [
     "component",
-    "react",
     "navigation",
+    "react",
     "accessibility"
    ],
    "complexity": "moderate"
@@ -23,11 +23,11 @@
     9,
     9
    ],
-   "summary": "Builds the DOM id for a tab button.",
+   "summary": "Builds the DOM id of a tab button for aria wiring.",
    "tags": [
-    "function",
-    "exported",
-    "component"
+    "utility",
+    "accessibility",
+    "id-generation"
    ],
    "complexity": "simple"
   },
@@ -40,11 +40,11 @@
     11,
     24
    ],
-   "summary": "Maps a tab's provisioning status to user-facing status text.",
+   "summary": "Returns the status label shown on a tab (building progress, failed, ready etc.).",
    "tags": [
-    "function",
-    "internal",
-    "component"
+    "utility",
+    "formatting",
+    "status"
    ],
    "complexity": "simple"
   },
@@ -57,10 +57,11 @@
     26,
     75
    ],
-   "summary": "Renders the accessible tab list with status, wired to the store's active tab.",
+   "summary": "Renders the tablist of domain tabs and Results with status text and active selection.",
    "tags": [
     "component",
-    "exported"
+    "navigation",
+    "react"
    ],
    "complexity": "moderate"
   },
@@ -69,11 +70,11 @@
    "type": "file",
    "name": "Toasts.tsx",
    "filePath": "frontend/src/components/Toasts.tsx",
-   "summary": "Renders the store's toast notifications as a dismissible list; toasts persist until the user closes them.",
+   "summary": "Renders the store's toast queue as dismissible info/error notifications.",
    "tags": [
     "component",
-    "react",
     "notifications",
+    "react",
     "ui"
    ],
    "complexity": "simple"
@@ -87,10 +88,11 @@
     4,
     23
    ],
-   "summary": "Renders the list of active toasts from the store.",
+   "summary": "Lists the current toasts from the app store.",
    "tags": [
     "component",
-    "exported"
+    "notifications",
+    "react"
    ],
    "complexity": "simple"
   },
@@ -103,10 +105,11 @@
     25,
     34
    ],
-   "summary": "Renders one toast with its dismiss button.",
+   "summary": "Renders one toast with a dismiss button.",
    "tags": [
     "component",
-    "internal"
+    "notifications",
+    "react"
    ],
    "complexity": "simple"
   },
@@ -115,7 +118,7 @@
    "type": "file",
    "name": "config.ts",
    "filePath": "frontend/src/config.ts",
-   "summary": "Defines the runtime AppConfig shape, validates and loads config.json written by the deploy workflow, and provides a fixed MOCK_CONFIG for mock builds.",
+   "summary": "Defines the runtime AppConfig (region, API, WebSocket, Cognito settings), validates config.json fetched at runtime, and provides a mock config for mock builds.",
    "tags": [
     "config",
     "validation",
@@ -133,11 +136,11 @@
     17,
     23
    ],
-   "summary": "Validates a raw object has all non-empty AppConfig string keys and returns a trimmed config.",
+   "summary": "Validates a raw config object, requiring all keys as non-empty strings, and returns a trimmed AppConfig.",
    "tags": [
-    "function",
-    "exported",
-    "config"
+    "validation",
+    "config",
+    "parser"
    ],
    "complexity": "simple"
   },
@@ -152,9 +155,9 @@
    ],
    "summary": "Fetches /config.json without caching and parses it into AppConfig.",
    "tags": [
-    "function",
-    "exported",
-    "config"
+    "config",
+    "fetch",
+    "loader"
    ],
    "complexity": "simple"
   },
@@ -163,11 +166,11 @@
    "type": "file",
    "name": "LaptopIntro.tsx",
    "filePath": "frontend/src/intro/LaptopIntro.tsx",
-   "summary": "Decorative HTML/CSS laptop illustration used by the signed-out landing intro animation, hidden from assistive technology.",
+   "summary": "Presentational component that renders the animated laptop shown during the landing-page entry intro.",
    "tags": [
     "component",
-    "react",
     "animation",
+    "react",
     "landing-page"
    ],
    "complexity": "simple"
@@ -181,24 +184,25 @@
     6,
     48
    ],
-   "summary": "Renders the decorative laptop markup animated by intro.css.",
+   "summary": "Renders the laptop illustration used by the landing intro animation.",
    "tags": [
     "component",
-    "exported"
+    "animation",
+    "react"
    ],
-   "complexity": "moderate"
+   "complexity": "simple"
   },
   {
    "id": "file:frontend/src/intro/landingIntro.ts",
    "type": "file",
    "name": "landingIntro.ts",
    "filePath": "frontend/src/intro/landingIntro.ts",
-   "summary": "Logic and React hook controlling the one-time landing intro animation, honoring reduced-motion preferences and a sessionStorage played flag.",
+   "summary": "Controls the landing-page laptop intro: decides whether it plays (reduced motion, sessionStorage flag), marks it played, and exposes a React hook driving the intro phase with skip support.",
    "tags": [
     "hook",
     "animation",
     "landing-page",
-    "utility"
+    "session-storage"
    ],
    "complexity": "moderate"
   },
@@ -211,11 +215,11 @@
     15,
     22
    ],
-   "summary": "Decides whether the intro should play based on reduced motion and session storage flag.",
+   "summary": "Decides if the intro plays: motion allowed and the session flag readable and unset.",
    "tags": [
-    "function",
-    "exported",
-    "hook"
+    "predicate",
+    "animation",
+    "session-storage"
    ],
    "complexity": "simple"
   },
@@ -228,11 +232,10 @@
     24,
     30
    ],
-   "summary": "Sets the session storage flag marking the intro as played.",
+   "summary": "Sets the sessionStorage flag so the intro does not replay, ignoring storage errors.",
    "tags": [
-    "function",
-    "exported",
-    "hook"
+    "session-storage",
+    "utility"
    ],
    "complexity": "simple"
   },
@@ -247,9 +250,9 @@
    ],
    "summary": "Reads reduced-motion preference and session storage availability from the browser.",
    "tags": [
-    "function",
-    "exported",
-    "hook"
+    "environment",
+    "accessibility",
+    "utility"
    ],
    "complexity": "simple"
   },
@@ -262,11 +265,11 @@
     52,
     86
    ],
-   "summary": "React hook managing intro playing state, timing, skip and optional frozen frame.",
+   "summary": "React hook managing the intro phase timer, skip action and current frame.",
    "tags": [
-    "function",
-    "exported",
-    "hook"
+    "hook",
+    "animation",
+    "react"
    ],
    "complexity": "simple"
   },
@@ -275,14 +278,15 @@
    "type": "file",
    "name": "main.tsx",
    "filePath": "frontend/src/main.tsx",
-   "summary": "Application bootstrap that loads runtime config and auth (or mock API, stub auth and screenshot scenarios in mock mode) and renders the App root, with a fallback error screen.",
+   "summary": "Frontend entry point that loads fonts and styles, picks mock or real config and auth (Cognito or stub), optionally starts MSW mocks, and renders the App in StrictMode.",
    "tags": [
     "entry-point",
     "bootstrap",
     "react",
-    "config"
+    "configuration"
    ],
-   "complexity": "moderate"
+   "complexity": "moderate",
+   "languageNotes": "Uses import.meta.env.MODE with a dynamic import so mock code is tree-shaken out of real builds."
   },
   {
    "id": "function:frontend/src/main.tsx:boot",
@@ -293,11 +297,11 @@
     11,
     50
    ],
-   "summary": "Loads config and auth (or mocks), then renders App or an error message.",
+   "summary": "Bootstraps the app: loads mock or real config and auth, handles the auth callback, and renders App or an error screen.",
    "tags": [
-    "function",
-    "internal",
-    "entry-point"
+    "entry-point",
+    "bootstrap",
+    "async"
    ],
    "complexity": "simple"
   },
@@ -306,12 +310,12 @@
    "type": "file",
    "name": "browser.ts",
    "filePath": "frontend/src/mocks/browser.ts",
-   "summary": "Starts the MSW browser worker with the in-memory mock API and socket handlers, supporting an empty-sessions scenario.",
+   "summary": "Starts the MSW service worker in the browser with the mock API handlers for mock-mode builds.",
    "tags": [
     "mock",
     "msw",
-    "test-infrastructure",
-    "entry-point"
+    "development",
+    "utility"
    ],
    "complexity": "simple"
   },
@@ -324,11 +328,11 @@
     11,
     16
    ],
-   "summary": "Creates the mock server and starts the MSW service worker.",
+   "summary": "Creates the MSW worker from the mock server handlers and starts it.",
    "tags": [
-    "function",
-    "exported",
-    "mock"
+    "mock",
+    "msw",
+    "setup"
    ],
    "complexity": "simple"
   },
@@ -337,12 +341,12 @@
    "type": "file",
    "name": "fixtures.ts",
    "filePath": "frontend/src/mocks/fixtures.ts",
-   "summary": "Fixture data for the mock build: sample interview cards, follow-ups, sessions, grades and grading criteria.",
+   "summary": "Static fixture data for the mock API: sample practice cards per tab, follow-up card, sessions, grade payloads, and the full grading criteria list.",
    "tags": [
     "mock",
     "fixtures",
-    "data-model",
-    "test-infrastructure"
+    "test-data",
+    "data-model"
    ],
    "complexity": "complex"
   },
@@ -355,10 +359,10 @@
     15,
     30
    ],
-   "summary": "Factory building a fixture interview card with defaults.",
+   "summary": "Factory that builds a fixture card with defaults for a tab.",
    "tags": [
-    "function",
-    "internal",
+    "factory",
+    "fixtures",
     "mock"
    ],
    "complexity": "simple"
@@ -368,13 +372,13 @@
    "type": "file",
    "name": "server.ts",
    "filePath": "frontend/src/mocks/server.ts",
-   "summary": "In-memory MSW mock of the REST API and notifications WebSocket mirroring the voice service views, including Grill rules, tab provisioning progress, stalls, retries and persisted grading history.",
+   "summary": "In-memory MSW mock of the REST API and notifications WebSocket, mirroring the voice service views: sessions, cards, hints, answer upload/evaluation, Grill rules, grading, index refresh and tab retry.",
    "tags": [
     "mock",
     "msw",
     "api-handler",
     "websocket",
-    "test-infrastructure"
+    "development"
    ],
    "complexity": "complex"
   },
@@ -387,11 +391,11 @@
     52,
     61
    ],
-   "summary": "Seeds the per-tab fixture cards for a new mock session.",
+   "summary": "Copies fixture cards into stored cards for a new mock session.",
    "tags": [
-    "function",
-    "internal",
-    "mock"
+    "mock",
+    "fixtures",
+    "seed"
    ],
    "complexity": "simple"
   },
@@ -404,11 +408,11 @@
     80,
     89
    ],
-   "summary": "Restores persisted grading history from sessionStorage, defaulting to empty on bad data.",
+   "summary": "Reads previously saved mock grades from browser storage.",
    "tags": [
-    "function",
-    "internal",
-    "mock"
+    "mock",
+    "storage",
+    "grading"
    ],
    "complexity": "simple"
   },
@@ -421,11 +425,12 @@
     91,
     817
    ],
-   "summary": "Builds MSW HTTP and WebSocket handlers plus a controller emulating the backend API, provisioning, grading and events.",
+   "summary": "Builds all MSW HTTP and WebSocket handlers implementing the mock backend state machine.",
    "tags": [
-    "function",
-    "exported",
-    "mock"
+    "mock",
+    "msw",
+    "api-handler",
+    "factory"
    ],
    "complexity": "complex"
   },
@@ -434,12 +439,13 @@
    "type": "file",
    "name": "Onboarding.tsx",
    "filePath": "frontend/src/pages/Onboarding.tsx",
-   "summary": "Onboarding page where the user uploads and validates a resume and job description to start building practice tabs.",
+   "summary": "Onboarding page where the user uploads a resume and enters a job description to create a new practice session, with client-side document checks.",
    "tags": [
     "component",
     "page",
+    "form",
     "file-upload",
-    "onboarding"
+    "react"
    ],
    "complexity": "moderate"
   },
@@ -452,15 +458,37 @@
     15,
     144
    ],
-   "summary": "Onboarding form component handling resume/JD upload, validation and session start.",
+   "summary": "Resume upload and job-description form that creates a session through the store.",
    "tags": [
     "component",
-    "exported"
+    "form",
+    "file-upload"
    ],
    "complexity": "moderate"
   }
  ],
  "edges": [
+  {
+   "source": "file:frontend/src/components/TabBar.tsx",
+   "target": "file:frontend/src/api/types.ts",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:frontend/src/components/TabBar.tsx",
+   "target": "file:frontend/src/state/StoreContext.tsx",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:frontend/src/components/TabBar.tsx",
+   "target": "file:frontend/src/state/store.ts",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
   {
    "source": "file:frontend/src/components/TabBar.tsx",
    "target": "function:frontend/src/components/TabBar.tsx:tabId",
@@ -497,21 +525,14 @@
    "weight": 0.8
   },
   {
-   "source": "file:frontend/src/components/TabBar.tsx",
-   "target": "file:frontend/src/api/types.ts",
-   "type": "imports",
+   "source": "function:frontend/src/components/TabBar.tsx:TabBar",
+   "target": "function:frontend/src/state/StoreContext.tsx:useApp",
+   "type": "calls",
    "direction": "forward",
-   "weight": 0.7
+   "weight": 0.8
   },
   {
-   "source": "file:frontend/src/components/TabBar.tsx",
-   "target": "file:frontend/src/state/StoreContext.tsx",
-   "type": "imports",
-   "direction": "forward",
-   "weight": 0.7
-  },
-  {
-   "source": "file:frontend/src/components/TabBar.tsx",
+   "source": "file:frontend/src/components/Toasts.tsx",
    "target": "file:frontend/src/state/store.ts",
    "type": "imports",
    "direction": "forward",
@@ -539,11 +560,11 @@
    "weight": 1.0
   },
   {
-   "source": "file:frontend/src/components/Toasts.tsx",
-   "target": "file:frontend/src/state/store.ts",
-   "type": "imports",
+   "source": "function:frontend/src/components/Toasts.tsx:Toasts",
+   "target": "function:frontend/src/state/StoreContext.tsx:useApp",
+   "type": "calls",
    "direction": "forward",
-   "weight": 0.7
+   "weight": 0.8
   },
   {
    "source": "file:frontend/src/config.ts",
@@ -570,6 +591,13 @@
    "source": "file:frontend/src/config.ts",
    "target": "function:frontend/src/config.ts:loadConfig",
    "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:frontend/src/config.ts:loadConfig",
+   "target": "function:frontend/src/config.ts:parseConfig",
+   "type": "calls",
    "direction": "forward",
    "weight": 0.8
   },
@@ -644,11 +672,11 @@
    "weight": 0.8
   },
   {
-   "source": "file:frontend/src/main.tsx",
-   "target": "function:frontend/src/main.tsx:boot",
-   "type": "contains",
+   "source": "function:frontend/src/intro/landingIntro.ts:useLandingIntro",
+   "target": "function:frontend/src/intro/landingIntro.ts:shouldPlayIntro",
+   "type": "calls",
    "direction": "forward",
-   "weight": 1.0
+   "weight": 0.8
   },
   {
    "source": "file:frontend/src/main.tsx",
@@ -686,6 +714,55 @@
    "weight": 0.7
   },
   {
+   "source": "file:frontend/src/main.tsx",
+   "target": "function:frontend/src/main.tsx:boot",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "function:frontend/src/main.tsx:boot",
+   "target": "function:frontend/src/config.ts:loadConfig",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:frontend/src/main.tsx:boot",
+   "target": "function:frontend/src/auth/auth.ts:createAuth",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:frontend/src/main.tsx:boot",
+   "target": "function:frontend/src/auth/auth.ts:createStubAuth",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:frontend/src/main.tsx:boot",
+   "target": "function:frontend/src/mocks/browser.ts:startMocks",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:frontend/src/main.tsx",
+   "target": "file:frontend/src/mocks/browser.ts",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "file:frontend/src/mocks/browser.ts",
+   "target": "file:frontend/src/mocks/server.ts",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
    "source": "file:frontend/src/mocks/browser.ts",
    "target": "function:frontend/src/mocks/browser.ts:startMocks",
    "type": "contains",
@@ -700,8 +777,15 @@
    "weight": 0.8
   },
   {
-   "source": "file:frontend/src/mocks/browser.ts",
-   "target": "file:frontend/src/mocks/server.ts",
+   "source": "function:frontend/src/mocks/browser.ts:startMocks",
+   "target": "function:frontend/src/mocks/server.ts:createMockServer",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:frontend/src/mocks/fixtures.ts",
+   "target": "file:frontend/src/api/types.ts",
    "type": "imports",
    "direction": "forward",
    "weight": 0.7
@@ -714,8 +798,15 @@
    "weight": 1.0
   },
   {
-   "source": "file:frontend/src/mocks/fixtures.ts",
+   "source": "file:frontend/src/mocks/server.ts",
    "target": "file:frontend/src/api/types.ts",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:frontend/src/mocks/server.ts",
+   "target": "file:frontend/src/mocks/fixtures.ts",
    "type": "imports",
    "direction": "forward",
    "weight": 0.7
@@ -749,30 +840,16 @@
    "weight": 0.8
   },
   {
-   "source": "file:frontend/src/mocks/server.ts",
-   "target": "file:frontend/src/api/types.ts",
-   "type": "imports",
+   "source": "function:frontend/src/mocks/server.ts:createMockServer",
+   "target": "function:frontend/src/mocks/server.ts:seedCards",
+   "type": "calls",
    "direction": "forward",
-   "weight": 0.7
+   "weight": 0.8
   },
   {
-   "source": "file:frontend/src/mocks/server.ts",
-   "target": "file:frontend/src/mocks/fixtures.ts",
-   "type": "imports",
-   "direction": "forward",
-   "weight": 0.7
-  },
-  {
-   "source": "file:frontend/src/pages/Onboarding.tsx",
-   "target": "function:frontend/src/pages/Onboarding.tsx:Onboarding",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:frontend/src/pages/Onboarding.tsx",
-   "target": "function:frontend/src/pages/Onboarding.tsx:Onboarding",
-   "type": "exports",
+   "source": "function:frontend/src/mocks/server.ts:createMockServer",
+   "target": "function:frontend/src/api/types.ts:isTab",
+   "type": "calls",
    "direction": "forward",
    "weight": 0.8
   },
@@ -798,44 +875,16 @@
    "weight": 0.7
   },
   {
-   "source": "function:frontend/src/main.tsx:boot",
-   "target": "function:frontend/src/config.ts:loadConfig",
-   "type": "calls",
+   "source": "file:frontend/src/pages/Onboarding.tsx",
+   "target": "function:frontend/src/pages/Onboarding.tsx:Onboarding",
+   "type": "contains",
    "direction": "forward",
-   "weight": 0.8
+   "weight": 1.0
   },
   {
-   "source": "function:frontend/src/main.tsx:boot",
-   "target": "function:frontend/src/mocks/browser.ts:startMocks",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "function:frontend/src/main.tsx:boot",
-   "target": "function:frontend/src/auth/auth.ts:createAuth",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "function:frontend/src/main.tsx:boot",
-   "target": "function:frontend/src/auth/auth.ts:createStubAuth",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "function:frontend/src/mocks/browser.ts:startMocks",
-   "target": "function:frontend/src/mocks/server.ts:createMockServer",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "function:frontend/src/config.ts:loadConfig",
-   "target": "function:frontend/src/config.ts:parseConfig",
-   "type": "calls",
+   "source": "file:frontend/src/pages/Onboarding.tsx",
+   "target": "function:frontend/src/pages/Onboarding.tsx:Onboarding",
+   "type": "exports",
    "direction": "forward",
    "weight": 0.8
   },
@@ -848,80 +897,17 @@
   },
   {
    "source": "function:frontend/src/pages/Onboarding.tsx:Onboarding",
-   "target": "function:frontend/src/state/store.ts:messageOf",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "function:frontend/src/pages/Onboarding.tsx:Onboarding",
    "target": "function:frontend/src/state/StoreContext.tsx:useAppStore",
    "type": "calls",
    "direction": "forward",
    "weight": 0.8
   },
   {
-   "source": "function:frontend/src/components/TabBar.tsx:TabBar",
-   "target": "function:frontend/src/state/StoreContext.tsx:useApp",
+   "source": "function:frontend/src/pages/Onboarding.tsx:Onboarding",
+   "target": "function:frontend/src/state/store.ts:messageOf",
    "type": "calls",
    "direction": "forward",
    "weight": 0.8
-  },
-  {
-   "source": "function:frontend/src/intro/landingIntro.ts:useLandingIntro",
-   "target": "function:frontend/src/intro/landingIntro.ts:shouldPlayIntro",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "function:frontend/src/intro/landingIntro.ts:useLandingIntro",
-   "target": "function:frontend/src/intro/landingIntro.ts:markIntroPlayed",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "function:frontend/src/intro/landingIntro.ts:useLandingIntro",
-   "target": "function:frontend/src/intro/landingIntro.ts:readIntroEnv",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "function:frontend/src/mocks/server.ts:createMockServer",
-   "target": "function:frontend/src/mocks/server.ts:seedCards",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "function:frontend/src/mocks/server.ts:createMockServer",
-   "target": "function:frontend/src/mocks/server.ts:readSavedGrades",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "function:frontend/src/components/Toasts.tsx:Toasts",
-   "target": "function:frontend/src/components/Toasts.tsx:ToastItem",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:frontend/src/main.tsx",
-   "target": "file:frontend/src/mocks/browser.ts",
-   "type": "depends_on",
-   "direction": "forward",
-   "weight": 0.6
-  },
-  {
-   "source": "file:frontend/src/mocks/server.ts",
-   "target": "file:frontend/src/state/store.ts",
-   "type": "related",
-   "direction": "forward",
-   "weight": 0.5
   }
  ]
 }

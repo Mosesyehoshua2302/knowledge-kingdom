@@ -5,11 +5,11 @@
    "type": "document",
    "name": "design.md",
    "filePath": ".kiro/specs/08-specialists-and-grading/design.md",
-   "summary": "Design for the Technical, Behavioral and Company Researcher specialists (tools, brief fields, pluggable search_web) and the grading pipeline with code-computed scores validated against the Grading Agent's output.",
+   "summary": "Design for the Technical, Behavioral and Company Researcher specialists with their tools and brief fields, plus the grading pipeline where code computes scores and the Grading Agent writes rationale and plan.",
    "tags": [
     "documentation",
     "design-spec",
-    "agent",
+    "ai-agent",
     "grading",
     "scoring"
    ],
@@ -20,11 +20,11 @@
    "type": "document",
    "name": "requirements.md",
    "filePath": ".kiro/specs/08-specialists-and-grading/requirements.md",
-   "summary": "Requirements for the remaining card specialists, sourced company briefs with unknowns, and session grading with difficulty weights, hint penalty, null domains, improvement plans, trend comparison and Grill feedback attachment.",
+   "summary": "Requirements for the remaining specialists (technical, behavioral, company cards and sourced company brief) and for grading: difficulty weights, hint penalty, improvement plan, history comparison, and Results view.",
    "tags": [
     "documentation",
     "requirements",
-    "agent",
+    "ai-agent",
     "grading"
    ],
    "complexity": "simple"
@@ -34,10 +34,11 @@
    "type": "document",
    "name": "tasks.md",
    "filePath": ".kiro/specs/08-specialists-and-grading/tasks.md",
-   "summary": "Completed task checklist for spec 08: three specialists, company brief schema and null search provider, real agents in ProvisionSession, grade schema, scoring, Grading Agent, grade handler and Results view.",
+   "summary": "Completed task checklist for the three specialists, company brief schema and null search provider, stub replacement, grade schema, scoring, Grading Agent, deferred feedback, grade handler, and Results trend chart.",
    "tags": [
     "documentation",
     "task-list",
+    "ai-agent",
     "grading"
    ],
    "complexity": "simple"
@@ -67,6 +68,13 @@
   },
   {
    "source": "document:.kiro/specs/08-specialists-and-grading/design.md",
+   "target": "file:agents/company_researcher/search.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/08-specialists-and-grading/design.md",
    "target": "file:agents/grading/scoring.py",
    "type": "documents",
    "direction": "forward",
@@ -81,14 +89,7 @@
   },
   {
    "source": "document:.kiro/specs/08-specialists-and-grading/design.md",
-   "target": "file:frontend/src/pages/Results.tsx",
-   "type": "documents",
-   "direction": "forward",
-   "weight": 0.5
-  },
-  {
-   "source": "document:.kiro/specs/08-specialists-and-grading/requirements.md",
-   "target": "file:agents/grading/scoring.py",
+   "target": "file:agents/grading/feedback.py",
    "type": "documents",
    "direction": "forward",
    "weight": 0.5
@@ -103,6 +104,13 @@
   {
    "source": "document:.kiro/specs/08-specialists-and-grading/requirements.md",
    "target": "file:services/grading/handlers.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/08-specialists-and-grading/requirements.md",
+   "target": "file:frontend/src/pages/Results.tsx",
    "type": "documents",
    "direction": "forward",
    "weight": 0.5
@@ -116,27 +124,6 @@
   },
   {
    "source": "document:.kiro/specs/08-specialists-and-grading/tasks.md",
-   "target": "file:agents/technical/agent.py",
-   "type": "documents",
-   "direction": "forward",
-   "weight": 0.5
-  },
-  {
-   "source": "document:.kiro/specs/08-specialists-and-grading/tasks.md",
-   "target": "file:agents/company_researcher/agent.py",
-   "type": "documents",
-   "direction": "forward",
-   "weight": 0.5
-  },
-  {
-   "source": "document:.kiro/specs/08-specialists-and-grading/tasks.md",
-   "target": "file:agents/behavioral/agent.py",
-   "type": "documents",
-   "direction": "forward",
-   "weight": 0.5
-  },
-  {
-   "source": "document:.kiro/specs/08-specialists-and-grading/tasks.md",
    "target": "file:agents/grading/scoring.py",
    "type": "documents",
    "direction": "forward",
@@ -151,14 +138,28 @@
   },
   {
    "source": "document:.kiro/specs/08-specialists-and-grading/tasks.md",
+   "target": "file:agents/company_researcher/search.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/08-specialists-and-grading/requirements.md",
+   "target": "document:.kiro/specs/08-specialists-and-grading/design.md",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/08-specialists-and-grading/tasks.md",
    "target": "document:.kiro/specs/08-specialists-and-grading/requirements.md",
    "type": "related",
    "direction": "forward",
    "weight": 0.5
   },
   {
-   "source": "document:.kiro/specs/08-specialists-and-grading/design.md",
-   "target": "document:.kiro/specs/08-specialists-and-grading/requirements.md",
+   "source": "document:.kiro/specs/08-specialists-and-grading/tasks.md",
+   "target": "document:.kiro/specs/08-specialists-and-grading/design.md",
    "type": "related",
    "direction": "forward",
    "weight": 0.5

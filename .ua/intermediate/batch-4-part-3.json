@@ -1,0 +1,692 @@
+{
+ "nodes": [
+  {
+   "id": "file:infra/stacks/knowledge.py",
+   "type": "file",
+   "name": "knowledge.py",
+   "filePath": "infra/stacks/knowledge.py",
+   "summary": "KnowledgeStack creates a Bedrock Knowledge Base on an S3 Vectors bucket and index, with a data source fed from the documents bucket.",
+   "tags": [
+    "rag",
+    "bedrock",
+    "knowledge-base",
+    "infrastructure",
+    "cdk"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "file:infra/stacks/provisioning.py",
+   "type": "file",
+   "name": "provisioning.py",
+   "filePath": "infra/stacks/provisioning.py",
+   "summary": "ProvisionSession infrastructure (spec 04): the shared provisioning Lambda asset and the Step Functions flow that builds a session's four tabs, plus shared retry and timeout constants.",
+   "tags": [
+    "infrastructure",
+    "step-functions",
+    "lambda",
+    "orchestration",
+    "cdk"
+   ],
+   "complexity": "complex"
+  },
+  {
+   "id": "file:infra/stacks/security.py",
+   "type": "file",
+   "name": "security.py",
+   "filePath": "infra/stacks/security.py",
+   "summary": "SecurityStack holds the customer-managed KMS key, the shared permissions boundary policy listing allowed actions, and the Bedrock guardrail used for contextual grounding of card and grade text.",
+   "tags": [
+    "security",
+    "kms",
+    "guardrails",
+    "iam",
+    "cdk"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "file:infra/stacks/storage.py",
+   "type": "file",
+   "name": "storage.py",
+   "filePath": "infra/stacks/storage.py",
+   "summary": "StorageStack creates the single encrypted documents bucket for resumes, JDs, audio and KB chunks, with user-id keyed objects and a 30-day lifecycle rule for tagged audio.",
+   "tags": [
+    "storage",
+    "s3",
+    "infrastructure",
+    "cdk",
+    "retention"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "file:infra/stacks/voice.py",
+   "type": "file",
+   "name": "voice.py",
+   "filePath": "infra/stacks/voice.py",
+   "summary": "Voice answer loop infrastructure (spec 06): VoiceApi's submit_answer, request_hint, list_cards and delete_audio Lambdas, and VoiceStack's EvaluateAnswer state machine started when a recording lands in S3.",
+   "tags": [
+    "infrastructure",
+    "voice",
+    "step-functions",
+    "event-driven",
+    "cdk"
+   ],
+   "complexity": "complex"
+  },
+  {
+   "id": "class:infra/stacks/knowledge.py:KnowledgeStack",
+   "type": "class",
+   "name": "KnowledgeStack",
+   "filePath": "infra/stacks/knowledge.py",
+   "lineRange": [
+    26,
+    175
+   ],
+   "summary": "Stack creating the S3 Vectors bucket and index, the Bedrock Knowledge Base with its role, and the documents-bucket data source.",
+   "tags": [
+    "bedrock",
+    "rag",
+    "cdk"
+   ],
+   "complexity": "complex"
+  },
+  {
+   "id": "function:infra/stacks/provisioning.py:provisioning_code",
+   "type": "function",
+   "name": "provisioning_code",
+   "filePath": "infra/stacks/provisioning.py",
+   "lineRange": [
+    60,
+    74
+   ],
+   "summary": "Builds the shared Lambda asset for services/provisioning plus agents/shared, reused by the API stack.",
+   "tags": [
+    "bundling",
+    "lambda",
+    "asset"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:infra/stacks/provisioning.py:provisioning_function",
+   "type": "function",
+   "name": "provisioning_function",
+   "filePath": "infra/stacks/provisioning.py",
+   "lineRange": [
+    77,
+    100
+   ],
+   "summary": "Factory for a provisioning Lambda, also used by ApiStack for the mode change and WebSocket handlers.",
+   "tags": [
+    "factory",
+    "lambda",
+    "cdk"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "class:infra/stacks/provisioning.py:ProvisioningStack",
+   "type": "class",
+   "name": "ProvisioningStack",
+   "filePath": "infra/stacks/provisioning.py",
+   "lineRange": [
+    103,
+    372
+   ],
+   "summary": "Stack defining the ProvisionSession state machine that invokes agents in parallel to build four tabs, recording each stage without stopping the run.",
+   "tags": [
+    "step-functions",
+    "orchestration",
+    "cdk"
+   ],
+   "complexity": "complex"
+  },
+  {
+   "id": "class:infra/stacks/security.py:SecurityStack",
+   "type": "class",
+   "name": "SecurityStack",
+   "filePath": "infra/stacks/security.py",
+   "lineRange": [
+    61,
+    168
+   ],
+   "summary": "Stack creating the KMS key, the permissions boundary managed policy, and the Bedrock guardrail with contextual grounding.",
+   "tags": [
+    "security",
+    "kms",
+    "guardrails"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "class:infra/stacks/storage.py:StorageStack",
+   "type": "class",
+   "name": "StorageStack",
+   "filePath": "infra/stacks/storage.py",
+   "lineRange": [
+    15,
+    95
+   ],
+   "summary": "Stack creating the encrypted, SSL-only documents bucket with CORS and lifecycle rules for tagged audio.",
+   "tags": [
+    "s3",
+    "storage",
+    "cdk"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:infra/stacks/voice.py:voice_code",
+   "type": "function",
+   "name": "voice_code",
+   "filePath": "infra/stacks/voice.py",
+   "lineRange": [
+    54,
+    68
+   ],
+   "summary": "Builds the shared Lambda code asset for services/voice.",
+   "tags": [
+    "bundling",
+    "lambda",
+    "asset"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:infra/stacks/voice.py:voice_function",
+   "type": "function",
+   "name": "voice_function",
+   "filePath": "infra/stacks/voice.py",
+   "lineRange": [
+    71,
+    92
+   ],
+   "summary": "Factory for a voice Lambda with runtime, memory, timeout, logging and environment.",
+   "tags": [
+    "factory",
+    "lambda",
+    "cdk"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "class:infra/stacks/voice.py:VoiceApi",
+   "type": "class",
+   "name": "VoiceApi",
+   "filePath": "infra/stacks/voice.py",
+   "lineRange": [
+    95,
+    169
+   ],
+   "summary": "Construct with the submit_answer, request_hint, list_cards and delete_audio Lambdas and their roles.",
+   "tags": [
+    "api-handler",
+    "lambda",
+    "voice"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "class:infra/stacks/voice.py:VoiceStack",
+   "type": "class",
+   "name": "VoiceStack",
+   "filePath": "infra/stacks/voice.py",
+   "lineRange": [
+    172,
+    384
+   ],
+   "summary": "Stack with the EvaluateAnswer state machine (Transcribe, evaluate with the owning specialist, apply, notify) and the S3 upload rule that starts it.",
+   "tags": [
+    "step-functions",
+    "voice",
+    "event-driven"
+   ],
+   "complexity": "complex"
+  }
+ ],
+ "edges": [
+  {
+   "source": "file:infra/stacks/knowledge.py",
+   "target": "class:infra/stacks/knowledge.py:KnowledgeStack",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:infra/stacks/knowledge.py",
+   "target": "class:infra/stacks/knowledge.py:KnowledgeStack",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:infra/stacks/provisioning.py",
+   "target": "function:infra/stacks/provisioning.py:provisioning_code",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:infra/stacks/provisioning.py",
+   "target": "function:infra/stacks/provisioning.py:provisioning_code",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:infra/stacks/provisioning.py",
+   "target": "function:infra/stacks/provisioning.py:provisioning_function",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:infra/stacks/provisioning.py",
+   "target": "function:infra/stacks/provisioning.py:provisioning_function",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:infra/stacks/provisioning.py",
+   "target": "class:infra/stacks/provisioning.py:ProvisioningStack",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:infra/stacks/provisioning.py",
+   "target": "class:infra/stacks/provisioning.py:ProvisioningStack",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:infra/stacks/security.py",
+   "target": "class:infra/stacks/security.py:SecurityStack",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:infra/stacks/security.py",
+   "target": "class:infra/stacks/security.py:SecurityStack",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:infra/stacks/storage.py",
+   "target": "class:infra/stacks/storage.py:StorageStack",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:infra/stacks/storage.py",
+   "target": "class:infra/stacks/storage.py:StorageStack",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:infra/stacks/voice.py",
+   "target": "function:infra/stacks/voice.py:voice_code",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:infra/stacks/voice.py",
+   "target": "function:infra/stacks/voice.py:voice_code",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:infra/stacks/voice.py",
+   "target": "function:infra/stacks/voice.py:voice_function",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:infra/stacks/voice.py",
+   "target": "function:infra/stacks/voice.py:voice_function",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:infra/stacks/voice.py",
+   "target": "class:infra/stacks/voice.py:VoiceApi",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:infra/stacks/voice.py",
+   "target": "class:infra/stacks/voice.py:VoiceApi",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:infra/stacks/voice.py",
+   "target": "class:infra/stacks/voice.py:VoiceStack",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:infra/stacks/voice.py",
+   "target": "class:infra/stacks/voice.py:VoiceStack",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:infra/stacks/knowledge.py",
+   "target": "file:infra/config.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:infra/stacks/knowledge.py",
+   "target": "file:infra/nag.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:infra/stacks/provisioning.py",
+   "target": "file:infra/bundling.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:infra/stacks/provisioning.py",
+   "target": "file:infra/config.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:infra/stacks/provisioning.py",
+   "target": "file:infra/iam_helpers.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:infra/stacks/provisioning.py",
+   "target": "file:infra/nag.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:infra/stacks/security.py",
+   "target": "file:infra/config.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:infra/stacks/security.py",
+   "target": "file:infra/nag.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:infra/stacks/storage.py",
+   "target": "file:infra/config.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:infra/stacks/storage.py",
+   "target": "file:infra/nag.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:infra/stacks/voice.py",
+   "target": "file:infra/bundling.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:infra/stacks/voice.py",
+   "target": "file:infra/config.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:infra/stacks/voice.py",
+   "target": "file:infra/iam_helpers.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:infra/stacks/voice.py",
+   "target": "file:infra/nag.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:infra/stacks/voice.py",
+   "target": "file:infra/stacks/provisioning.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "class:infra/stacks/knowledge.py:KnowledgeStack",
+   "target": "function:infra/nag.py:acknowledge",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:infra/stacks/provisioning.py:provisioning_code",
+   "target": "class:infra/bundling.py:LocalBundler",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:infra/stacks/provisioning.py:provisioning_function",
+   "target": "function:infra/stacks/provisioning.py:provisioning_code",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:infra/stacks/provisioning.py:provisioning_function",
+   "target": "function:infra/nag.py:acknowledge",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "class:infra/stacks/provisioning.py:ProvisioningStack",
+   "target": "function:infra/iam_helpers.py:new_role",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "class:infra/stacks/provisioning.py:ProvisioningStack",
+   "target": "function:infra/iam_helpers.py:grant_service_table",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "class:infra/stacks/provisioning.py:ProvisioningStack",
+   "target": "function:infra/iam_helpers.py:grant_key",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "class:infra/stacks/provisioning.py:ProvisioningStack",
+   "target": "function:infra/nag.py:acknowledge",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "class:infra/stacks/provisioning.py:ProvisioningStack",
+   "target": "function:infra/stacks/provisioning.py:provisioning_function",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "class:infra/stacks/security.py:SecurityStack",
+   "target": "function:infra/nag.py:acknowledge",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "class:infra/stacks/storage.py:StorageStack",
+   "target": "function:infra/nag.py:acknowledge",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:infra/stacks/voice.py:voice_code",
+   "target": "class:infra/bundling.py:LocalBundler",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:infra/stacks/voice.py:voice_function",
+   "target": "function:infra/stacks/voice.py:voice_code",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:infra/stacks/voice.py:voice_function",
+   "target": "function:infra/nag.py:acknowledge",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "class:infra/stacks/voice.py:VoiceApi",
+   "target": "function:infra/iam_helpers.py:new_role",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "class:infra/stacks/voice.py:VoiceApi",
+   "target": "function:infra/iam_helpers.py:new_tenant_role",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "class:infra/stacks/voice.py:VoiceApi",
+   "target": "function:infra/stacks/voice.py:voice_function",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "class:infra/stacks/voice.py:VoiceApi",
+   "target": "function:infra/nag.py:acknowledge",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "class:infra/stacks/voice.py:VoiceApi",
+   "target": "function:infra/iam_helpers.py:grant_tenant_table",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "class:infra/stacks/voice.py:VoiceApi",
+   "target": "function:infra/iam_helpers.py:grant_tenant_objects",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "class:infra/stacks/voice.py:VoiceApi",
+   "target": "function:infra/iam_helpers.py:grant_key",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "class:infra/stacks/voice.py:VoiceStack",
+   "target": "function:infra/iam_helpers.py:new_role",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "class:infra/stacks/voice.py:VoiceStack",
+   "target": "function:infra/iam_helpers.py:grant_service_table",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "class:infra/stacks/voice.py:VoiceStack",
+   "target": "function:infra/iam_helpers.py:grant_service_objects",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "class:infra/stacks/voice.py:VoiceStack",
+   "target": "function:infra/iam_helpers.py:grant_service_list",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "class:infra/stacks/voice.py:VoiceStack",
+   "target": "function:infra/iam_helpers.py:grant_key",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "class:infra/stacks/voice.py:VoiceStack",
+   "target": "function:infra/nag.py:acknowledge",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "class:infra/stacks/voice.py:VoiceStack",
+   "target": "function:infra/stacks/voice.py:voice_function",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  }
+ ]
+}

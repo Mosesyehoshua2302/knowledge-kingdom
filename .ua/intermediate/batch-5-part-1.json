@@ -5,80 +5,12 @@
    "type": "file",
    "name": "aws.py",
    "filePath": "services/deletion/aws.py",
-   "summary": "Lazily cached boto3 clients (S3, DynamoDB, Bedrock Agent, Step Functions) for the profile deletion Lambdas, replaceable in tests.",
+   "summary": "Lazily cached boto3 clients (S3, DynamoDB, Bedrock Agent, Step Functions) for the profile deletion workers, which run under a system role scoped by the user id in the execution input.",
    "tags": [
     "aws-client",
-    "factory",
     "utility",
-    "deletion"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "function:services/deletion/aws.py:s3",
-   "type": "function",
-   "name": "s3",
-   "filePath": "services/deletion/aws.py",
-   "lineRange": [
-    13,
-    14
-   ],
-   "summary": "Returns a cached boto3 S3 client.",
-   "tags": [
-    "aws-client",
-    "s3",
-    "factory"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "function:services/deletion/aws.py:dynamodb",
-   "type": "function",
-   "name": "dynamodb",
-   "filePath": "services/deletion/aws.py",
-   "lineRange": [
-    18,
-    19
-   ],
-   "summary": "Returns a cached boto3 DynamoDB resource.",
-   "tags": [
-    "aws-client",
-    "dynamodb",
-    "factory"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "function:services/deletion/aws.py:bedrock_agent",
-   "type": "function",
-   "name": "bedrock_agent",
-   "filePath": "services/deletion/aws.py",
-   "lineRange": [
-    23,
-    24
-   ],
-   "summary": "Returns a cached Bedrock Agent client used to start Knowledge Base ingestion jobs.",
-   "tags": [
-    "aws-client",
-    "bedrock",
-    "factory"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "function:services/deletion/aws.py:stepfunctions",
-   "type": "function",
-   "name": "stepfunctions",
-   "filePath": "services/deletion/aws.py",
-   "lineRange": [
-    28,
-    29
-   ],
-   "summary": "Returns a cached Step Functions client.",
-   "tags": [
-    "aws-client",
-    "step-functions",
-    "factory"
+    "deletion",
+    "singleton"
    ],
    "complexity": "simple"
   },
@@ -87,80 +19,85 @@
    "type": "file",
    "name": "common.py",
    "filePath": "services/deletion/common.py",
-   "summary": "Shared helpers for profile deletion: env lookup, JSON responses, user id validation from Cognito claims, error types and hashed Step Functions execution names.",
-   "tags": [
-    "utility",
-    "validation",
-    "error-handling",
-    "deletion"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "function:services/deletion/common.py:env",
-   "type": "function",
-   "name": "env",
-   "filePath": "services/deletion/common.py",
-   "lineRange": [
-    28,
-    32
-   ],
-   "summary": "Reads a required environment variable, raising when it is missing.",
-   "tags": [
-    "configuration",
-    "utility",
-    "environment"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "function:services/deletion/common.py:response",
-   "type": "function",
-   "name": "response",
-   "filePath": "services/deletion/common.py",
-   "lineRange": [
-    35,
-    36
-   ],
-   "summary": "Builds an API Gateway JSON proxy response.",
-   "tags": [
-    "api-response",
-    "utility",
-    "serialization"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "function:services/deletion/common.py:valid_user_id",
-   "type": "function",
-   "name": "valid_user_id",
-   "filePath": "services/deletion/common.py",
-   "lineRange": [
-    39,
-    40
-   ],
-   "summary": "Checks a user id matches the allowed pattern and is not a reserved S3 root.",
+   "summary": "Environment lookup, HTTP response helpers, user id validation and Step Functions execution naming for the profile deletion workflow, plus the DeletionError and ResyncBusy exceptions.",
    "tags": [
     "validation",
     "utility",
-    "security"
+    "deletion",
+    "error-handling"
    ],
    "complexity": "simple"
   },
   {
-   "id": "function:services/deletion/common.py:require_user_id",
-   "type": "function",
-   "name": "require_user_id",
-   "filePath": "services/deletion/common.py",
-   "lineRange": [
-    43,
-    47
-   ],
-   "summary": "Validates the user id from execution input before any key or prefix is built from it.",
+   "id": "file:services/deletion/handlers.py",
+   "type": "file",
+   "name": "handlers.py",
+   "filePath": "services/deletion/handlers.py",
+   "summary": "Lambda handlers for DELETE /profile: the API entry starts the DeleteProfile state machine, and idempotent step handlers stop running executions and remove the user's DynamoDB rows, S3 files, Knowledge Base vectors and WebSocket connections.",
    "tags": [
-    "validation",
-    "security",
+    "api-handler",
+    "deletion",
+    "step-functions",
+    "data-privacy",
+    "entry-point"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "file:services/voice/__init__.py",
+   "type": "file",
+   "name": "__init__.py",
+   "filePath": "services/voice/__init__.py",
+   "summary": "Empty package marker for the voice answer-loop service.",
+   "tags": [
+    "barrel",
+    "package-marker",
+    "voice"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:services/voice/audio.py",
+   "type": "file",
+   "name": "audio.py",
+   "filePath": "services/voice/audio.py",
+   "summary": "On-request audio retention: deletes a user's recordings and leftover Transcribe output from S3 for one session or all sessions, ahead of the 30-day lifecycle expiry.",
+   "tags": [
+    "data-retention",
+    "s3",
+    "voice",
     "utility"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:services/voice/aws.py",
+   "type": "file",
+   "name": "aws.py",
+   "filePath": "services/voice/aws.py",
+   "summary": "Cached AWS clients (S3, DynamoDB, Transcribe, Polly) for the voice service, with use_tenant switching to tenant-role credentials tagged with the user id so IAM confines requests to that user's data.",
+   "tags": [
+    "aws-client",
+    "multi-tenancy",
+    "security",
+    "voice"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "class:services/deletion/common.py:DeletionError",
+   "type": "class",
+   "name": "DeletionError",
+   "filePath": "services/deletion/common.py",
+   "lineRange": [
+    15,
+    21
+   ],
+   "summary": "Client-fixable deletion error carrying the HTTP status to return.",
+   "tags": [
+    "error-handling",
+    "exception",
+    "deletion"
    ],
    "complexity": "simple"
   },
@@ -173,79 +110,13 @@
     50,
     58
    ],
-   "summary": "Extracts and validates the Cognito sub claim from the API Gateway authorizer context.",
+   "summary": "Reads the caller's user id from the API Gateway Cognito claims and validates it.",
    "tags": [
     "authentication",
     "validation",
-    "cognito"
+    "request-parsing"
    ],
    "complexity": "simple"
-  },
-  {
-   "id": "function:services/deletion/common.py:execution_name",
-   "type": "function",
-   "name": "execution_name",
-   "filePath": "services/deletion/common.py",
-   "lineRange": [
-    61,
-    66
-   ],
-   "summary": "Derives a stable, hashed Step Functions execution name from the user id so repeat requests find the same run without exposing the id.",
-   "tags": [
-    "hashing",
-    "idempotency",
-    "step-functions"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "class:services/deletion/common.py:DeletionError",
-   "type": "class",
-   "name": "DeletionError",
-   "filePath": "services/deletion/common.py",
-   "lineRange": [
-    15,
-    21
-   ],
-   "summary": "Exception carrying an HTTP status and reason for deletion API failures.",
-   "tags": [
-    "error-handling",
-    "exception",
-    "api-response"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "class:services/deletion/common.py:ResyncBusy",
-   "type": "class",
-   "name": "ResyncBusy",
-   "filePath": "services/deletion/common.py",
-   "lineRange": [
-    24,
-    25
-   ],
-   "summary": "Exception signalling another Knowledge Base sync is running so the state machine retries later.",
-   "tags": [
-    "error-handling",
-    "exception",
-    "retry"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "file:services/deletion/handlers.py",
-   "type": "file",
-   "name": "handlers.py",
-   "filePath": "services/deletion/handlers.py",
-   "summary": "Lambda entry point for DELETE /profile plus the idempotent DeleteProfile state machine steps that stop runs and remove a user's DynamoDB rows, S3 files, Knowledge Base vectors and WebSocket connections.",
-   "tags": [
-    "api-handler",
-    "lambda",
-    "state-machine",
-    "data-deletion",
-    "privacy"
-   ],
-   "complexity": "moderate"
   },
   {
    "id": "function:services/deletion/handlers.py:_guard",
@@ -256,11 +127,11 @@
     32,
     43
    ],
-   "summary": "Decorator that maps DeletionError and unexpected exceptions to JSON API error responses.",
+   "summary": "Decorator that turns DeletionError and unexpected exceptions into JSON HTTP responses.",
    "tags": [
-    "decorator",
     "error-handling",
-    "middleware"
+    "decorator",
+    "api-handler"
    ],
    "complexity": "simple"
   },
@@ -273,12 +144,11 @@
     55,
     78
    ],
-   "summary": "DELETE /profile handler that starts the DeleteProfile state machine for the caller and returns 202, restarting with a stamped name when an earlier run already finished.",
+   "summary": "DELETE /profile API handler that starts the DeleteProfile Step Functions execution and returns 202.",
    "tags": [
     "api-handler",
-    "entry-point",
     "step-functions",
-    "idempotency"
+    "entry-point"
    ],
    "complexity": "moderate"
   },
@@ -291,28 +161,11 @@
     84,
     100
    ],
-   "summary": "Paginates a DynamoDB query for a user's items, projecting only the key attributes.",
+   "summary": "Paginates a DynamoDB query (optionally on an index) to collect the primary keys of a user's rows.",
    "tags": [
     "dynamodb",
     "pagination",
     "data-access"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "function:services/deletion/handlers.py:_delete_rows",
-   "type": "function",
-   "name": "_delete_rows",
-   "filePath": "services/deletion/handlers.py",
-   "lineRange": [
-    103,
-    108
-   ],
-   "summary": "Deletes every item for a user from a DynamoDB table or index and returns the count.",
-   "tags": [
-    "dynamodb",
-    "data-deletion",
-    "utility"
    ],
    "complexity": "simple"
   },
@@ -325,11 +178,11 @@
     111,
     135
    ],
-   "summary": "State machine step that stops the user's running provisioning, grading and answer executions so nothing rewrites deleted rows.",
+   "summary": "Stops the user's running provisioning, grading and answer executions so nothing writes rows back.",
    "tags": [
-    "state-machine-step",
     "step-functions",
-    "data-deletion"
+    "deletion",
+    "workflow-step"
    ],
    "complexity": "moderate"
   },
@@ -342,11 +195,11 @@
     138,
     144
    ],
-   "summary": "State machine step removing the user's SessionState, GradingHistory and UserProfile rows.",
+   "summary": "Workflow step deleting the user's SessionState, GradingHistory and UserProfile rows.",
    "tags": [
-    "state-machine-step",
     "dynamodb",
-    "data-deletion"
+    "deletion",
+    "workflow-step"
    ],
    "complexity": "simple"
   },
@@ -359,10 +212,10 @@
     147,
     158
    ],
-   "summary": "Deletes all S3 objects under a prefix in batches, raising on partial failure so the state machine retries.",
+   "summary": "Deletes every S3 object under a prefix in batches and returns the count.",
    "tags": [
     "s3",
-    "data-deletion",
+    "deletion",
     "utility"
    ],
    "complexity": "simple"
@@ -376,11 +229,11 @@
     161,
     165
    ],
-   "summary": "State machine step deleting every S3 object under the user's prefix, including audio via the voice audio helper.",
+   "summary": "Workflow step deleting all of the user's S3 objects, including audio via the voice audio helper.",
    "tags": [
-    "state-machine-step",
     "s3",
-    "data-deletion"
+    "deletion",
+    "workflow-step"
    ],
    "complexity": "simple"
   },
@@ -393,14 +246,13 @@
     168,
     182
    ],
-   "summary": "State machine step deleting the user's chunk files and starting a Knowledge Base re-sync, raising ResyncBusy on conflict.",
+   "summary": "Deletes the user's chunk files and starts a Knowledge Base sync so their vectors are dropped, retrying when a sync is busy.",
    "tags": [
-    "state-machine-step",
-    "bedrock",
     "knowledge-base",
-    "data-deletion"
+    "deletion",
+    "workflow-step"
    ],
-   "complexity": "simple"
+   "complexity": "moderate"
   },
   {
    "id": "function:services/deletion/handlers.py:delete_connections",
@@ -411,11 +263,11 @@
     185,
     188
    ],
-   "summary": "State machine step deleting the user's open WebSocket connection rows.",
+   "summary": "Workflow step removing the user's open WebSocket connection rows.",
    "tags": [
-    "state-machine-step",
     "websocket",
-    "data-deletion"
+    "deletion",
+    "workflow-step"
    ],
    "complexity": "simple"
   },
@@ -428,11 +280,11 @@
     191,
     195
    ],
-   "summary": "Logs a profile deletion completion record containing only counts and a timestamp.",
+   "summary": "Logs deletion completion with counts only, never user data.",
    "tags": [
     "logging",
-    "audit",
-    "state-machine-step"
+    "workflow-step",
+    "deletion"
    ],
    "complexity": "simple"
   },
@@ -445,197 +297,50 @@
     198,
     202
    ],
-   "summary": "Logs a profile deletion failure record with no user data.",
+   "summary": "Logs a failed deletion run without user data so it can be restarted.",
    "tags": [
     "logging",
-    "audit",
-    "state-machine-step"
+    "workflow-step",
+    "deletion"
    ],
    "complexity": "simple"
   },
   {
-   "id": "file:services/voice/__init__.py",
-   "type": "file",
-   "name": "__init__.py",
-   "filePath": "services/voice/__init__.py",
-   "summary": "Empty package marker for the voice answer loop service.",
+   "id": "function:services/voice/audio.py:delete_audio",
+   "type": "function",
+   "name": "delete_audio",
+   "filePath": "services/voice/audio.py",
+   "lineRange": [
+    8,
+    35
+   ],
+   "summary": "Deletes one session's or all of a user's recordings and Transcribe output from S3 and returns the object count.",
    "tags": [
-    "package-marker",
-    "entry-point",
+    "s3",
+    "data-retention",
     "voice"
    ],
    "complexity": "simple"
+  },
+  {
+   "id": "function:services/voice/aws.py:use_tenant",
+   "type": "function",
+   "name": "use_tenant",
+   "filePath": "services/voice/aws.py",
+   "lineRange": [
+    19,
+    42
+   ],
+   "summary": "Assumes the tenant role tagged with the user id and switches S3, DynamoDB and the shared state helpers to those credentials.",
+   "tags": [
+    "multi-tenancy",
+    "security",
+    "sts"
+   ],
+   "complexity": "moderate"
   }
  ],
  "edges": [
-  {
-   "source": "file:services/deletion/aws.py",
-   "target": "function:services/deletion/aws.py:s3",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:services/deletion/aws.py",
-   "target": "function:services/deletion/aws.py:s3",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:services/deletion/aws.py",
-   "target": "function:services/deletion/aws.py:dynamodb",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:services/deletion/aws.py",
-   "target": "function:services/deletion/aws.py:dynamodb",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:services/deletion/aws.py",
-   "target": "function:services/deletion/aws.py:bedrock_agent",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:services/deletion/aws.py",
-   "target": "function:services/deletion/aws.py:bedrock_agent",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:services/deletion/aws.py",
-   "target": "function:services/deletion/aws.py:stepfunctions",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:services/deletion/aws.py",
-   "target": "function:services/deletion/aws.py:stepfunctions",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:services/deletion/common.py",
-   "target": "function:services/deletion/common.py:env",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:services/deletion/common.py",
-   "target": "function:services/deletion/common.py:env",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:services/deletion/common.py",
-   "target": "function:services/deletion/common.py:response",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:services/deletion/common.py",
-   "target": "function:services/deletion/common.py:response",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:services/deletion/common.py",
-   "target": "function:services/deletion/common.py:valid_user_id",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:services/deletion/common.py",
-   "target": "function:services/deletion/common.py:valid_user_id",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:services/deletion/common.py",
-   "target": "function:services/deletion/common.py:require_user_id",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:services/deletion/common.py",
-   "target": "function:services/deletion/common.py:require_user_id",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:services/deletion/common.py",
-   "target": "function:services/deletion/common.py:user_id_from_event",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:services/deletion/common.py",
-   "target": "function:services/deletion/common.py:user_id_from_event",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:services/deletion/common.py",
-   "target": "function:services/deletion/common.py:execution_name",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:services/deletion/common.py",
-   "target": "function:services/deletion/common.py:execution_name",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:services/deletion/common.py",
-   "target": "class:services/deletion/common.py:DeletionError",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:services/deletion/common.py",
-   "target": "class:services/deletion/common.py:DeletionError",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:services/deletion/common.py",
-   "target": "class:services/deletion/common.py:ResyncBusy",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:services/deletion/common.py",
-   "target": "class:services/deletion/common.py:ResyncBusy",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
   {
    "source": "file:services/deletion/handlers.py",
    "target": "file:services/deletion/aws.py",
@@ -663,6 +368,62 @@
    "type": "imports",
    "direction": "forward",
    "weight": 0.7
+  },
+  {
+   "source": "file:services/voice/audio.py",
+   "target": "file:services/voice/aws.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:services/voice/audio.py",
+   "target": "file:services/voice/common.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:services/voice/aws.py",
+   "target": "file:agents/shared/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:services/voice/aws.py",
+   "target": "file:agents/shared/state.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:services/deletion/common.py",
+   "target": "class:services/deletion/common.py:DeletionError",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/deletion/common.py",
+   "target": "class:services/deletion/common.py:DeletionError",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:services/deletion/common.py",
+   "target": "function:services/deletion/common.py:user_id_from_event",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/deletion/common.py",
+   "target": "function:services/deletion/common.py:user_id_from_event",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
   },
   {
    "source": "file:services/deletion/handlers.py",
@@ -694,13 +455,6 @@
   },
   {
    "source": "file:services/deletion/handlers.py",
-   "target": "function:services/deletion/handlers.py:_delete_rows",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:services/deletion/handlers.py",
    "target": "function:services/deletion/handlers.py:stop_executions",
    "type": "contains",
    "direction": "forward",
@@ -800,6 +554,34 @@
   {
    "source": "file:services/deletion/handlers.py",
    "target": "function:services/deletion/handlers.py:record_failure",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:services/voice/audio.py",
+   "target": "function:services/voice/audio.py:delete_audio",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/voice/audio.py",
+   "target": "function:services/voice/audio.py:delete_audio",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:services/voice/aws.py",
+   "target": "function:services/voice/aws.py:use_tenant",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/voice/aws.py",
+   "target": "function:services/voice/aws.py:use_tenant",
    "type": "exports",
    "direction": "forward",
    "weight": 0.8
@@ -807,48 +589,6 @@
   {
    "source": "function:services/deletion/handlers.py:delete_files",
    "target": "function:services/voice/audio.py:delete_audio",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "function:services/deletion/handlers.py:start_deletion",
-   "target": "function:services/deletion/common.py:execution_name",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "function:services/deletion/handlers.py:start_deletion",
-   "target": "function:services/deletion/common.py:user_id_from_event",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "function:services/deletion/handlers.py:start_deletion",
-   "target": "function:services/deletion/aws.py:stepfunctions",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "function:services/deletion/handlers.py:stop_executions",
-   "target": "function:services/deletion/aws.py:stepfunctions",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "function:services/deletion/handlers.py:delete_vectors",
-   "target": "function:services/deletion/aws.py:bedrock_agent",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "function:services/deletion/handlers.py:delete_vectors",
-   "target": "function:services/deletion/handlers.py:_delete_prefix",
    "type": "calls",
    "direction": "forward",
    "weight": 0.8
@@ -862,35 +602,28 @@
   },
   {
    "source": "function:services/deletion/handlers.py:delete_rows",
-   "target": "function:services/deletion/handlers.py:_delete_rows",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "function:services/deletion/handlers.py:delete_connections",
-   "target": "function:services/deletion/handlers.py:_delete_rows",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "function:services/deletion/handlers.py:_delete_rows",
    "target": "function:services/deletion/handlers.py:_query_keys",
    "type": "calls",
    "direction": "forward",
    "weight": 0.8
   },
   {
-   "source": "function:services/deletion/common.py:require_user_id",
-   "target": "function:services/deletion/common.py:valid_user_id",
+   "source": "function:services/deletion/handlers.py:delete_vectors",
+   "target": "function:services/deletion/handlers.py:_delete_prefix",
    "type": "calls",
    "direction": "forward",
    "weight": 0.8
   },
   {
-   "source": "function:services/deletion/common.py:user_id_from_event",
-   "target": "function:services/deletion/common.py:valid_user_id",
+   "source": "function:services/deletion/handlers.py:start_deletion",
+   "target": "function:services/deletion/common.py:user_id_from_event",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:services/voice/aws.py:use_tenant",
+   "target": "function:agents/shared/state.py:use_tenant",
    "type": "calls",
    "direction": "forward",
    "weight": 0.8

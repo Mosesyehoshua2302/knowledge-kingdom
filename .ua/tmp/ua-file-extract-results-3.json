@@ -2705,13 +2705,13 @@
       "path": "frontend/src/pages/SignedOut.tsx",
       "language": "typescript",
       "fileCategory": "code",
-      "totalLines": 109,
-      "nonEmptyLines": 105,
+      "totalLines": 112,
+      "nonEmptyLines": 108,
       "functions": [
         {
           "name": "SignedOut",
           "startLine": 8,
-          "endLine": 109,
+          "endLine": 112,
           "params": [
             "{\n  auth,\n  error,\n  introFrame,\n}"
           ]
@@ -2763,7 +2763,7 @@
         {
           "caller": "SignedOut",
           "callee": "auth.signIn",
-          "lineNumber": 91
+          "lineNumber": 94
         }
       ],
       "metrics": {

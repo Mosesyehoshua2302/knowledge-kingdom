@@ -1,0 +1,384 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 13,
+  "filesSkipped": [
+    ".ua/tmp/scan.err",
+    "agents/behavioral/prompt.txt",
+    "agents/behavioral/requirements.txt",
+    "agents/company_researcher/prompt.txt",
+    "agents/company_researcher/requirements.txt",
+    "agents/experience_auditor/prompt.txt",
+    "agents/experience_auditor/requirements.txt",
+    "agents/grading/prompt.txt",
+    "agents/grading/requirements.txt",
+    "agents/shared/contract.txt",
+    "agents/technical/prompt.txt",
+    "agents/technical/requirements.txt"
+  ],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 13,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 10,
+      "failed": 0,
+      "skipped": 3
+    }
+  },
+  "results": [
+    {
+      "path": ".kiro/skills/premium-frontend-ui/SKILL.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 113,
+      "nonEmptyLines": 79,
+      "sections": [
+        {
+          "heading": "Immersive Frontend UI Craftsmanship",
+          "level": 1,
+          "line": 9
+        },
+        {
+          "heading": "1. Establishing the Creative Foundation",
+          "level": 2,
+          "line": 17
+        },
+        {
+          "heading": "2. Structural Requirements for Immersive UI",
+          "level": 2,
+          "line": 29
+        },
+        {
+          "heading": "2.1 The Entry Sequence (Preloading & Initialization)",
+          "level": 3,
+          "line": 33
+        },
+        {
+          "heading": "2.2 The Hero Architecture",
+          "level": 3,
+          "line": 38
+        },
+        {
+          "heading": "2.3 Fluid & Contextual Navigation",
+          "level": 3,
+          "line": 44
+        },
+        {
+          "heading": "3. The Motion Design System",
+          "level": 2,
+          "line": 50
+        },
+        {
+          "heading": "3.1 Scroll-Driven Narratives",
+          "level": 3,
+          "line": 54
+        },
+        {
+          "heading": "3.2 High-Fidelity Micro-Interactions",
+          "level": 3,
+          "line": 60
+        },
+        {
+          "heading": "4. Typography & Visual Texture",
+          "level": 2,
+          "line": 68
+        },
+        {
+          "heading": "5. The Performance Imperative",
+          "level": 2,
+          "line": 79
+        },
+        {
+          "heading": "6. Implementation Ecosystem",
+          "level": 2,
+          "line": 90
+        },
+        {
+          "heading": "For React / Next.js Targets",
+          "level": 3,
+          "line": 94
+        },
+        {
+          "heading": "For Vanilla / HTML / Astro Targets",
+          "level": 3,
+          "line": 99
+        },
+        {
+          "heading": "Summary of Action",
+          "level": 2,
+          "line": 106
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 15
+      }
+    },
+    {
+      "path": ".kiro/specs/README.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 40,
+      "nonEmptyLines": 31,
+      "sections": [
+        {
+          "heading": "Interview Coach: spec index",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "Assumptions (change if wrong)",
+          "level": 2,
+          "line": 19
+        },
+        {
+          "heading": "Decisions",
+          "level": 2,
+          "line": 26
+        },
+        {
+          "heading": "Build rules every spec inherits",
+          "level": 2,
+          "line": 35
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 4
+      }
+    },
+    {
+      "path": ".ua/config.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 1,
+      "nonEmptyLines": 1,
+      "sections": [
+        {
+          "heading": "outputLanguage",
+          "level": 1,
+          "line": 1
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    },
+    {
+      "path": "agents/__init__.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 1,
+      "nonEmptyLines": 0,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "agents/behavioral/__init__.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 1,
+      "nonEmptyLines": 0,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "agents/company_researcher/__init__.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 1,
+      "nonEmptyLines": 0,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "agents/experience_auditor/__init__.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 1,
+      "nonEmptyLines": 0,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "agents/grading/__init__.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 1,
+      "nonEmptyLines": 0,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "agents/profiler/__init__.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 1,
+      "nonEmptyLines": 0,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "agents/router/__init__.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 1,
+      "nonEmptyLines": 0,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "agents/stubs/__init__.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 1,
+      "nonEmptyLines": 0,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "agents/stubs/specialists.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 48,
+      "nonEmptyLines": 40,
+      "functions": [
+        {
+          "name": "_card",
+          "startLine": 24,
+          "endLine": 36,
+          "params": [
+            "tab",
+            "n"
+          ]
+        },
+        {
+          "name": "stub_specialist",
+          "startLine": 39,
+          "endLine": 48,
+          "params": [
+            "tab",
+            "fail",
+            "brief"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "StubFailure",
+          "startLine": 20,
+          "endLine": 21,
+          "methods": [],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "StubFailure",
+          "line": 20,
+          "isDefault": false
+        },
+        {
+          "name": "_card",
+          "line": 24,
+          "isDefault": false
+        },
+        {
+          "name": "stub_specialist",
+          "line": 39,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "stub_specialist",
+          "callee": "ValueError",
+          "lineNumber": 42
+        },
+        {
+          "caller": "stub_specialist",
+          "callee": "StubFailure",
+          "lineNumber": 44
+        },
+        {
+          "caller": "stub_specialist",
+          "callee": "_card",
+          "lineNumber": 45
+        },
+        {
+          "caller": "stub_specialist",
+          "callee": "range",
+          "lineNumber": 45
+        },
+        {
+          "caller": "stub_specialist",
+          "callee": "dict",
+          "lineNumber": 47
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 3,
+        "functionCount": 2,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "agents/technical/__init__.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 1,
+      "nonEmptyLines": 0,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0
+      }
+    }
+  ]
+}

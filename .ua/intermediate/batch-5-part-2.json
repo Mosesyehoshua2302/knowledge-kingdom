@@ -1,182 +1,92 @@
 {
  "nodes": [
   {
-   "id": "file:services/voice/audio.py",
+   "id": "file:services/voice/common.py",
    "type": "file",
-   "name": "audio.py",
-   "filePath": "services/voice/audio.py",
-   "summary": "On-request deletion of a user's audio recordings and leftover Transcribe output from S3, ahead of the 30-day lifecycle expiry.",
+   "name": "common.py",
+   "filePath": "services/voice/common.py",
+   "summary": "Limits, S3 key layout, media types, the VoiceError exception and request parsing helpers (user id from Cognito claims, path ids, JSON body) for the voice answer loop.",
    "tags": [
-    "data-deletion",
-    "s3",
-    "audio",
-    "retention"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "function:services/voice/audio.py:delete_audio",
-   "type": "function",
-   "name": "delete_audio",
-   "filePath": "services/voice/audio.py",
-   "lineRange": [
-    8,
-    35
-   ],
-   "summary": "Deletes one session's or all of a user's recordings and Transcribe output from S3 with pagination, returning the object count.",
-   "tags": [
-    "data-deletion",
-    "s3",
-    "audio",
-    "pagination"
+    "validation",
+    "utility",
+    "voice",
+    "config"
    ],
    "complexity": "moderate"
   },
   {
-   "id": "file:services/voice/aws.py",
+   "id": "file:services/voice/handlers.py",
    "type": "file",
-   "name": "aws.py",
-   "filePath": "services/voice/aws.py",
-   "summary": "AWS client factory for the voice loop that can switch S3 and DynamoDB onto a per-user tenant role via STS assume-role with session tags.",
+   "name": "handlers.py",
+   "filePath": "services/voice/handlers.py",
+   "summary": "Lambda entry points for the voice loop: tenant-scoped API handlers (submit answer, hint, list cards, delete audio) and the EvaluateAnswer state-machine steps that parse uploads, run Transcribe, load the card, apply the evaluation and notify the user.",
    "tags": [
-    "aws-client",
-    "factory",
-    "multi-tenant",
+    "api-handler",
+    "entry-point",
+    "voice",
+    "step-functions",
+    "transcription"
+   ],
+   "complexity": "complex"
+  },
+  {
+   "id": "file:services/voice/store.py",
+   "type": "file",
+   "name": "store.py",
+   "filePath": "services/voice/store.py",
+   "summary": "SessionState persistence for voice attempts: creates, claims and updates attempts with conditional DynamoDB writes, marks card status and hints, and idempotently applies validated evaluation results including difficulty, streak and topic coverage.",
+   "tags": [
+    "data-access",
+    "dynamodb",
+    "state-machine",
+    "voice",
+    "concurrency"
+   ],
+   "complexity": "complex",
+   "languageNotes": "Uses DynamoDB ConditionExpressions with retry loops for optimistic concurrency so steps are safe to replay."
+  },
+  {
+   "id": "file:services/voice/tts.py",
+   "type": "file",
+   "name": "tts.py",
+   "filePath": "services/voice/tts.py",
+   "summary": "Polly neural text-to-speech for card prompts and feedback, cached per card in S3 and returned as presigned URLs, using the voice from the user's profile preferences.",
+   "tags": [
+    "text-to-speech",
+    "caching",
+    "voice",
+    "s3"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:services/voice/views.py",
+   "type": "file",
+   "name": "views.py",
+   "filePath": "services/voice/views.py",
+   "summary": "Response builder that decides what the client sees: builds card, progress, hint, answer-ticket and WebSocket evaluation/failure payloads from allow-listed fields, hiding outcomes in Grill mode.",
+   "tags": [
+    "serialization",
+    "view-model",
+    "voice",
     "security"
    ],
    "complexity": "moderate"
   },
   {
-   "id": "function:services/voice/aws.py:use_tenant",
-   "type": "function",
-   "name": "use_tenant",
-   "filePath": "services/voice/aws.py",
-   "lineRange": [
-    19,
-    42
-   ],
-   "summary": "Switches S3 and DynamoDB clients to a per-user tenant role via STS assume-role with a user_id session tag, and scopes the shared state helpers.",
-   "tags": [
-    "multi-tenant",
-    "security",
-    "sts",
-    "iam"
-   ],
-   "complexity": "moderate"
-  },
-  {
-   "id": "function:services/voice/aws.py:s3",
-   "type": "function",
-   "name": "s3",
-   "filePath": "services/voice/aws.py",
-   "lineRange": [
-    50,
-    51
-   ],
-   "summary": "Returns a cached S3 client bound to the current (tenant or default) session.",
-   "tags": [
-    "aws-client",
-    "s3",
-    "factory"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "function:services/voice/aws.py:dynamodb",
-   "type": "function",
-   "name": "dynamodb",
-   "filePath": "services/voice/aws.py",
-   "lineRange": [
-    55,
-    56
-   ],
-   "summary": "Returns a cached DynamoDB resource bound to the current session.",
-   "tags": [
-    "aws-client",
-    "dynamodb",
-    "factory"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "function:services/voice/aws.py:transcribe",
-   "type": "function",
-   "name": "transcribe",
-   "filePath": "services/voice/aws.py",
-   "lineRange": [
-    60,
-    61
-   ],
-   "summary": "Returns a cached Amazon Transcribe client.",
-   "tags": [
-    "aws-client",
-    "transcribe",
-    "factory"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "function:services/voice/aws.py:polly",
-   "type": "function",
-   "name": "polly",
-   "filePath": "services/voice/aws.py",
-   "lineRange": [
-    65,
-    66
-   ],
-   "summary": "Returns a cached Amazon Polly client.",
-   "tags": [
-    "aws-client",
-    "polly",
-    "factory"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "file:services/voice/common.py",
-   "type": "file",
-   "name": "common.py",
+   "id": "class:services/voice/common.py:VoiceError",
+   "type": "class",
+   "name": "VoiceError",
    "filePath": "services/voice/common.py",
-   "summary": "Limits, S3 key layout, error type and request parsing helpers for the voice answer loop (audio, transcript and TTS keys, id and voice validation).",
+   "lineRange": [
+    41,
+    47
+   ],
+   "summary": "Client-fixable voice error carrying an HTTP status.",
    "tags": [
-    "utility",
-    "validation",
-    "configuration",
+    "error-handling",
+    "exception",
     "voice"
-   ],
-   "complexity": "moderate"
-  },
-  {
-   "id": "function:services/voice/common.py:env",
-   "type": "function",
-   "name": "env",
-   "filePath": "services/voice/common.py",
-   "lineRange": [
-    50,
-    54
-   ],
-   "summary": "Reads a required environment variable, raising when it is missing.",
-   "tags": [
-    "configuration",
-    "utility",
-    "environment"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "function:services/voice/common.py:response",
-   "type": "function",
-   "name": "response",
-   "filePath": "services/voice/common.py",
-   "lineRange": [
-    57,
-    62
-   ],
-   "summary": "Builds an API Gateway JSON proxy response.",
-   "tags": [
-    "api-response",
-    "utility",
-    "serialization"
    ],
    "complexity": "simple"
   },
@@ -189,28 +99,11 @@
     65,
     73
    ],
-   "summary": "Extracts and validates the Cognito sub claim from the request authorizer context.",
+   "summary": "Extracts and validates the user id from Cognito authorizer claims.",
    "tags": [
     "authentication",
-    "validation",
-    "cognito"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "function:services/voice/common.py:path_ids",
-   "type": "function",
-   "name": "path_ids",
-   "filePath": "services/voice/common.py",
-   "lineRange": [
-    76,
-    82
-   ],
-   "summary": "Reads and validates session and card ids from API path parameters.",
-   "tags": [
-    "validation",
     "request-parsing",
-    "utility"
+    "validation"
    ],
    "complexity": "simple"
   },
@@ -223,163 +116,13 @@
     85,
     95
    ],
-   "summary": "Parses and validates a JSON object request body, raising VoiceError on bad input.",
+   "summary": "Parses and validates the JSON request body, raising VoiceError on bad input.",
    "tags": [
     "request-parsing",
     "validation",
     "json"
    ],
    "complexity": "simple"
-  },
-  {
-   "id": "function:services/voice/common.py:valid_id",
-   "type": "function",
-   "name": "valid_id",
-   "filePath": "services/voice/common.py",
-   "lineRange": [
-    98,
-    99
-   ],
-   "summary": "Checks an id matches the allowed identifier pattern.",
-   "tags": [
-    "validation",
-    "utility"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "function:services/voice/common.py:safe_voice",
-   "type": "function",
-   "name": "safe_voice",
-   "filePath": "services/voice/common.py",
-   "lineRange": [
-    102,
-    104
-   ],
-   "summary": "Returns a supported Polly voice id, defaulting when the preference is unknown.",
-   "tags": [
-    "validation",
-    "text-to-speech",
-    "utility"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "function:services/voice/common.py:audio_prefix",
-   "type": "function",
-   "name": "audio_prefix",
-   "filePath": "services/voice/common.py",
-   "lineRange": [
-    108,
-    110
-   ],
-   "summary": "Builds the S3 prefix for a user's or session's audio recordings.",
-   "tags": [
-    "s3-keys",
-    "utility",
-    "audio"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "function:services/voice/common.py:audio_key",
-   "type": "function",
-   "name": "audio_key",
-   "filePath": "services/voice/common.py",
-   "lineRange": [
-    113,
-    114
-   ],
-   "summary": "Builds the S3 key for one attempt's audio recording.",
-   "tags": [
-    "s3-keys",
-    "utility",
-    "audio"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "function:services/voice/common.py:transcript_key",
-   "type": "function",
-   "name": "transcript_key",
-   "filePath": "services/voice/common.py",
-   "lineRange": [
-    117,
-    118
-   ],
-   "summary": "Builds the S3 key for an attempt's Transcribe output.",
-   "tags": [
-    "s3-keys",
-    "utility",
-    "transcription"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "function:services/voice/common.py:tts_key",
-   "type": "function",
-   "name": "tts_key",
-   "filePath": "services/voice/common.py",
-   "lineRange": [
-    121,
-    124
-   ],
-   "summary": "Builds the S3 key for cached Polly audio for a card prompt or its feedback.",
-   "tags": [
-    "s3-keys",
-    "utility",
-    "text-to-speech"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "function:services/voice/common.py:parse_audio_key",
-   "type": "function",
-   "name": "parse_audio_key",
-   "filePath": "services/voice/common.py",
-   "lineRange": [
-    132,
-    137
-   ],
-   "summary": "Parses an uploaded audio S3 key back into user, session, card and attempt ids.",
-   "tags": [
-    "s3-keys",
-    "parsing",
-    "validation"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "class:services/voice/common.py:VoiceError",
-   "type": "class",
-   "name": "VoiceError",
-   "filePath": "services/voice/common.py",
-   "lineRange": [
-    41,
-    47
-   ],
-   "summary": "Exception carrying an HTTP status and reason for voice API failures.",
-   "tags": [
-    "error-handling",
-    "exception",
-    "api-response"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "file:services/voice/handlers.py",
-   "type": "file",
-   "name": "handlers.py",
-   "filePath": "services/voice/handlers.py",
-   "summary": "Lambda entry points for the voice loop: API handlers for answer upload, hints, card listing and audio deletion, plus EvaluateAnswer state machine steps for upload parsing, Transcribe, result application and notification.",
-   "tags": [
-    "api-handler",
-    "lambda",
-    "state-machine",
-    "voice",
-    "transcription"
-   ],
-   "complexity": "complex"
   },
   {
    "id": "function:services/voice/handlers.py:_guard",
@@ -390,62 +133,11 @@
     26,
     37
    ],
-   "summary": "Decorator mapping VoiceError and unexpected exceptions to JSON API error responses.",
+   "summary": "Decorator converting VoiceError and unexpected failures into JSON HTTP responses.",
    "tags": [
-    "decorator",
     "error-handling",
-    "middleware"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "function:services/voice/handlers.py:_own_card",
-   "type": "function",
-   "name": "_own_card",
-   "filePath": "services/voice/handlers.py",
-   "lineRange": [
-    40,
-    48
-   ],
-   "summary": "Loads the caller's session and card, returning 404 for missing or foreign ids.",
-   "tags": [
-    "authorization",
-    "data-access",
-    "validation"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "function:services/voice/handlers.py:_check_upload_request",
-   "type": "function",
-   "name": "_check_upload_request",
-   "filePath": "services/voice/handlers.py",
-   "lineRange": [
-    52,
-    64
-   ],
-   "summary": "Validates the declared content type, size and duration of an answer recording.",
-   "tags": [
-    "validation",
-    "upload",
-    "audio"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "function:services/voice/handlers.py:_upload_form",
-   "type": "function",
-   "name": "_upload_form",
-   "filePath": "services/voice/handlers.py",
-   "lineRange": [
-    67,
-    78
-   ],
-   "summary": "Generates a presigned S3 POST form with the audio retention tag and size limits.",
-   "tags": [
-    "s3",
-    "presigned-url",
-    "upload"
+    "decorator",
+    "api-handler"
    ],
    "complexity": "simple"
   },
@@ -458,12 +150,11 @@
     82,
     130
    ],
-   "summary": "POST answer handler that validates the request, creates an attempt record and returns a presigned upload form for the recording.",
+   "summary": "Validates an answer upload request, creates an attempt and returns a presigned S3 POST form for the recording.",
    "tags": [
     "api-handler",
-    "upload",
-    "voice",
-    "entry-point"
+    "presigned-url",
+    "voice"
    ],
    "complexity": "moderate"
   },
@@ -476,11 +167,11 @@
     135,
     146
    ],
-   "summary": "Handler that marks a hint as used on an open card in Learning mode and returns the hint view.",
+   "summary": "API handler that marks a card's hint as used and returns the hint view.",
    "tags": [
     "api-handler",
-    "hint",
-    "learning-mode"
+    "voice",
+    "hint"
    ],
    "complexity": "simple"
   },
@@ -493,11 +184,11 @@
     151,
     184
    ],
-   "summary": "Handler listing one tab's cards and progress through the response builder, optionally adding Polly prompt audio URLs.",
+   "summary": "Returns one tab's cards and progress through the response builder, optionally with Polly prompt audio URLs.",
    "tags": [
     "api-handler",
-    "flashcards",
-    "text-to-speech"
+    "voice",
+    "view"
    ],
    "complexity": "moderate"
   },
@@ -510,11 +201,11 @@
     188,
     192
    ],
-   "summary": "Lambda that deletes a user's audio recordings under the tenant role.",
+   "summary": "Tenant-scoped handler that deletes a user's recordings for a session or all sessions.",
    "tags": [
-    "lambda",
-    "data-deletion",
-    "audio"
+    "data-retention",
+    "voice",
+    "handler"
    ],
    "complexity": "simple"
   },
@@ -527,13 +218,13 @@
     214,
     233
    ],
-   "summary": "First EvaluateAnswer step: parses the S3 Object Created event, claims the attempt and marks the card in progress.",
+   "summary": "First EvaluateAnswer step: maps an S3 Object Created event to an attempt, claims it and marks the card in progress.",
    "tags": [
-    "state-machine-step",
-    "eventbridge",
-    "s3"
+    "workflow-step",
+    "event-handler",
+    "voice"
    ],
-   "complexity": "simple"
+   "complexity": "moderate"
   },
   {
    "id": "function:services/voice/handlers.py:start_transcription",
@@ -546,8 +237,8 @@
    ],
    "summary": "Starts an Amazon Transcribe job for the uploaded recording.",
    "tags": [
-    "state-machine-step",
-    "transcribe",
+    "transcription",
+    "workflow-step",
     "voice"
    ],
    "complexity": "simple"
@@ -561,10 +252,10 @@
     260,
     268
    ],
-   "summary": "Polls the Transcribe job status for the state machine wait loop.",
+   "summary": "Polls the Transcribe job status for the state machine.",
    "tags": [
-    "state-machine-step",
-    "transcribe",
+    "transcription",
+    "workflow-step",
     "polling"
    ],
    "complexity": "simple"
@@ -578,13 +269,13 @@
     276,
     294
    ],
-   "summary": "Reads Transcribe output, checks length limits, stores the transcript on the attempt and deletes the output file.",
+   "summary": "Reads the Transcribe output, enforces length limits, stores the text on the attempt and deletes the output file.",
    "tags": [
-    "state-machine-step",
-    "transcribe",
-    "validation"
+    "transcription",
+    "workflow-step",
+    "voice"
    ],
-   "complexity": "simple"
+   "complexity": "moderate"
   },
   {
    "id": "function:services/voice/handlers.py:load_card",
@@ -595,11 +286,11 @@
     297,
     306
    ],
-   "summary": "Loads the card for an attempt so the evaluation agent can be invoked with it.",
+   "summary": "Loads the card and transcript for the grading agent call.",
    "tags": [
-    "state-machine-step",
-    "data-access",
-    "flashcards"
+    "workflow-step",
+    "voice",
+    "data-access"
    ],
    "complexity": "simple"
   },
@@ -612,11 +303,11 @@
     309,
     314
    ],
-   "summary": "State machine step applying a validated evaluation result to the session via the store.",
+   "summary": "Workflow step applying the agent's evaluation to the session via the store.",
    "tags": [
-    "state-machine-step",
-    "evaluation",
-    "persistence"
+    "workflow-step",
+    "voice",
+    "grading"
    ],
    "complexity": "simple"
   },
@@ -629,11 +320,11 @@
     317,
     340
    ],
-   "summary": "Sends the evaluation_ready WebSocket event built by the response builder, adding feedback and follow-up audio URLs.",
+   "summary": "Sends the evaluation_ready WebSocket event built by the response builder, with prompt and feedback audio URLs.",
    "tags": [
-    "state-machine-step",
     "websocket",
-    "notification"
+    "notification",
+    "workflow-step"
    ],
    "complexity": "moderate"
   },
@@ -646,310 +337,289 @@
     343,
     357
    ],
-   "summary": "Failure catch step that records a failed attempt with a user-facing reason and notifies the user.",
+   "summary": "Failure step recording a failed transcription or evaluation and notifying the user.",
    "tags": [
-    "state-machine-step",
     "error-handling",
-    "notification"
+    "workflow-step",
+    "voice"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:services/voice/store.py:create_attempt",
+   "type": "function",
+   "name": "create_attempt",
+   "filePath": "services/voice/store.py",
+   "lineRange": [
+    53,
+    75
+   ],
+   "summary": "Creates a new awaiting_upload attempt in the session row, enforcing the per-session attempt cap.",
+   "tags": [
+    "dynamodb",
+    "voice",
+    "data-access"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:services/voice/store.py:claim_attempt",
+   "type": "function",
+   "name": "claim_attempt",
+   "filePath": "services/voice/store.py",
+   "lineRange": [
+    83,
+    98
+   ],
+   "summary": "Conditionally moves an attempt from awaiting_upload to processing so only one run handles it.",
+   "tags": [
+    "dynamodb",
+    "concurrency",
+    "voice"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:services/voice/store.py:update_attempt",
+   "type": "function",
+   "name": "update_attempt",
+   "filePath": "services/voice/store.py",
+   "lineRange": [
+    101,
+    127
+   ],
+   "summary": "Conditionally updates attempt fields, optionally only from given statuses.",
+   "tags": [
+    "dynamodb",
+    "concurrency",
+    "voice"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:services/voice/store.py:mark_card_in_progress",
+   "type": "function",
+   "name": "mark_card_in_progress",
+   "filePath": "services/voice/store.py",
+   "lineRange": [
+    130,
+    146
+   ],
+   "summary": "Marks an open card as in_progress when an answer is being processed.",
+   "tags": [
+    "dynamodb",
+    "voice",
+    "state-transition"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:services/voice/store.py:mark_hint_used",
+   "type": "function",
+   "name": "mark_hint_used",
+   "filePath": "services/voice/store.py",
+   "lineRange": [
+    150,
+    171
+   ],
+   "summary": "Records that a card's hint was used and returns the card.",
+   "tags": [
+    "dynamodb",
+    "voice",
+    "hint"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:services/voice/store.py:_ensure_maps",
+   "type": "function",
+   "name": "_ensure_maps",
+   "filePath": "services/voice/store.py",
+   "lineRange": [
+    184,
+    201
+   ],
+   "summary": "Initialises missing difficulty, streak and topic_coverage maps for a tab before applying a result.",
+   "tags": [
+    "dynamodb",
+    "initialization",
+    "voice"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:services/voice/store.py:apply_result",
+   "type": "function",
+   "name": "apply_result",
+   "filePath": "services/voice/store.py",
+   "lineRange": [
+    204,
+    301
+   ],
+   "summary": "Idempotently applies a validated evaluation: updates card status, follow-ups, difficulty and streak, and topic coverage under optimistic concurrency.",
+   "tags": [
+    "dynamodb",
+    "grading",
+    "concurrency",
+    "voice"
+   ],
+   "complexity": "complex"
+  },
+  {
+   "id": "function:services/voice/tts.py:voice_for",
+   "type": "function",
+   "name": "voice_for",
+   "filePath": "services/voice/tts.py",
+   "lineRange": [
+    17,
+    19
+   ],
+   "summary": "Looks up the user's preferred Polly voice from UserProfile.",
+   "tags": [
+    "text-to-speech",
+    "preferences",
+    "voice"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:services/voice/tts.py:_speak",
+   "type": "function",
+   "name": "_speak",
+   "filePath": "services/voice/tts.py",
+   "lineRange": [
+    32,
+    42
+   ],
+   "summary": "Synthesises text with Polly into an S3 cache key unless already cached and returns a presigned URL.",
+   "tags": [
+    "text-to-speech",
+    "caching",
+    "s3"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:services/voice/tts.py:prompt_audio_url",
+   "type": "function",
+   "name": "prompt_audio_url",
+   "filePath": "services/voice/tts.py",
+   "lineRange": [
+    45,
+    46
+   ],
+   "summary": "Returns a presigned audio URL for a card prompt.",
+   "tags": [
+    "text-to-speech",
+    "presigned-url",
+    "voice"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:services/voice/tts.py:feedback_audio_url",
+   "type": "function",
+   "name": "feedback_audio_url",
+   "filePath": "services/voice/tts.py",
+   "lineRange": [
+    49,
+    53
+   ],
+   "summary": "Returns a presigned audio URL for feedback text, skipping Grill mode.",
+   "tags": [
+    "text-to-speech",
+    "presigned-url",
+    "voice"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:services/voice/views.py:card_view",
+   "type": "function",
+   "name": "card_view",
+   "filePath": "services/voice/views.py",
+   "lineRange": [
+    21,
+    29
+   ],
+   "summary": "Builds the client view of a card from allow-listed fields, hiding criteria in Grill mode.",
+   "tags": [
+    "serialization",
+    "view-model",
+    "voice"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:services/voice/views.py:progress_view",
+   "type": "function",
+   "name": "progress_view",
+   "filePath": "services/voice/views.py",
+   "lineRange": [
+    32,
+    43
+   ],
+   "summary": "Summarises tab progress counts for the client.",
+   "tags": [
+    "serialization",
+    "view-model",
+    "progress"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:services/voice/views.py:evaluation_event",
+   "type": "function",
+   "name": "evaluation_event",
+   "filePath": "services/voice/views.py",
+   "lineRange": [
+    51,
+    67
+   ],
+   "summary": "Builds the evaluation_ready WebSocket payload, withholding outcome and feedback in Grill mode.",
+   "tags": [
+    "serialization",
+    "websocket",
+    "voice"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:services/voice/views.py:failure_event",
+   "type": "function",
+   "name": "failure_event",
+   "filePath": "services/voice/views.py",
+   "lineRange": [
+    70,
+    78
+   ],
+   "summary": "Builds the evaluation_failed payload with a user-facing reason message.",
+   "tags": [
+    "serialization",
+    "websocket",
+    "error-handling"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:services/voice/views.py:cards_view",
+   "type": "function",
+   "name": "cards_view",
+   "filePath": "services/voice/views.py",
+   "lineRange": [
+    81,
+    97
+   ],
+   "summary": "Builds the list of card views for one tab.",
+   "tags": [
+    "serialization",
+    "view-model",
+    "voice"
    ],
    "complexity": "simple"
   }
  ],
  "edges": [
-  {
-   "source": "file:services/voice/audio.py",
-   "target": "file:services/voice/aws.py",
-   "type": "imports",
-   "direction": "forward",
-   "weight": 0.7
-  },
-  {
-   "source": "file:services/voice/audio.py",
-   "target": "file:services/voice/common.py",
-   "type": "imports",
-   "direction": "forward",
-   "weight": 0.7
-  },
-  {
-   "source": "file:services/voice/audio.py",
-   "target": "function:services/voice/audio.py:delete_audio",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:services/voice/audio.py",
-   "target": "function:services/voice/audio.py:delete_audio",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:services/voice/aws.py",
-   "target": "file:agents/shared/__init__.py",
-   "type": "imports",
-   "direction": "forward",
-   "weight": 0.7
-  },
-  {
-   "source": "file:services/voice/aws.py",
-   "target": "file:agents/shared/state.py",
-   "type": "imports",
-   "direction": "forward",
-   "weight": 0.7
-  },
-  {
-   "source": "file:services/voice/aws.py",
-   "target": "function:services/voice/aws.py:use_tenant",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:services/voice/aws.py",
-   "target": "function:services/voice/aws.py:use_tenant",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:services/voice/aws.py",
-   "target": "function:services/voice/aws.py:s3",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:services/voice/aws.py",
-   "target": "function:services/voice/aws.py:s3",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:services/voice/aws.py",
-   "target": "function:services/voice/aws.py:dynamodb",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:services/voice/aws.py",
-   "target": "function:services/voice/aws.py:dynamodb",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:services/voice/aws.py",
-   "target": "function:services/voice/aws.py:transcribe",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:services/voice/aws.py",
-   "target": "function:services/voice/aws.py:transcribe",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:services/voice/aws.py",
-   "target": "function:services/voice/aws.py:polly",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:services/voice/aws.py",
-   "target": "function:services/voice/aws.py:polly",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:services/voice/common.py",
-   "target": "function:services/voice/common.py:env",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:services/voice/common.py",
-   "target": "function:services/voice/common.py:env",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:services/voice/common.py",
-   "target": "function:services/voice/common.py:response",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:services/voice/common.py",
-   "target": "function:services/voice/common.py:response",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:services/voice/common.py",
-   "target": "function:services/voice/common.py:user_id_from_event",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:services/voice/common.py",
-   "target": "function:services/voice/common.py:user_id_from_event",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:services/voice/common.py",
-   "target": "function:services/voice/common.py:path_ids",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:services/voice/common.py",
-   "target": "function:services/voice/common.py:path_ids",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:services/voice/common.py",
-   "target": "function:services/voice/common.py:parse_json_body",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:services/voice/common.py",
-   "target": "function:services/voice/common.py:parse_json_body",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:services/voice/common.py",
-   "target": "function:services/voice/common.py:valid_id",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:services/voice/common.py",
-   "target": "function:services/voice/common.py:valid_id",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:services/voice/common.py",
-   "target": "function:services/voice/common.py:safe_voice",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:services/voice/common.py",
-   "target": "function:services/voice/common.py:safe_voice",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:services/voice/common.py",
-   "target": "function:services/voice/common.py:audio_prefix",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:services/voice/common.py",
-   "target": "function:services/voice/common.py:audio_prefix",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:services/voice/common.py",
-   "target": "function:services/voice/common.py:audio_key",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:services/voice/common.py",
-   "target": "function:services/voice/common.py:audio_key",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:services/voice/common.py",
-   "target": "function:services/voice/common.py:transcript_key",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:services/voice/common.py",
-   "target": "function:services/voice/common.py:transcript_key",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:services/voice/common.py",
-   "target": "function:services/voice/common.py:tts_key",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:services/voice/common.py",
-   "target": "function:services/voice/common.py:tts_key",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:services/voice/common.py",
-   "target": "function:services/voice/common.py:parse_audio_key",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:services/voice/common.py",
-   "target": "function:services/voice/common.py:parse_audio_key",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:services/voice/common.py",
-   "target": "class:services/voice/common.py:VoiceError",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:services/voice/common.py",
-   "target": "class:services/voice/common.py:VoiceError",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
   {
    "source": "file:services/voice/handlers.py",
    "target": "file:agents/shared/__init__.py",
@@ -1021,6 +691,97 @@
    "weight": 0.7
   },
   {
+   "source": "file:services/voice/store.py",
+   "target": "file:agents/shared/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:services/voice/store.py",
+   "target": "file:agents/shared/difficulty.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:services/voice/store.py",
+   "target": "file:agents/shared/state.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:services/voice/store.py",
+   "target": "file:agents/shared/validate.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:services/voice/store.py",
+   "target": "file:services/voice/common.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:services/voice/tts.py",
+   "target": "file:services/voice/aws.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:services/voice/tts.py",
+   "target": "file:services/voice/common.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:services/voice/common.py",
+   "target": "class:services/voice/common.py:VoiceError",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/voice/common.py",
+   "target": "class:services/voice/common.py:VoiceError",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:services/voice/common.py",
+   "target": "function:services/voice/common.py:user_id_from_event",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/voice/common.py",
+   "target": "function:services/voice/common.py:user_id_from_event",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:services/voice/common.py",
+   "target": "function:services/voice/common.py:parse_json_body",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/voice/common.py",
+   "target": "function:services/voice/common.py:parse_json_body",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
    "source": "file:services/voice/handlers.py",
    "target": "function:services/voice/handlers.py:_guard",
    "type": "contains",
@@ -1029,27 +790,6 @@
   },
   {
    "source": "file:services/voice/handlers.py",
-   "target": "function:services/voice/handlers.py:_own_card",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:services/voice/handlers.py",
-   "target": "function:services/voice/handlers.py:_check_upload_request",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:services/voice/handlers.py",
-   "target": "function:services/voice/handlers.py:_upload_form",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:services/voice/handlers.py",
    "target": "function:services/voice/handlers.py:submit_answer",
    "type": "contains",
    "direction": "forward",
@@ -1217,57 +957,218 @@
    "weight": 0.8
   },
   {
-   "source": "function:services/voice/audio.py:delete_audio",
-   "target": "function:services/voice/aws.py:s3",
-   "type": "calls",
+   "source": "file:services/voice/store.py",
+   "target": "function:services/voice/store.py:create_attempt",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/voice/store.py",
+   "target": "function:services/voice/store.py:create_attempt",
+   "type": "exports",
    "direction": "forward",
    "weight": 0.8
   },
   {
-   "source": "function:services/voice/audio.py:delete_audio",
-   "target": "function:services/voice/common.py:audio_prefix",
-   "type": "calls",
+   "source": "file:services/voice/store.py",
+   "target": "function:services/voice/store.py:claim_attempt",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/voice/store.py",
+   "target": "function:services/voice/store.py:claim_attempt",
+   "type": "exports",
    "direction": "forward",
    "weight": 0.8
   },
   {
-   "source": "function:services/voice/aws.py:use_tenant",
-   "target": "function:agents/shared/state.py:use_tenant",
-   "type": "calls",
+   "source": "file:services/voice/store.py",
+   "target": "function:services/voice/store.py:update_attempt",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/voice/store.py",
+   "target": "function:services/voice/store.py:update_attempt",
+   "type": "exports",
    "direction": "forward",
    "weight": 0.8
   },
   {
-   "source": "function:services/voice/handlers.py:_own_card",
-   "target": "function:agents/shared/state.py:read_session",
-   "type": "calls",
+   "source": "file:services/voice/store.py",
+   "target": "function:services/voice/store.py:mark_card_in_progress",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/voice/store.py",
+   "target": "function:services/voice/store.py:mark_card_in_progress",
+   "type": "exports",
    "direction": "forward",
    "weight": 0.8
   },
   {
-   "source": "function:services/voice/handlers.py:_own_card",
-   "target": "function:services/voice/store.py:find_card",
-   "type": "calls",
+   "source": "file:services/voice/store.py",
+   "target": "function:services/voice/store.py:mark_hint_used",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/voice/store.py",
+   "target": "function:services/voice/store.py:mark_hint_used",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:services/voice/store.py",
+   "target": "function:services/voice/store.py:_ensure_maps",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/voice/store.py",
+   "target": "function:services/voice/store.py:apply_result",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/voice/store.py",
+   "target": "function:services/voice/store.py:apply_result",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:services/voice/tts.py",
+   "target": "function:services/voice/tts.py:voice_for",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/voice/tts.py",
+   "target": "function:services/voice/tts.py:voice_for",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:services/voice/tts.py",
+   "target": "function:services/voice/tts.py:_speak",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/voice/tts.py",
+   "target": "function:services/voice/tts.py:prompt_audio_url",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/voice/tts.py",
+   "target": "function:services/voice/tts.py:prompt_audio_url",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:services/voice/tts.py",
+   "target": "function:services/voice/tts.py:feedback_audio_url",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/voice/tts.py",
+   "target": "function:services/voice/tts.py:feedback_audio_url",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:services/voice/views.py",
+   "target": "function:services/voice/views.py:card_view",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/voice/views.py",
+   "target": "function:services/voice/views.py:card_view",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:services/voice/views.py",
+   "target": "function:services/voice/views.py:progress_view",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/voice/views.py",
+   "target": "function:services/voice/views.py:progress_view",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:services/voice/views.py",
+   "target": "function:services/voice/views.py:evaluation_event",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/voice/views.py",
+   "target": "function:services/voice/views.py:evaluation_event",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:services/voice/views.py",
+   "target": "function:services/voice/views.py:failure_event",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/voice/views.py",
+   "target": "function:services/voice/views.py:failure_event",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:services/voice/views.py",
+   "target": "function:services/voice/views.py:cards_view",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/voice/views.py",
+   "target": "function:services/voice/views.py:cards_view",
+   "type": "exports",
    "direction": "forward",
    "weight": 0.8
   },
   {
    "source": "function:services/voice/handlers.py:submit_answer",
-   "target": "function:services/voice/handlers.py:_check_upload_request",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "function:services/voice/handlers.py:submit_answer",
-   "target": "function:services/voice/handlers.py:_upload_form",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "function:services/voice/handlers.py:submit_answer",
-   "target": "function:services/voice/handlers.py:_own_card",
+   "target": "function:services/voice/aws.py:use_tenant",
    "type": "calls",
    "direction": "forward",
    "weight": 0.8
@@ -1280,20 +1181,6 @@
    "weight": 0.8
   },
   {
-   "source": "function:services/voice/handlers.py:submit_answer",
-   "target": "function:services/voice/store.py:has_follow_up",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "function:services/voice/handlers.py:submit_answer",
-   "target": "function:services/voice/views.py:answer_ticket",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
    "source": "function:services/voice/handlers.py:request_hint",
    "target": "function:services/voice/store.py:mark_hint_used",
    "type": "calls",
@@ -1301,8 +1188,15 @@
    "weight": 0.8
   },
   {
-   "source": "function:services/voice/handlers.py:request_hint",
-   "target": "function:services/voice/views.py:hint_view",
+   "source": "function:services/voice/handlers.py:list_cards",
+   "target": "function:agents/shared/state.py:read_session",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:services/voice/handlers.py:list_cards",
+   "target": "function:services/voice/tts.py:prompt_audio_url",
    "type": "calls",
    "direction": "forward",
    "weight": 0.8
@@ -1317,20 +1211,6 @@
   {
    "source": "function:services/voice/handlers.py:list_cards",
    "target": "function:services/voice/views.py:progress_view",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "function:services/voice/handlers.py:list_cards",
-   "target": "function:services/voice/tts.py:prompt_audio_url",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "function:services/voice/handlers.py:list_cards",
-   "target": "function:agents/shared/state.py:read_session",
    "type": "calls",
    "direction": "forward",
    "weight": 0.8
@@ -1351,35 +1231,7 @@
   },
   {
    "source": "function:services/voice/handlers.py:parse_upload",
-   "target": "function:services/voice/store.py:get_attempt",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "function:services/voice/handlers.py:parse_upload",
    "target": "function:services/voice/store.py:mark_card_in_progress",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "function:services/voice/handlers.py:parse_upload",
-   "target": "function:services/voice/common.py:parse_audio_key",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "function:services/voice/handlers.py:start_transcription",
-   "target": "function:services/voice/aws.py:transcribe",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "function:services/voice/handlers.py:check_transcription",
-   "target": "function:services/voice/aws.py:transcribe",
    "type": "calls",
    "direction": "forward",
    "weight": 0.8
@@ -1393,7 +1245,7 @@
   },
   {
    "source": "function:services/voice/handlers.py:load_card",
-   "target": "function:services/voice/store.py:find_card",
+   "target": "function:agents/shared/state.py:read_session",
    "type": "calls",
    "direction": "forward",
    "weight": 0.8
@@ -1401,6 +1253,13 @@
   {
    "source": "function:services/voice/handlers.py:apply_result",
    "target": "function:services/voice/store.py:apply_result",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:services/voice/handlers.py:notify_result",
+   "target": "function:services/provisioning/notify.py:push_quietly",
    "type": "calls",
    "direction": "forward",
    "weight": 0.8
@@ -1420,22 +1279,43 @@
    "weight": 0.8
   },
   {
-   "source": "function:services/voice/handlers.py:notify_result",
-   "target": "function:services/voice/tts.py:prompt_audio_url",
+   "source": "function:services/voice/store.py:apply_result",
+   "target": "function:agents/shared/difficulty.py:next_state",
    "type": "calls",
    "direction": "forward",
    "weight": 0.8
   },
   {
-   "source": "function:services/voice/handlers.py:notify_result",
-   "target": "function:services/provisioning/notify.py:push_quietly",
+   "source": "function:services/voice/store.py:apply_result",
+   "target": "function:agents/shared/validate.py:validate",
    "type": "calls",
    "direction": "forward",
    "weight": 0.8
   },
   {
-   "source": "function:services/voice/handlers.py:notify_result",
-   "target": "function:agents/shared/state.py:read_session",
+   "source": "function:services/voice/store.py:apply_result",
+   "target": "function:services/voice/store.py:_ensure_maps",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:services/voice/tts.py:prompt_audio_url",
+   "target": "function:services/voice/tts.py:_speak",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:services/voice/tts.py:feedback_audio_url",
+   "target": "function:services/voice/tts.py:_speak",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:services/voice/views.py:cards_view",
+   "target": "function:services/voice/views.py:card_view",
    "type": "calls",
    "direction": "forward",
    "weight": 0.8

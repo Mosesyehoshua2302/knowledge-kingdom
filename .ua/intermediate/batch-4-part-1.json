@@ -5,7 +5,7 @@
    "type": "file",
    "name": "app.py",
    "filePath": "infra/app.py",
-   "summary": "CDK app entry point: builds a cdk.App with the default account/region environment, creates every stack via build_app with cdk-nag enabled, and synthesizes.",
+   "summary": "CDK app entry point: builds a cdk.App with the default account/region environment, registers every stack via build_app with cdk-nag enabled, and synthesizes.",
    "tags": [
     "entry-point",
     "cdk",
@@ -19,59 +19,59 @@
    "type": "file",
    "name": "bundling.py",
    "filePath": "infra/bundling.py",
-   "summary": "Docker-free local bundler that pip-downloads arm64 Linux wheels and copies source trees into code zips for AgentCore Runtime agents and Lambda functions.",
+   "summary": "Docker-free local bundler that pip-installs arm64 Linux wheels and copies source trees into code assets for AgentCore Runtime agents and Lambda functions.",
    "tags": [
     "build-system",
     "bundling",
     "utility",
     "agentcore",
-    "packaging"
+    "cdk"
    ],
    "complexity": "moderate",
-   "languageNotes": "Implements the CDK ILocalBundling protocol in Python so assets bundle without Docker."
+   "languageNotes": "Implements the CDK ILocalBundling protocol (try_bundle) so assets build without Docker; --only-binary=:all: makes synth fail fast on missing wheels."
   },
   {
    "id": "file:infra/config.py",
    "type": "file",
    "name": "config.py",
    "filePath": "infra/config.py",
-   "summary": "Loads and validates deployment settings (env name, origins, callback URLs, feature flags) from CDK context into a frozen Config dataclass shared by every stack.",
+   "summary": "Defines the frozen Config dataclass of deployment settings and load_config, which reads and validates CDK context values (env name, model ids, callback URLs, origins).",
    "tags": [
     "config",
     "data-model",
     "validation",
-    "cdk",
-    "infrastructure"
+    "cdk"
    ],
    "complexity": "moderate",
-   "languageNotes": "Uses a frozen dataclass with regex validation of context values."
+   "languageNotes": "Uses a frozen @dataclass with derived properties as an immutable settings object."
   },
   {
    "id": "file:infra/iam_helpers.py",
    "type": "file",
    "name": "iam_helpers.py",
    "filePath": "infra/iam_helpers.py",
-   "summary": "Least-privilege IAM grant helpers for Lambda and agent roles: tenant-scoped DynamoDB/S3 access via the user_id principal tag, explicitly reasoned service-wide grants, permissions-boundary roles and KMS key use.",
+   "summary": "Least-privilege IAM grant helpers for Lambda and agent roles: tenant-scoped grants keyed on the user_id principal tag, service-wide grants that require a written reason, and roles with the shared permissions boundary.",
    "tags": [
     "security",
     "iam",
-    "least-privilege",
+    "utility",
     "multi-tenant",
-    "utility"
+    "least-privilege"
    ],
-   "complexity": "moderate"
+   "complexity": "moderate",
+   "languageNotes": "Tenant isolation uses aws:PrincipalTag/user_id conditions (dynamodb:LeadingKeys and S3 key prefixes) rather than per-user roles."
   },
   {
    "id": "file:infra/nag.py",
    "type": "file",
    "name": "nag.py",
    "filePath": "infra/nag.py",
-   "summary": "Tiny wrapper around CDK validation acknowledgements that forces every cdk-nag suppression to carry a written reason.",
+   "summary": "Tiny wrapper around CDK Validations acknowledgements that refuses to suppress a cdk-nag rule without a non-empty reason.",
    "tags": [
     "security",
-    "compliance",
     "cdk-nag",
-    "utility"
+    "utility",
+    "compliance"
    ],
    "complexity": "simple"
   },
@@ -80,13 +80,13 @@
    "type": "file",
    "name": "__init__.py",
    "filePath": "infra/stacks/__init__.py",
-   "summary": "Composition root for the CDK app: builds all stacks in dependency order (security, identity, data, storage, knowledge, agents, API, provisioning, grading, voice, deletion, hosting) and wires resources between them through constructor props.",
+   "summary": "Stack composition root: build_app instantiates every CDK stack (security, identity, data, storage, knowledge, agents, API, provisioning, voice, grading, deletion, ingestion, hosting) and wires resources between them through constructor props.",
    "tags": [
     "entry-point",
-    "composition-root",
+    "barrel",
+    "orchestration",
     "cdk",
-    "infrastructure",
-    "orchestration"
+    "infrastructure"
    ],
    "complexity": "moderate"
   },
@@ -95,61 +95,15 @@
    "type": "file",
    "name": "agents.py",
    "filePath": "infra/stacks/agents.py",
-   "summary": "Defines AgentCore Runtime deployments, one per AgentSpec, shipped as code zips with narrowly scoped execution roles for Bedrock models, DynamoDB state and the Knowledge Base.",
+   "summary": "AgentsStack deploys one Bedrock AgentCore Runtime per AgentSpec (profiler, router, behavioral, technical, grading, researcher, auditor) as code zips, each with a narrowly scoped execution role.",
    "tags": [
     "infrastructure",
     "agentcore",
-    "bedrock",
-    "cdk-stack",
-    "iam"
+    "cdk",
+    "iam",
+    "deployment"
    ],
    "complexity": "complex"
-  },
-  {
-   "id": "file:infra/stacks/api.py",
-   "type": "file",
-   "name": "api.py",
-   "filePath": "infra/stacks/api.py",
-   "summary": "API stack: Cognito-authorized REST API with routes for profile, sessions, voice, grading and deletion, plus a WebSocket notifications API with a Lambda authorizer and a connections table.",
-   "tags": [
-    "infrastructure",
-    "api-gateway",
-    "websocket",
-    "cdk-stack",
-    "authentication"
-   ],
-   "complexity": "complex"
-  },
-  {
-   "id": "file:infra/stacks/data.py",
-   "type": "file",
-   "name": "data.py",
-   "filePath": "infra/stacks/data.py",
-   "summary": "DynamoDB stack defining the user profile, session state and grading history tables, including the session-history GSI, encrypted with the shared KMS key.",
-   "tags": [
-    "infrastructure",
-    "database",
-    "dynamodb",
-    "cdk-stack",
-    "data-model"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "file:infra/stacks/deletion.py",
-   "type": "file",
-   "name": "deletion.py",
-   "filePath": "infra/stacks/deletion.py",
-   "summary": "Profile deletion (spec 09): the DELETE /profile start Lambda and the DeleteProfile Step Functions state machine that removes rows, files, vectors and sockets with idempotent retried tasks.",
-   "tags": [
-    "infrastructure",
-    "step-functions",
-    "lambda",
-    "data-deletion",
-    "cdk-stack"
-   ],
-   "complexity": "complex",
-   "languageNotes": "Resolves the state machine ARN from a fixed name to avoid a cross-stack cycle."
   },
   {
    "id": "function:infra/app.py:main",
@@ -160,11 +114,11 @@
     9,
     16
    ],
-   "summary": "Creates the CDK app and environment, calls build_app with nag checks, then synthesizes the cloud assembly.",
+   "summary": "Creates the CDK app and environment, builds all stacks with cdk-nag and synthesizes the cloud assembly.",
    "tags": [
     "entry-point",
-    "bootstrap",
-    "cdk"
+    "cdk",
+    "bootstrap"
    ],
    "complexity": "simple"
   },
@@ -177,11 +131,11 @@
     18,
     27
    ],
-   "summary": "Builds the main.py entry file placed at the zip root that AgentCore runs for an agent.",
+   "summary": "Generates the main.py entry file placed at the agent zip root that AgentCore runs.",
    "tags": [
-    "bundling",
     "code-generation",
-    "agentcore"
+    "agentcore",
+    "bundling"
    ],
    "complexity": "simple"
   },
@@ -194,7 +148,7 @@
     31,
     71
    ],
-   "summary": "Local bundling implementation that installs requirements as target-platform wheels and copies source trees into the asset output, failing synth if a wheel is missing.",
+   "summary": "CDK local bundler that installs requirements as arm64 Linux wheels and copies source trees into the asset output directory.",
    "tags": [
     "bundling",
     "build-system",
@@ -211,10 +165,10 @@
     74,
     78
    ],
-   "summary": "Returns a LocalBundler for one agent covering its requirements, agents/shared, agents/<name> and a generated main.py.",
+   "summary": "Builds a LocalBundler for one agent from its requirements, agents/shared and agents/<name> plus a generated main.py.",
    "tags": [
-    "bundling",
     "factory",
+    "bundling",
     "agentcore"
    ],
    "complexity": "simple"
@@ -228,7 +182,7 @@
     13,
     64
    ],
-   "summary": "Frozen dataclass of deployment settings with derived resource prefix, hosted UI callback/logout URLs and browser origins.",
+   "summary": "Immutable deployment settings with derived properties for the resource name prefix, Cognito callback/logout URLs and allowed browser origins.",
    "tags": [
     "data-model",
     "config",
@@ -245,7 +199,7 @@
     72,
     109
    ],
-   "summary": "Reads CDK context values, validates env name and origins, coerces flags and returns a Config.",
+   "summary": "Reads CDK context values and validates them into a Config, rejecting bad environment names and non-https origins.",
    "tags": [
     "config",
     "validation",
@@ -279,11 +233,11 @@
     43,
     57
    ],
-   "summary": "Grants DynamoDB actions limited to items whose partition key matches the caller's user_id principal tag.",
+   "summary": "Grants DynamoDB actions limited to items whose partition key equals the caller's user_id principal tag.",
    "tags": [
     "iam",
-    "multi-tenant",
-    "dynamodb"
+    "dynamodb",
+    "multi-tenant"
    ],
    "complexity": "simple"
   },
@@ -296,11 +250,11 @@
     60,
     72
    ],
-   "summary": "Grants cross-tenant DynamoDB access for system roles, requiring a written reason.",
+   "summary": "Grants DynamoDB actions across all users for system roles, requiring an explicit written reason.",
    "tags": [
     "iam",
     "dynamodb",
-    "security"
+    "least-privilege"
    ],
    "complexity": "simple"
   },
@@ -316,8 +270,8 @@
    "summary": "Grants S3 object actions only under the caller's {user_id}/ prefix, optionally narrowed to a sub path.",
    "tags": [
     "iam",
-    "multi-tenant",
-    "s3"
+    "s3",
+    "multi-tenant"
    ],
    "complexity": "simple"
   },
@@ -330,11 +284,11 @@
     90,
     96
    ],
-   "summary": "Grants S3 object access across all users for system roles, requiring a written reason.",
+   "summary": "Grants S3 object actions across all users for system roles such as ingestion, with a required reason.",
    "tags": [
     "iam",
     "s3",
-    "security"
+    "least-privilege"
    ],
    "complexity": "simple"
   },
@@ -347,11 +301,11 @@
     99,
     108
    ],
-   "summary": "Grants ListBucket across users restricted to given key prefixes, with a required reason.",
+   "summary": "Grants s3:ListBucket across users restricted to given key prefixes, with a required reason.",
    "tags": [
     "iam",
     "s3",
-    "security"
+    "least-privilege"
    ],
    "complexity": "simple"
   },
@@ -364,7 +318,7 @@
     111,
     131
    ],
-   "summary": "Creates a tenant role that a caller assumes per request with a user_id session tag, enabling tag-based tenant scoping.",
+   "summary": "Creates a tenant role assumable by a caller role with the user_id session tag, enabling per-user scoped access.",
    "tags": [
     "iam",
     "multi-tenant",
@@ -381,7 +335,7 @@
     134,
     137
    ],
-   "summary": "Adds an explicit policy statement allowing use of the single KMS data key without touching the key policy.",
+   "summary": "Grants the given KMS key actions to a role.",
    "tags": [
     "iam",
     "kms",
@@ -400,8 +354,8 @@
    ],
    "summary": "Acknowledges a cdk-nag rule on a construct, raising if no reason is given.",
    "tags": [
-    "compliance",
     "cdk-nag",
+    "compliance",
     "validation"
    ],
    "complexity": "simple"
@@ -415,11 +369,11 @@
     21,
     165
    ],
-   "summary": "Instantiates every stack with config and cross-stack resources, optionally applies AwsSolutions nag checks, and returns the stacks.",
+   "summary": "Loads config and instantiates every stack in dependency order, passing keys, tables, buckets, APIs and agent runtimes between them.",
    "tags": [
-    "composition-root",
-    "factory",
-    "orchestration"
+    "orchestration",
+    "cdk",
+    "composition-root"
    ],
    "complexity": "complex"
   },
@@ -432,7 +386,7 @@
     32,
     43
    ],
-   "summary": "Dataclass describing one deployable agent: name, folder, model and resource needs.",
+   "summary": "Dataclass describing one AgentCore agent: its name, DynamoDB actions and whether it uses the model, knowledge base or other agents.",
    "tags": [
     "data-model",
     "agentcore",
@@ -449,7 +403,7 @@
     96,
     98
    ],
-   "summary": "Derives an AgentCore-safe runtime name (letters, digits, underscores, max 48) for an agent spec.",
+   "summary": "Builds an AgentCore-safe runtime name (letters, digits, underscores, max 48) from the env prefix and agent name.",
    "tags": [
     "utility",
     "naming",
@@ -466,153 +420,276 @@
     110,
     264
    ],
-   "summary": "CDK stack creating an AgentCore Runtime per agent with bundled code, environment wiring and a least-privilege execution role covering Bedrock models and inference profiles.",
+   "summary": "Stack that creates a CfnRuntime per AgentSpec with a bundled code asset, an execution role scoped to its tables, model and knowledge base, and outputs.",
    "tags": [
-    "cdk-stack",
     "agentcore",
+    "cdk",
     "iam",
-    "bedrock"
-   ],
-   "complexity": "complex"
-  },
-  {
-   "id": "function:infra/stacks/api.py:_stub",
-   "type": "function",
-   "name": "_stub",
-   "filePath": "infra/stacks/api.py",
-   "lineRange": [
-    45,
-    54
-   ],
-   "summary": "Returns a mock integration answering 501 not implemented for routes without a backend yet.",
-   "tags": [
-    "api-gateway",
-    "stub",
-    "utility"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "class:infra/stacks/api.py:ApiStack",
-   "type": "class",
-   "name": "ApiStack",
-   "filePath": "infra/stacks/api.py",
-   "lineRange": [
-    57,
-    343
-   ],
-   "summary": "CDK stack wiring the REST API with Cognito authorizer, domain Lambdas from ingestion/voice/grading/deletion/provisioning, and the WebSocket notifications API with its connections table.",
-   "tags": [
-    "cdk-stack",
-    "api-gateway",
-    "websocket",
-    "authentication"
-   ],
-   "complexity": "complex"
-  },
-  {
-   "id": "class:infra/stacks/data.py:DataStack",
-   "type": "class",
-   "name": "DataStack",
-   "filePath": "infra/stacks/data.py",
-   "lineRange": [
-    13,
-    54
-   ],
-   "summary": "CDK stack creating the three KMS-encrypted DynamoDB state tables from tech.md 2.1.",
-   "tags": [
-    "cdk-stack",
-    "dynamodb",
-    "data-model"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "function:infra/stacks/deletion.py:state_machine_name",
-   "type": "function",
-   "name": "state_machine_name",
-   "filePath": "infra/stacks/deletion.py",
-   "lineRange": [
-    44,
-    45
-   ],
-   "summary": "Returns the fixed DeleteProfile state machine name used to avoid a cross-stack import cycle.",
-   "tags": [
-    "naming",
-    "step-functions",
-    "utility"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "function:infra/stacks/deletion.py:deletion_code",
-   "type": "function",
-   "name": "deletion_code",
-   "filePath": "infra/stacks/deletion.py",
-   "lineRange": [
-    58,
-    73
-   ],
-   "summary": "Builds the shared code asset for all deletion Lambdas, keyed by a source hash.",
-   "tags": [
-    "bundling",
-    "lambda",
-    "asset"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "function:infra/stacks/deletion.py:deletion_function",
-   "type": "function",
-   "name": "deletion_function",
-   "filePath": "infra/stacks/deletion.py",
-   "lineRange": [
-    76,
-    97
-   ],
-   "summary": "Factory for a deletion Lambda with standard runtime, log group, role and environment.",
-   "tags": [
-    "factory",
-    "lambda"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "class:infra/stacks/deletion.py:DeletionApi",
-   "type": "class",
-   "name": "DeletionApi",
-   "filePath": "infra/stacks/deletion.py",
-   "lineRange": [
-    100,
-    120
-   ],
-   "summary": "Construct holding the DELETE /profile start Lambda that launches the DeleteProfile run for the caller.",
-   "tags": [
-    "api-handler",
-    "lambda",
-    "data-deletion"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "class:infra/stacks/deletion.py:DeletionStack",
-   "type": "class",
-   "name": "DeletionStack",
-   "filePath": "infra/stacks/deletion.py",
-   "lineRange": [
-    123,
-    273
-   ],
-   "summary": "CDK stack with worker Lambdas and the retrying DeleteProfile state machine that stops work and removes rows, files, vectors and sockets.",
-   "tags": [
-    "cdk-stack",
-    "step-functions",
-    "data-deletion"
+    "deployment"
    ],
    "complexity": "complex"
   }
  ],
  "edges": [
+  {
+   "source": "file:infra/app.py",
+   "target": "function:infra/app.py:main",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:infra/app.py",
+   "target": "function:infra/app.py:main",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:infra/bundling.py",
+   "target": "function:infra/bundling.py:_bundle_main",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:infra/bundling.py",
+   "target": "class:infra/bundling.py:LocalBundler",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:infra/bundling.py",
+   "target": "class:infra/bundling.py:LocalBundler",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:infra/bundling.py",
+   "target": "function:infra/bundling.py:agent_bundler",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:infra/bundling.py",
+   "target": "function:infra/bundling.py:agent_bundler",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:infra/config.py",
+   "target": "class:infra/config.py:Config",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:infra/config.py",
+   "target": "class:infra/config.py:Config",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:infra/config.py",
+   "target": "function:infra/config.py:load_config",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:infra/config.py",
+   "target": "function:infra/config.py:load_config",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:infra/iam_helpers.py",
+   "target": "function:infra/iam_helpers.py:new_role",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:infra/iam_helpers.py",
+   "target": "function:infra/iam_helpers.py:new_role",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:infra/iam_helpers.py",
+   "target": "function:infra/iam_helpers.py:grant_tenant_table",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:infra/iam_helpers.py",
+   "target": "function:infra/iam_helpers.py:grant_tenant_table",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:infra/iam_helpers.py",
+   "target": "function:infra/iam_helpers.py:grant_service_table",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:infra/iam_helpers.py",
+   "target": "function:infra/iam_helpers.py:grant_service_table",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:infra/iam_helpers.py",
+   "target": "function:infra/iam_helpers.py:grant_tenant_objects",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:infra/iam_helpers.py",
+   "target": "function:infra/iam_helpers.py:grant_tenant_objects",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:infra/iam_helpers.py",
+   "target": "function:infra/iam_helpers.py:grant_service_objects",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:infra/iam_helpers.py",
+   "target": "function:infra/iam_helpers.py:grant_service_objects",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:infra/iam_helpers.py",
+   "target": "function:infra/iam_helpers.py:grant_service_list",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:infra/iam_helpers.py",
+   "target": "function:infra/iam_helpers.py:grant_service_list",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:infra/iam_helpers.py",
+   "target": "function:infra/iam_helpers.py:new_tenant_role",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:infra/iam_helpers.py",
+   "target": "function:infra/iam_helpers.py:new_tenant_role",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:infra/iam_helpers.py",
+   "target": "function:infra/iam_helpers.py:grant_key",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:infra/iam_helpers.py",
+   "target": "function:infra/iam_helpers.py:grant_key",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:infra/nag.py",
+   "target": "function:infra/nag.py:acknowledge",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:infra/nag.py",
+   "target": "function:infra/nag.py:acknowledge",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:infra/stacks/__init__.py",
+   "target": "function:infra/stacks/__init__.py:build_app",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:infra/stacks/__init__.py",
+   "target": "function:infra/stacks/__init__.py:build_app",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:infra/stacks/agents.py",
+   "target": "class:infra/stacks/agents.py:AgentSpec",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:infra/stacks/agents.py",
+   "target": "class:infra/stacks/agents.py:AgentSpec",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:infra/stacks/agents.py",
+   "target": "function:infra/stacks/agents.py:runtime_name",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:infra/stacks/agents.py",
+   "target": "function:infra/stacks/agents.py:runtime_name",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:infra/stacks/agents.py",
+   "target": "class:infra/stacks/agents.py:AgentsStack",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:infra/stacks/agents.py",
+   "target": "class:infra/stacks/agents.py:AgentsStack",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
   {
    "source": "file:infra/app.py",
    "target": "file:infra/stacks/__init__.py",
@@ -747,463 +824,29 @@
    "weight": 0.7
   },
   {
-   "source": "file:infra/stacks/api.py",
-   "target": "file:infra/config.py",
-   "type": "imports",
-   "direction": "forward",
-   "weight": 0.7
-  },
-  {
-   "source": "file:infra/stacks/api.py",
-   "target": "file:infra/iam_helpers.py",
-   "type": "imports",
-   "direction": "forward",
-   "weight": 0.7
-  },
-  {
-   "source": "file:infra/stacks/api.py",
-   "target": "file:infra/nag.py",
-   "type": "imports",
-   "direction": "forward",
-   "weight": 0.7
-  },
-  {
-   "source": "file:infra/stacks/api.py",
-   "target": "file:infra/stacks/deletion.py",
-   "type": "imports",
-   "direction": "forward",
-   "weight": 0.7
-  },
-  {
-   "source": "file:infra/stacks/api.py",
-   "target": "file:infra/stacks/grading.py",
-   "type": "imports",
-   "direction": "forward",
-   "weight": 0.7
-  },
-  {
-   "source": "file:infra/stacks/api.py",
-   "target": "file:infra/stacks/ingestion.py",
-   "type": "imports",
-   "direction": "forward",
-   "weight": 0.7
-  },
-  {
-   "source": "file:infra/stacks/api.py",
-   "target": "file:infra/stacks/provisioning.py",
-   "type": "imports",
-   "direction": "forward",
-   "weight": 0.7
-  },
-  {
-   "source": "file:infra/stacks/api.py",
-   "target": "file:infra/stacks/voice.py",
-   "type": "imports",
-   "direction": "forward",
-   "weight": 0.7
-  },
-  {
-   "source": "file:infra/stacks/data.py",
-   "target": "file:infra/config.py",
-   "type": "imports",
-   "direction": "forward",
-   "weight": 0.7
-  },
-  {
-   "source": "file:infra/stacks/deletion.py",
-   "target": "file:infra/bundling.py",
-   "type": "imports",
-   "direction": "forward",
-   "weight": 0.7
-  },
-  {
-   "source": "file:infra/stacks/deletion.py",
-   "target": "file:infra/config.py",
-   "type": "imports",
-   "direction": "forward",
-   "weight": 0.7
-  },
-  {
-   "source": "file:infra/stacks/deletion.py",
-   "target": "file:infra/iam_helpers.py",
-   "type": "imports",
-   "direction": "forward",
-   "weight": 0.7
-  },
-  {
-   "source": "file:infra/stacks/deletion.py",
-   "target": "file:infra/nag.py",
-   "type": "imports",
-   "direction": "forward",
-   "weight": 0.7
-  },
-  {
-   "source": "file:infra/app.py",
-   "target": "function:infra/app.py:main",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:infra/app.py",
-   "target": "function:infra/app.py:main",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:infra/bundling.py",
-   "target": "function:infra/bundling.py:_bundle_main",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:infra/bundling.py",
-   "target": "class:infra/bundling.py:LocalBundler",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:infra/bundling.py",
-   "target": "class:infra/bundling.py:LocalBundler",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:infra/bundling.py",
-   "target": "function:infra/bundling.py:agent_bundler",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:infra/bundling.py",
-   "target": "function:infra/bundling.py:agent_bundler",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:infra/config.py",
-   "target": "class:infra/config.py:Config",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:infra/config.py",
-   "target": "class:infra/config.py:Config",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:infra/config.py",
-   "target": "function:infra/config.py:load_config",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:infra/config.py",
-   "target": "function:infra/config.py:load_config",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:infra/iam_helpers.py",
-   "target": "function:infra/iam_helpers.py:new_role",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:infra/iam_helpers.py",
-   "target": "function:infra/iam_helpers.py:new_role",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:infra/iam_helpers.py",
-   "target": "function:infra/iam_helpers.py:grant_tenant_table",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:infra/iam_helpers.py",
-   "target": "function:infra/iam_helpers.py:grant_tenant_table",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:infra/iam_helpers.py",
-   "target": "function:infra/iam_helpers.py:grant_service_table",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:infra/iam_helpers.py",
-   "target": "function:infra/iam_helpers.py:grant_service_table",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:infra/iam_helpers.py",
-   "target": "function:infra/iam_helpers.py:grant_tenant_objects",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:infra/iam_helpers.py",
-   "target": "function:infra/iam_helpers.py:grant_tenant_objects",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:infra/iam_helpers.py",
-   "target": "function:infra/iam_helpers.py:grant_service_objects",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:infra/iam_helpers.py",
-   "target": "function:infra/iam_helpers.py:grant_service_objects",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:infra/iam_helpers.py",
-   "target": "function:infra/iam_helpers.py:grant_service_list",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:infra/iam_helpers.py",
-   "target": "function:infra/iam_helpers.py:grant_service_list",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:infra/iam_helpers.py",
-   "target": "function:infra/iam_helpers.py:new_tenant_role",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:infra/iam_helpers.py",
-   "target": "function:infra/iam_helpers.py:new_tenant_role",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:infra/iam_helpers.py",
-   "target": "function:infra/iam_helpers.py:grant_key",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:infra/iam_helpers.py",
-   "target": "function:infra/iam_helpers.py:grant_key",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:infra/nag.py",
-   "target": "function:infra/nag.py:acknowledge",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:infra/nag.py",
-   "target": "function:infra/nag.py:acknowledge",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:infra/stacks/__init__.py",
-   "target": "function:infra/stacks/__init__.py:build_app",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:infra/stacks/__init__.py",
-   "target": "function:infra/stacks/__init__.py:build_app",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:infra/stacks/agents.py",
-   "target": "class:infra/stacks/agents.py:AgentSpec",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:infra/stacks/agents.py",
-   "target": "class:infra/stacks/agents.py:AgentSpec",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:infra/stacks/agents.py",
-   "target": "function:infra/stacks/agents.py:runtime_name",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:infra/stacks/agents.py",
-   "target": "function:infra/stacks/agents.py:runtime_name",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:infra/stacks/agents.py",
-   "target": "class:infra/stacks/agents.py:AgentsStack",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:infra/stacks/agents.py",
-   "target": "class:infra/stacks/agents.py:AgentsStack",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:infra/stacks/api.py",
-   "target": "function:infra/stacks/api.py:_stub",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:infra/stacks/api.py",
-   "target": "class:infra/stacks/api.py:ApiStack",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:infra/stacks/api.py",
-   "target": "class:infra/stacks/api.py:ApiStack",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:infra/stacks/data.py",
-   "target": "class:infra/stacks/data.py:DataStack",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:infra/stacks/data.py",
-   "target": "class:infra/stacks/data.py:DataStack",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:infra/stacks/deletion.py",
-   "target": "function:infra/stacks/deletion.py:state_machine_name",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:infra/stacks/deletion.py",
-   "target": "function:infra/stacks/deletion.py:state_machine_name",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:infra/stacks/deletion.py",
-   "target": "function:infra/stacks/deletion.py:deletion_code",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:infra/stacks/deletion.py",
-   "target": "function:infra/stacks/deletion.py:deletion_code",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:infra/stacks/deletion.py",
-   "target": "function:infra/stacks/deletion.py:deletion_function",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:infra/stacks/deletion.py",
-   "target": "function:infra/stacks/deletion.py:deletion_function",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:infra/stacks/deletion.py",
-   "target": "class:infra/stacks/deletion.py:DeletionApi",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:infra/stacks/deletion.py",
-   "target": "class:infra/stacks/deletion.py:DeletionApi",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:infra/stacks/deletion.py",
-   "target": "class:infra/stacks/deletion.py:DeletionStack",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:infra/stacks/deletion.py",
-   "target": "class:infra/stacks/deletion.py:DeletionStack",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
    "source": "function:infra/app.py:main",
    "target": "function:infra/stacks/__init__.py:build_app",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:infra/bundling.py:agent_bundler",
+   "target": "function:infra/bundling.py:_bundle_main",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:infra/bundling.py:agent_bundler",
+   "target": "class:infra/bundling.py:LocalBundler",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:infra/config.py:load_config",
+   "target": "class:infra/config.py:Config",
    "type": "calls",
    "direction": "forward",
    "weight": 0.8
@@ -1273,6 +916,13 @@
   },
   {
    "source": "function:infra/stacks/__init__.py:build_app",
+   "target": "class:infra/stacks/voice.py:VoiceStack",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:infra/stacks/__init__.py:build_app",
    "target": "class:infra/stacks/grading.py:GradingStack",
    "type": "calls",
    "direction": "forward",
@@ -1280,7 +930,7 @@
   },
   {
    "source": "function:infra/stacks/__init__.py:build_app",
-   "target": "class:infra/stacks/voice.py:VoiceStack",
+   "target": "class:infra/stacks/ingestion.py:IngestionStack",
    "type": "calls",
    "direction": "forward",
    "weight": 0.8
@@ -1301,84 +951,35 @@
   },
   {
    "source": "class:infra/stacks/agents.py:AgentsStack",
+   "target": "function:infra/stacks/agents.py:runtime_name",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "class:infra/stacks/agents.py:AgentsStack",
    "target": "function:infra/bundling.py:agent_bundler",
    "type": "calls",
    "direction": "forward",
    "weight": 0.8
   },
   {
-   "source": "class:infra/bundling.py:LocalBundler",
-   "target": "function:infra/bundling.py:_bundle_main",
+   "source": "class:infra/stacks/agents.py:AgentsStack",
+   "target": "function:infra/iam_helpers.py:new_tenant_role",
    "type": "calls",
    "direction": "forward",
    "weight": 0.8
   },
   {
-   "source": "function:infra/bundling.py:agent_bundler",
-   "target": "class:infra/bundling.py:LocalBundler",
+   "source": "class:infra/stacks/agents.py:AgentsStack",
+   "target": "function:infra/iam_helpers.py:grant_tenant_table",
    "type": "calls",
    "direction": "forward",
    "weight": 0.8
   },
   {
-   "source": "class:infra/stacks/api.py:ApiStack",
-   "target": "class:infra/stacks/deletion.py:DeletionApi",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "class:infra/stacks/api.py:ApiStack",
-   "target": "class:infra/stacks/grading.py:GradingApi",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "class:infra/stacks/api.py:ApiStack",
-   "target": "class:infra/stacks/ingestion.py:IngestionApi",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "class:infra/stacks/api.py:ApiStack",
-   "target": "class:infra/stacks/voice.py:VoiceApi",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "class:infra/stacks/api.py:ApiStack",
-   "target": "function:infra/stacks/provisioning.py:provisioning_function",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "class:infra/stacks/api.py:ApiStack",
-   "target": "function:infra/stacks/api.py:_stub",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "function:infra/stacks/deletion.py:deletion_function",
-   "target": "function:infra/stacks/deletion.py:deletion_code",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "class:infra/stacks/deletion.py:DeletionApi",
-   "target": "function:infra/stacks/deletion.py:state_machine_name",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "function:infra/stacks/deletion.py:deletion_code",
-   "target": "class:infra/bundling.py:LocalBundler",
+   "source": "class:infra/stacks/agents.py:AgentsStack",
+   "target": "function:infra/iam_helpers.py:grant_key",
    "type": "calls",
    "direction": "forward",
    "weight": 0.8
@@ -1391,15 +992,8 @@
    "weight": 0.8
   },
   {
-   "source": "class:infra/stacks/deletion.py:DeletionStack",
-   "target": "function:infra/iam_helpers.py:new_role",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "class:infra/stacks/api.py:ApiStack",
-   "target": "function:infra/iam_helpers.py:new_role",
+   "source": "class:infra/stacks/agents.py:AgentsStack",
+   "target": "function:infra/nag.py:acknowledge",
    "type": "calls",
    "direction": "forward",
    "weight": 0.8
