@@ -2,7 +2,7 @@
 
 ## Direction
 
-**Annotated paper.** A light, flat, warm off-white page with structure drawn in 1px hairlines and no shadows. The layout, type and "detection box" motif are inspired by computer-vision product sites (a reference screenshot is kept locally in `frontend/docs/`, gitignored). We take the feel only: no logos, copy, photos or artwork from the reference. The wordmark is plain text, "Interview Coach", with a small box-and-tag mark drawn in CSS.
+**Annotated paper.** A light, flat, warm off-white page with structure drawn in 1px hairlines. The only shadows are on buttons. The layout, type and "detection box" motif are inspired by computer-vision product sites (a reference screenshot is kept locally in `frontend/docs/`, gitignored). We take the feel only: no logos, copy, photos or artwork from the reference. The wordmark is plain text, "Interview Coach", with a small box-and-tag mark drawn in CSS.
 
 Why this fits: practice is stressful. A quiet light page with dark text keeps the question easy to read, and the detection-box frame and mono label tags make it obvious what you are looking at (which tab, which level, which mode) without extra words.
 
@@ -100,7 +100,11 @@ The first-run onboarding title uses a smaller display size (2.5 to 5rem). Body c
 
 ## Space and shape
 
-Spacing steps `--space-1` to `--space-7`: 0.25, 0.5, 0.75, 1, 1.5, 2.25, 3.5rem. Radii are 2px (tags, notes) and 4px (buttons, inputs, wells). Round shapes are only the row icons and the recording dot. No shadows anywhere. Every control is at least 44px tall.
+Spacing steps `--space-1` to `--space-7`: 0.25, 0.5, 0.75, 1, 1.5, 2.25, 3.5rem. Radii are 2px (tags, notes) and 4px (buttons, inputs, wells). Round shapes are only the row icons and the recording dot. Shadows appear on buttons only. Every control is at least 44px tall.
+
+
+**Button shadows and pop.** Filled buttons (`btn-primary`, `btn-dark`, `btn-record`, `btn-danger`) rest with a quiet ink shadow (`--shadow-btn`). On hover with a real pointer, any `.btn` except quiet text buttons lifts 2px and gains a deeper shadow (`--shadow-btn-hover`). The lift is a transform, and the deeper shadow sits on a pseudo-element that fades with opacity, so nothing repaints a box-shadow. With reduced motion the lift is off and only the shadow change remains. Pressed buttons drop back and scale to 0.97. Disabled buttons have no shadow. Rows, tabs and quiet buttons keep their flat hover fill.
+
 
 ## Motion
 

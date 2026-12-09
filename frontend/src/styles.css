@@ -358,6 +358,19 @@ button:disabled {
   border-color: var(--clay);
   color: var(--white);
 }
+/* Filled buttons rest with a quiet shadow. Outlined and quiet buttons stay flat. */
+.btn-primary,
+.btn-dark,
+.btn-record,
+.btn-danger {
+  box-shadow: var(--shadow-btn);
+}
+.btn-primary:disabled,
+.btn-dark:disabled,
+.btn-record:disabled,
+.btn-danger:disabled {
+  box-shadow: none;
+}
 .btn-primary:disabled,
 .btn-dark:disabled,
 .btn-record:disabled,
@@ -1124,13 +1137,31 @@ fieldset.mode-toggle:disabled {
   .progress-fill {
     transition: transform var(--slow) var(--ease);
   }
-  /* Only transform eases. Colours switch at once, so a state change never passes through a low-contrast mix. */
+  /* Only transform and opacity ease. Colours switch at once, so a state change never passes through a low-contrast mix. */
   button {
     transition: transform var(--fast) var(--ease);
   }
   button:active:not(:disabled) {
     transform: scale(0.97);
   }
+  .btn::after {
+    transition: opacity var(--fast) var(--ease);
+  }
+}
+/* Hover shadow lives on a pseudo-element so it fades with opacity instead of repainting a box-shadow.
+   It stays hidden until the pop rule in the hover block shows it. Rows, tabs and quiet buttons do not pop. */
+.btn:not(.btn-quiet) {
+  position: relative;
+}
+.btn:not(.btn-quiet)::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  box-shadow: var(--shadow-btn-hover);
+  opacity: 0;
+  pointer-events: none;
+  z-index: -1;
 }
 /* Hover fills only for a real pointer. Touch screens skip them. */
 @media (hover: hover) and (pointer: fine) {
@@ -1155,6 +1186,18 @@ fieldset.mode-toggle:disabled {
   .btn-quiet:hover:not(:disabled) {
     background-color: transparent;
     color: var(--plum);
+  }
+  /* Pop: buttons lift and the shadow deepens. The lift only moves when motion is allowed. */
+  .btn:not(.btn-quiet):hover:not(:disabled)::after {
+    opacity: 1;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .btn:not(.btn-quiet):hover:not(:disabled) {
+    transform: translateY(-2px);
+  }
+  .btn:not(.btn-quiet):hover:active:not(:disabled) {
+    transform: translateY(0) scale(0.97);
   }
 }
 @media (max-width: 48rem) {
