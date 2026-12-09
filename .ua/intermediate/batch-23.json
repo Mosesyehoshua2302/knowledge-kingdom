@@ -5,11 +5,11 @@
    "type": "document",
    "name": "DESIGN.md",
    "filePath": "frontend/DESIGN.md",
-   "summary": "Frontend design system doc for the \"annotated paper\" direction: palette mapping with measured contrast, tag colours, type, spacing, motion, views, results data rules, the landing intro and accessibility rules that override style.",
+   "summary": "Frontend design system record: visual direction, colour palette mapping with measured contrast, tag colours, typography, spacing, motion, views, results-data rules, landing intro and accessibility rules that override style.",
    "tags": [
     "documentation",
     "design-system",
-    "ui",
+    "frontend",
     "accessibility"
    ],
    "complexity": "moderate"
@@ -19,10 +19,10 @@
    "type": "config",
    "name": "config.example.json",
    "filePath": "frontend/config.example.json",
-   "summary": "Example runtime config for the web app listing region, REST API base URL, WebSocket notifications URL and Cognito user pool, client and hosted domain; the real config.json is written at deploy time.",
+   "summary": "Example runtime config for the web app with region, API base URL, WebSocket notifications URL, Cognito user pool, client ID and hosted domain.",
    "tags": [
     "configuration",
-    "runtime-config",
+    "frontend",
     "cognito",
     "example"
    ],
@@ -33,12 +33,12 @@
    "type": "file",
    "name": "index.html",
    "filePath": "frontend/index.html",
-   "summary": "Vite HTML entry page that sets the title and theme colour and mounts the React app at #root by loading src/main.tsx as a module.",
+   "summary": "Vite HTML shell for the Interview Coach SPA, providing the #root mount point and loading src/main.tsx as an ES module.",
    "tags": [
     "entry-point",
     "html",
-    "vite",
-    "markup"
+    "frontend",
+    "vite"
    ],
    "complexity": "simple"
   },
@@ -47,12 +47,12 @@
    "type": "config",
    "name": "package.json",
    "filePath": "frontend/package.json",
-   "summary": "npm manifest for the React 19 + Vite frontend with zustand state, scripts for dev (including MSW mock mode), build, lint, Vitest, Playwright e2e and screenshots, and JSON-schema type generation.",
+   "summary": "Frontend package manifest for a React 19 + Zustand app built with Vite and TypeScript, with scripts for dev/mock mode, build, lint, Vitest, Playwright e2e and screenshot runs, and JSON-schema type generation; MSW mock worker configured.",
    "tags": [
     "configuration",
     "build-system",
-    "dependencies",
-    "npm"
+    "frontend",
+    "dependencies"
    ],
    "complexity": "moderate"
   },
@@ -61,12 +61,12 @@
    "type": "config",
    "name": "tsconfig.json",
    "filePath": "frontend/tsconfig.json",
-   "summary": "TypeScript config for the frontend: ES2022 target, bundler resolution, react-jsx, strict mode with unchecked index access, no emit, covering src, e2e and the Vite and Playwright configs.",
+   "summary": "Strict TypeScript config (ES2022, bundler resolution, react-jsx, noUncheckedIndexedAccess, noEmit) covering src, e2e and the Vite/Playwright configs, with Vite, Vitest and jest-dom types.",
    "tags": [
     "configuration",
     "typescript",
     "build-system",
-    "strict-mode"
+    "frontend"
    ],
    "complexity": "simple"
   }
@@ -74,14 +74,7 @@
  "edges": [
   {
    "source": "document:frontend/DESIGN.md",
-   "target": "file:frontend/src/theme/tokens.css",
-   "type": "documents",
-   "direction": "forward",
-   "weight": 0.5
-  },
-  {
-   "source": "document:frontend/DESIGN.md",
-   "target": "file:frontend/src/theme/tokens.ts",
+   "target": "file:frontend/src/styles.css",
    "type": "documents",
    "direction": "forward",
    "weight": 0.5
@@ -109,7 +102,7 @@
   },
   {
    "source": "config:frontend/package.json",
-   "target": "file:frontend/scripts/gen-types.mjs",
+   "target": "file:frontend/src/main.tsx",
    "type": "configures",
    "direction": "forward",
    "weight": 0.6
@@ -117,13 +110,6 @@
   {
    "source": "config:frontend/package.json",
    "target": "file:frontend/vite.config.ts",
-   "type": "configures",
-   "direction": "forward",
-   "weight": 0.6
-  },
-  {
-   "source": "config:frontend/package.json",
-   "target": "file:frontend/src/main.tsx",
    "type": "configures",
    "direction": "forward",
    "weight": 0.6

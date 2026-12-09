@@ -5,7 +5,7 @@
    "type": "document",
    "name": "README.md",
    "filePath": "agents/profiler/README.md",
-   "summary": "Explains the Profiler agent: prompt copy check, retrieval tools scoped by the Router, the single-call validate-and-retry flow in agent.py, local golden-case runs with stubs, and that nothing is deployed yet.",
+   "summary": "Profiler agent overview describing its prompt, tools, agent flow (one model call with validation and a single retry), local golden-case runs and deploy status.",
    "tags": [
     "documentation",
     "agent",
@@ -19,13 +19,12 @@
    "type": "config",
    "name": "agentcore.yaml",
    "filePath": "agents/profiler/agentcore.yaml",
-   "summary": "AgentCore Runtime settings for the Profiler: entrypoint, Python 3.12 runtime, requirements, HTTP protocol, empty per-environment model/Knowledge Base/table variables, and the least-privilege permissions the execution role needs.",
+   "summary": "AgentCore Runtime settings for the Profiler: entrypoint, Python 3.12 runtime, requirements, environment variables for model, knowledge base and session table, and least-privilege permission notes.",
    "tags": [
     "configuration",
-    "deployment",
     "agentcore",
-    "profiler",
-    "least-privilege"
+    "deployment",
+    "security"
    ],
    "complexity": "simple"
   },
@@ -34,12 +33,12 @@
    "type": "document",
    "name": "prompt.txt",
    "filePath": "agents/profiler/prompt.txt",
-   "summary": "Profiler system prompt (prompt 3.1): a senior recruiter persona that compares resume and JD chunks and returns strict gap-analysis JSON with cited sources, or an error object.",
+   "summary": "System prompt for the Profiler: a senior recruiter persona that compares resume and JD chunks and returns strict JSON gap analysis with cited sources, or an error object.",
    "tags": [
-    "prompt-engineering",
-    "llm",
-    "profiler",
-    "gap-analysis"
+    "prompt",
+    "agent",
+    "gap-analysis",
+    "llm"
    ],
    "complexity": "simple"
   },
@@ -48,11 +47,10 @@
    "type": "document",
    "name": "requirements.txt",
    "filePath": "agents/profiler/requirements.txt",
-   "summary": "Python dependencies for the Profiler runtime: boto3, jsonschema and bedrock-agentcore.",
+   "summary": "Python dependencies for the Profiler agent: boto3, jsonschema and bedrock-agentcore.",
    "tags": [
     "dependencies",
     "python",
-    "profiler",
     "build-system"
    ],
    "complexity": "simple"
@@ -123,11 +121,18 @@
    "weight": 0.5
   },
   {
-   "source": "document:agents/profiler/requirements.txt",
-   "target": "file:agents/profiler/agent.py",
+   "source": "document:agents/profiler/prompt.txt",
+   "target": "config:agents/shared/schemas/gap_analysis.schema.json",
    "type": "related",
    "direction": "forward",
    "weight": 0.5
+  },
+  {
+   "source": "document:agents/profiler/requirements.txt",
+   "target": "file:agents/profiler/agent.py",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
   }
  ]
 }

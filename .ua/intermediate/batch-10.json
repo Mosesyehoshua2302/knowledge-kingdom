@@ -5,13 +5,13 @@
    "type": "document",
    "name": "design.md",
    "filePath": ".kiro/specs/02-ingestion-indexing/design.md",
-   "summary": "Design for resume and JD ingestion: upload Lambda, S3-triggered indexer with a custom section splitter producing stable context_pointer chunk ids, ingestion-job polling, retention cleanup, and the shared retrieve() helper.",
+   "summary": "Design for resume and JD ingestion: upload Lambda, S3-triggered indexer with a custom section splitter and stable chunk ids, ingestion-job polling, retention cleanup, and the shared retrieve() helper.",
    "tags": [
     "documentation",
     "design-spec",
     "ingestion",
     "knowledge-base",
-    "data-pipeline"
+    "retrieval"
    ],
    "complexity": "simple"
   },
@@ -20,12 +20,12 @@
    "type": "document",
    "name": "requirements.md",
    "filePath": ".kiro/specs/02-ingestion-indexing/requirements.md",
-   "summary": "Requirements for uploading resumes and JDs, versioned S3 storage, section chunking with tenant metadata, two-version retention, validation errors, and a retrieval helper that always filters on user_id and version.",
+   "summary": "Requirements for document upload, versioning, section chunking with metadata, retention of two resume versions, failure handling, and a retrieval helper that always filters on user_id and version.",
    "tags": [
     "documentation",
     "requirements",
     "ingestion",
-    "validation",
+    "retrieval",
     "tenant-isolation"
    ],
    "complexity": "simple"
@@ -35,11 +35,12 @@
    "type": "document",
    "name": "tasks.md",
    "filePath": ".kiro/specs/02-ingestion-indexing/tasks.md",
-   "summary": "Completed task checklist for spec 02 covering text extraction, the section splitter, upload handlers, indexing and completion Lambdas, retention cleanup, the retrieve() helper and CDK wiring.",
+   "summary": "Completed task checklist for text extraction, section splitting, upload handlers, the indexing Lambda, reindex_ready notifications, retention cleanup, and the retrieve() helper.",
    "tags": [
     "documentation",
     "task-list",
-    "ingestion"
+    "ingestion",
+    "indexing"
    ],
    "complexity": "simple"
   }
@@ -124,14 +125,14 @@
   },
   {
    "source": "document:.kiro/specs/02-ingestion-indexing/tasks.md",
-   "target": "file:services/ingestion/retention.py",
+   "target": "file:services/ingestion/notify.py",
    "type": "documents",
    "direction": "forward",
    "weight": 0.5
   },
   {
    "source": "document:.kiro/specs/02-ingestion-indexing/tasks.md",
-   "target": "file:agents/shared/retrieval.py",
+   "target": "file:services/ingestion/retention.py",
    "type": "documents",
    "direction": "forward",
    "weight": 0.5
@@ -144,6 +145,13 @@
    "weight": 0.5
   },
   {
+   "source": "document:.kiro/specs/02-ingestion-indexing/requirements.md",
+   "target": "document:.kiro/specs/02-ingestion-indexing/design.md",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
    "source": "document:.kiro/specs/02-ingestion-indexing/tasks.md",
    "target": "document:.kiro/specs/02-ingestion-indexing/requirements.md",
    "type": "related",
@@ -151,8 +159,8 @@
    "weight": 0.5
   },
   {
-   "source": "document:.kiro/specs/02-ingestion-indexing/design.md",
-   "target": "document:.kiro/specs/02-ingestion-indexing/requirements.md",
+   "source": "document:.kiro/specs/02-ingestion-indexing/tasks.md",
+   "target": "document:.kiro/specs/02-ingestion-indexing/design.md",
    "type": "related",
    "direction": "forward",
    "weight": 0.5

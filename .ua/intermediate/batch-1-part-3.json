@@ -1,1227 +1,1605 @@
 {
  "nodes": [
   {
-   "id": "file:agents/shared/guardrail.py",
+   "id": "file:agents/technical/agent.py",
    "type": "file",
-   "name": "guardrail.py",
-   "filePath": "agents/shared/guardrail.py",
-   "summary": "Wraps Bedrock ApplyGuardrail to check model-written text against the CDK-provisioned guardrail before storage.",
+   "name": "agent.py",
+   "filePath": "agents/technical/agent.py",
+   "summary": "Technical Specialist agent that retrieves JD chunks per critical gap and generates hard-skill flashcards; also evaluates answers via an AgentCore entry point.",
    "tags": [
-    "guardrail",
-    "safety",
-    "bedrock",
+    "agent",
+    "technical-interview",
+    "entry-point",
+    "bedrock-agentcore"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:agents/technical/agent.py:run_generate",
+   "type": "function",
+   "name": "run_generate",
+   "filePath": "agents/technical/agent.py",
+   "lineRange": [
+    33,
+    46
+   ],
+   "summary": "Generates hard-skill flashcards from JD chunks gathered per critical gap.",
+   "tags": [
+    "generation",
+    "agent-step",
+    "flashcards"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:agents/technical/agent.py:run_evaluate",
+   "type": "function",
+   "name": "run_evaluate",
+   "filePath": "agents/technical/agent.py",
+   "lineRange": [
+    47,
+    58
+   ],
+   "summary": "Evaluates a candidate's answer to a technical card.",
+   "tags": [
+    "evaluation",
+    "agent-step"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:agents/technical/agent.py:handler",
+   "type": "function",
+   "name": "handler",
+   "filePath": "agents/technical/agent.py",
+   "lineRange": [
+    59,
+    85
+   ],
+   "summary": "Runtime entry point that scopes to the tenant, reads the session and dispatches generate or evaluate.",
+   "tags": [
+    "entry-point",
+    "handler",
+    "dispatch"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:agents/technical/agent.py:build_app",
+   "type": "function",
+   "name": "build_app",
+   "filePath": "agents/technical/agent.py",
+   "lineRange": [
+    86,
+    93
+   ],
+   "summary": "Builds the AgentCore Runtime app, importing the SDK lazily.",
+   "tags": [
+    "bedrock-agentcore",
+    "factory",
+    "entry-point"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "class:agents/technical/agent.py:TechnicalSpecialist",
+   "type": "class",
+   "name": "TechnicalSpecialist",
+   "filePath": "agents/technical/agent.py",
+   "lineRange": [
+    20,
+    23
+   ],
+   "summary": "Specialist subclass for technical hard-skill cards.",
+   "tags": [
+    "specialist",
+    "subclass",
+    "technical-interview"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:services/grading/common.py",
+   "type": "file",
+   "name": "common.py",
+   "filePath": "services/grading/common.py",
+   "summary": "Limits and helpers for grading handlers: microsecond UTC timestamps used as grade sort keys and Step Functions execution names.",
+   "tags": [
+    "utility",
+    "grading",
+    "config"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:services/grading/common.py:now_iso",
+   "type": "function",
+   "name": "now_iso",
+   "filePath": "services/grading/common.py",
+   "lineRange": [
+    16,
+    18
+   ],
+   "summary": "UTC timestamp with microseconds used as the grade sort key.",
+   "tags": [
+    "utility",
+    "time"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:services/grading/common.py:execution_name",
+   "type": "function",
+   "name": "execution_name",
+   "filePath": "services/grading/common.py",
+   "lineRange": [
+    21,
+    25
+   ],
+   "summary": "Builds a Step Functions execution name from session id and start time within 80 chars.",
+   "tags": [
+    "utility",
+    "step-functions"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:services/grading/handlers.py",
+   "type": "file",
+   "name": "handlers.py",
+   "filePath": "services/grading/handlers.py",
+   "summary": "Lambda handlers for grading: the POST start-grade and GET grades API routes plus the GradeSession state machine steps that store or fail a grade and notify the user.",
+   "tags": [
+    "api-handler",
+    "lambda",
+    "grading",
+    "step-functions"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:services/grading/handlers.py:_guard",
+   "type": "function",
+   "name": "_guard",
+   "filePath": "services/grading/handlers.py",
+   "lineRange": [
+    17,
+    28
+   ],
+   "summary": "Wraps an API handler to convert ProvisionError and unexpected errors into HTTP responses.",
+   "tags": [
+    "decorator",
+    "error-handling",
+    "api"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:services/grading/handlers.py:start_grade",
+   "type": "function",
+   "name": "start_grade",
+   "filePath": "services/grading/handlers.py",
+   "lineRange": [
+    32,
+    50
+   ],
+   "summary": "POST /sessions/{id}/grade: starts a GradeSession run for the caller's own session and returns 202.",
+   "tags": [
+    "api-handler",
+    "step-functions",
+    "grading"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:services/grading/handlers.py:list_grades",
+   "type": "function",
+   "name": "list_grades",
+   "filePath": "services/grading/handlers.py",
+   "lineRange": [
+    54,
+    83
+   ],
+   "summary": "GET /sessions/{id}/grades: returns the caller's grades for a session and the trend.",
+   "tags": [
+    "api-handler",
+    "dynamodb",
+    "grading"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:services/grading/handlers.py:_trend",
+   "type": "function",
+   "name": "_trend",
+   "filePath": "services/grading/handlers.py",
+   "lineRange": [
+    103,
+    120
+   ],
+   "summary": "Builds oldest-first chart points from the user's latest grades.",
+   "tags": [
+    "grading",
     "utility"
    ],
    "complexity": "simple"
   },
   {
-   "id": "file:agents/shared/jd_tools.py",
-   "type": "file",
-   "name": "jd_tools.py",
-   "filePath": "agents/shared/jd_tools.py",
-   "summary": "Shared job-description retrieval tool scoped to a user and session, used by JD-reading specialists.",
-   "tags": [
-    "tools",
-    "retrieval",
-    "tenant-scoped",
-    "shared"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "file:agents/shared/model.py",
-   "type": "file",
-   "name": "model.py",
-   "filePath": "agents/shared/model.py",
-   "summary": "Bedrock Converse adapter exposing the complete(system, user) interface, with the model id read from a caller-named env var.",
-   "tags": [
-    "bedrock",
-    "adapter",
-    "model",
-    "shared"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "file:agents/shared/postchecks.py",
-   "type": "file",
-   "name": "postchecks.py",
-   "filePath": "agents/shared/postchecks.py",
-   "summary": "Post-schema quality checks on generated cards and evaluations, returning plain-English problems used for a model retry.",
-   "tags": [
-    "validation",
-    "quality-check",
-    "shared",
-    "cards"
-   ],
-   "complexity": "moderate"
-  },
-  {
-   "id": "file:agents/shared/retrieval.py",
-   "type": "file",
-   "name": "retrieval.py",
-   "filePath": "agents/shared/retrieval.py",
-   "summary": "Single gateway for Knowledge Base retrieval that always builds a user- and version-scoped metadata filter.",
-   "tags": [
-    "retrieval",
-    "knowledge-base",
-    "security",
-    "shared"
-   ],
-   "complexity": "moderate"
-  },
-  {
-   "id": "file:agents/shared/specialist.py",
-   "type": "file",
-   "name": "specialist.py",
-   "filePath": "agents/shared/specialist.py",
-   "summary": "Base class for card specialists handling prompt composition, model calls, schema validation, post-checks, guardrail checks and one retry for card generation and answer evaluation.",
-   "tags": [
-    "base-class",
-    "agent",
-    "validation",
-    "shared",
-    "guardrail"
-   ],
-   "complexity": "moderate"
-  },
-  {
-   "id": "file:agents/shared/state.py",
-   "type": "file",
-   "name": "state.py",
-   "filePath": "agents/shared/state.py",
-   "summary": "Typed DynamoDB helpers for SessionState and GradingHistory with tenant-scoped credentials, covering session reads, gap analysis, tab lifecycle, progress and mode updates.",
-   "tags": [
-    "data-access",
-    "dynamodb",
-    "state",
-    "tenant-scoped",
-    "shared"
-   ],
-   "complexity": "complex"
-  },
-  {
-   "id": "class:agents/shared/guardrail.py:Verdict",
-   "type": "class",
-   "name": "Verdict",
-   "filePath": "agents/shared/guardrail.py",
-   "lineRange": [
-    23,
-    25
-   ],
-   "summary": "Result of a guardrail check.",
-   "tags": [
-    "data-model",
-    "python"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "function:agents/shared/guardrail.py:guardrail_id",
+   "id": "function:services/grading/handlers.py:_event_grade",
    "type": "function",
-   "name": "guardrail_id",
-   "filePath": "agents/shared/guardrail.py",
+   "name": "_event_grade",
+   "filePath": "services/grading/handlers.py",
    "lineRange": [
-    35,
-    36
+    123,
+    134
    ],
-   "summary": "Returns the configured guardrail id.",
+   "summary": "Shapes a grade for the WebSocket event, trimming long feedback.",
    "tags": [
-    "config",
-    "python"
+    "serialization",
+    "websocket"
    ],
    "complexity": "simple"
   },
   {
-   "id": "function:agents/shared/guardrail.py:apply",
+   "id": "function:services/grading/handlers.py:write_grade",
    "type": "function",
-   "name": "apply",
-   "filePath": "agents/shared/guardrail.py",
+   "name": "write_grade",
+   "filePath": "services/grading/handlers.py",
    "lineRange": [
-    39,
-    54
-   ],
-   "summary": "Checks text against the Bedrock guardrail with grounding sources.",
-   "tags": [
-    "guardrail",
-    "safety",
-    "python"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "class:agents/shared/jd_tools.py:Context",
-   "type": "class",
-   "name": "Context",
-   "filePath": "agents/shared/jd_tools.py",
-   "lineRange": [
-    10,
-    12
-   ],
-   "summary": "Scope record for user and session.",
-   "tags": [
-    "data-model",
-    "scope",
-    "python"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "class:agents/shared/jd_tools.py:JDTools",
-   "type": "class",
-   "name": "JDTools",
-   "filePath": "agents/shared/jd_tools.py",
-   "lineRange": [
-    13,
-    24
-   ],
-   "summary": "Scoped JD retrieval tool.",
-   "tags": [
-    "class",
-    "tools",
-    "retrieval"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "class:agents/shared/model.py:BedrockModel",
-   "type": "class",
-   "name": "BedrockModel",
-   "filePath": "agents/shared/model.py",
-   "lineRange": [
-    9,
-    23
-   ],
-   "summary": "Claude via Bedrock Converse behind complete(system, user).",
-   "tags": [
-    "class",
-    "bedrock",
-    "adapter"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "function:agents/shared/postchecks.py:word_count",
-   "type": "function",
-   "name": "word_count",
-   "filePath": "agents/shared/postchecks.py",
-   "lineRange": [
-    18,
-    19
-   ],
-   "summary": "Counts words in text.",
-   "tags": [
-    "utility",
-    "python"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "function:agents/shared/postchecks.py:normalise",
-   "type": "function",
-   "name": "normalise",
-   "filePath": "agents/shared/postchecks.py",
-   "lineRange": [
-    22,
-    25
-   ],
-   "summary": "Normalises text into lowercase singular tokens.",
-   "tags": [
-    "utility",
-    "text",
-    "python"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "function:agents/shared/postchecks.py:covered_overlap",
-   "type": "function",
-   "name": "covered_overlap",
-   "filePath": "agents/shared/postchecks.py",
-   "lineRange": [
-    28,
-    36
-   ],
-   "summary": "Finds covered topics repeated in a question.",
-   "tags": [
-    "quality-check",
-    "python"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "function:agents/shared/postchecks.py:check_card",
-   "type": "function",
-   "name": "check_card",
-   "filePath": "agents/shared/postchecks.py",
-   "lineRange": [
-    39,
-    64
-   ],
-   "summary": "Lists problems with one schema-valid card.",
-   "tags": [
-    "validation",
-    "cards",
-    "python"
-   ],
-   "complexity": "moderate"
-  },
-  {
-   "id": "function:agents/shared/postchecks.py:check_cards",
-   "type": "function",
-   "name": "check_cards",
-   "filePath": "agents/shared/postchecks.py",
-   "lineRange": [
-    67,
-    78
-   ],
-   "summary": "Runs card checks across a card list.",
-   "tags": [
-    "validation",
-    "cards",
-    "python"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "function:agents/shared/postchecks.py:sentence_count",
-   "type": "function",
-   "name": "sentence_count",
-   "filePath": "agents/shared/postchecks.py",
-   "lineRange": [
-    81,
-    82
-   ],
-   "summary": "Counts sentences in text.",
-   "tags": [
-    "utility",
-    "python"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "function:agents/shared/postchecks.py:check_evaluation",
-   "type": "function",
-   "name": "check_evaluation",
-   "filePath": "agents/shared/postchecks.py",
-   "lineRange": [
-    85,
-    123
-   ],
-   "summary": "Lists problems with an evaluation result for a card.",
-   "tags": [
-    "validation",
-    "evaluation",
-    "python"
-   ],
-   "complexity": "moderate"
-  },
-  {
-   "id": "function:agents/shared/retrieval.py:build_filter",
-   "type": "function",
-   "name": "build_filter",
-   "filePath": "agents/shared/retrieval.py",
-   "lineRange": [
-    20,
-    40
-   ],
-   "summary": "Builds the metadata filter for one user's chunks at one version.",
-   "tags": [
-    "security",
-    "filter",
-    "python"
-   ],
-   "complexity": "moderate"
-  },
-  {
-   "id": "function:agents/shared/retrieval.py:retrieve",
-   "type": "function",
-   "name": "retrieve",
-   "filePath": "agents/shared/retrieval.py",
-   "lineRange": [
-    43,
-    80
-   ],
-   "summary": "Queries the Knowledge Base with a scoped filter and returns chunks.",
-   "tags": [
-    "retrieval",
-    "knowledge-base",
-    "python"
-   ],
-   "complexity": "moderate"
-  },
-  {
-   "id": "class:agents/shared/specialist.py:SpecialistError",
-   "type": "class",
-   "name": "SpecialistError",
-   "filePath": "agents/shared/specialist.py",
-   "lineRange": [
-    22,
-    23
-   ],
-   "summary": "Raised when model output fails validation twice.",
-   "tags": [
-    "exception",
-    "python"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "function:agents/shared/specialist.py:order_key",
-   "type": "function",
-   "name": "order_key",
-   "filePath": "agents/shared/specialist.py",
-   "lineRange": [
-    32,
-    34
-   ],
-   "summary": "Natural sort key for bullet ids.",
-   "tags": [
-    "utility",
-    "sorting",
-    "python"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "class:agents/shared/specialist.py:Specialist",
-   "type": "class",
-   "name": "Specialist",
-   "filePath": "agents/shared/specialist.py",
-   "lineRange": [
-    37,
-    196
-   ],
-   "summary": "Base specialist with generate_cards and evaluate, schema and post-checks, guardrail blocking and one retry.",
-   "tags": [
-    "base-class",
-    "validation",
-    "guardrail"
-   ],
-   "complexity": "complex"
-  },
-  {
-   "id": "function:agents/shared/state.py:use_tenant",
-   "type": "function",
-   "name": "use_tenant",
-   "filePath": "agents/shared/state.py",
-   "lineRange": [
-    23,
-    49
-   ],
-   "summary": "Switches DynamoDB access to credentials scoped to a user via a tagged role session.",
-   "tags": [
-    "security",
-    "tenant-isolation",
-    "python"
-   ],
-   "complexity": "moderate"
-  },
-  {
-   "id": "function:agents/shared/state.py:table",
-   "type": "function",
-   "name": "table",
-   "filePath": "agents/shared/state.py",
-   "lineRange": [
-    62,
-    64
-   ],
-   "summary": "Returns the SessionState table under tenant credentials.",
-   "tags": [
-    "dynamodb",
-    "python"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "function:agents/shared/state.py:grading_table",
-   "type": "function",
-   "name": "grading_table",
-   "filePath": "agents/shared/state.py",
-   "lineRange": [
-    67,
-    69
-   ],
-   "summary": "Returns the GradingHistory table under tenant credentials.",
-   "tags": [
-    "dynamodb",
-    "python"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "function:agents/shared/state.py:read_session",
-   "type": "function",
-   "name": "read_session",
-   "filePath": "agents/shared/state.py",
-   "lineRange": [
-    72,
-    75
-   ],
-   "summary": "Reads a user's session row.",
-   "tags": [
-    "dynamodb",
-    "read",
-    "python"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "function:agents/shared/state.py:read_recent_grades",
-   "type": "function",
-   "name": "read_recent_grades",
-   "filePath": "agents/shared/state.py",
-   "lineRange": [
-    78,
-    89
-   ],
-   "summary": "Queries the user's latest grades newest first.",
-   "tags": [
-    "dynamodb",
-    "read",
-    "python"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "function:agents/shared/state.py:write_gap_analysis",
-   "type": "function",
-   "name": "write_gap_analysis",
-   "filePath": "agents/shared/state.py",
-   "lineRange": [
-    92,
-    108
-   ],
-   "summary": "Validates and stores a gap analysis on an existing session row.",
-   "tags": [
-    "dynamodb",
-    "write",
-    "python"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "function:agents/shared/state.py:_update_with_progress",
-   "type": "function",
-   "name": "_update_with_progress",
-   "filePath": "agents/shared/state.py",
-   "lineRange": [
-    133,
-    151
-   ],
-   "summary": "Runs an update that sets tab_progress, creating the map for older sessions.",
-   "tags": [
-    "dynamodb",
-    "compat",
-    "python"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "function:agents/shared/state.py:read_topic_coverage",
-   "type": "function",
-   "name": "read_topic_coverage",
-   "filePath": "agents/shared/state.py",
-   "lineRange": [
-    154,
-    156
-   ],
-   "summary": "Reads recorded topic coverage for a session.",
-   "tags": [
-    "dynamodb",
-    "read",
-    "python"
-   ],
-   "complexity": "simple"
-  },
-  {
-   "id": "function:agents/shared/state.py:set_tab_status",
-   "type": "function",
-   "name": "set_tab_status",
-   "filePath": "agents/shared/state.py",
-   "lineRange": [
-    159,
+    137,
     171
    ],
-   "summary": "Sets one tab's status.",
+   "summary": "State machine step that validates and stores a grade once, then notifies the user.",
    "tags": [
+    "step-functions",
     "dynamodb",
-    "write",
-    "python"
+    "idempotency"
    ],
-   "complexity": "simple"
+   "complexity": "moderate"
   },
   {
-   "id": "function:agents/shared/state.py:begin_tab",
+   "id": "function:services/grading/handlers.py:fail_grade",
    "type": "function",
-   "name": "begin_tab",
-   "filePath": "agents/shared/state.py",
+   "name": "fail_grade",
+   "filePath": "services/grading/handlers.py",
    "lineRange": [
     174,
-    200
+    182
    ],
-   "summary": "Marks a tab provisioning unless it already has cards or is in use.",
+   "summary": "State machine step that tells the user grading failed without exposing error text.",
    "tags": [
-    "tab-lifecycle",
-    "conditional-write",
-    "python"
-   ],
-   "complexity": "moderate"
-  },
-  {
-   "id": "function:agents/shared/state.py:set_progress",
-   "type": "function",
-   "name": "set_progress",
-   "filePath": "agents/shared/state.py",
-   "lineRange": [
-    203,
-    238
-   ],
-   "summary": "Records a provisioning tab's percent and step.",
-   "tags": [
-    "progress",
-    "conditional-write",
-    "python"
-   ],
-   "complexity": "moderate"
-  },
-  {
-   "id": "function:agents/shared/state.py:fail_tab",
-   "type": "function",
-   "name": "fail_tab",
-   "filePath": "agents/shared/state.py",
-   "lineRange": [
-    241,
-    260
-   ],
-   "summary": "Marks a provisioning tab failed.",
-   "tags": [
-    "tab-lifecycle",
-    "conditional-write",
-    "python"
-   ],
-   "complexity": "moderate"
-  },
-  {
-   "id": "function:agents/shared/state.py:write_tab",
-   "type": "function",
-   "name": "write_tab",
-   "filePath": "agents/shared/state.py",
-   "lineRange": [
-    263,
-    297
-   ],
-   "summary": "Validates and appends a tab's cards and marks it ready in one update.",
-   "tags": [
-    "tab-lifecycle",
-    "write",
-    "python"
-   ],
-   "complexity": "moderate"
-  },
-  {
-   "id": "function:agents/shared/state.py:set_mode",
-   "type": "function",
-   "name": "set_mode",
-   "filePath": "agents/shared/state.py",
-   "lineRange": [
-    300,
-    311
-   ],
-   "summary": "Changes the session mode.",
-   "tags": [
-    "dynamodb",
-    "write",
-    "python"
+    "step-functions",
+    "notification",
+    "error-handling"
    ],
    "complexity": "simple"
+  },
+  {
+   "id": "file:services/provisioning/__init__.py",
+   "type": "file",
+   "name": "__init__.py",
+   "filePath": "services/provisioning/__init__.py",
+   "summary": "Package marker documenting the provisioning Lambda handlers (agent calls, tab writes, mode change, WebSocket).",
+   "tags": [
+    "package",
+    "barrel",
+    "lambda"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:services/provisioning/aws.py",
+   "type": "file",
+   "name": "aws.py",
+   "filePath": "services/provisioning/aws.py",
+   "summary": "Cached boto3 client factories (DynamoDB, API Gateway WebSocket management, AgentCore, Step Functions) that tests monkeypatch.",
+   "tags": [
+    "aws-clients",
+    "boto3",
+    "utility",
+    "factory"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:services/provisioning/common.py",
+   "type": "file",
+   "name": "common.py",
+   "filePath": "services/provisioning/common.py",
+   "summary": "Shared environment access, HTTP response building, Cognito user-id extraction and JSON body parsing for provisioning handlers.",
+   "tags": [
+    "utility",
+    "api",
+    "validation",
+    "lambda"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:services/provisioning/common.py:env",
+   "type": "function",
+   "name": "env",
+   "filePath": "services/provisioning/common.py",
+   "lineRange": [
+    18,
+    22
+   ],
+   "summary": "Reads a required environment variable.",
+   "tags": [
+    "config",
+    "utility"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:services/provisioning/common.py:response",
+   "type": "function",
+   "name": "response",
+   "filePath": "services/provisioning/common.py",
+   "lineRange": [
+    25,
+    30
+   ],
+   "summary": "Builds an API Gateway JSON response.",
+   "tags": [
+    "api",
+    "utility"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:services/provisioning/common.py:user_id_from_event",
+   "type": "function",
+   "name": "user_id_from_event",
+   "filePath": "services/provisioning/common.py",
+   "lineRange": [
+    37,
+    45
+   ],
+   "summary": "Extracts and validates the Cognito sub claim from the API Gateway event.",
+   "tags": [
+    "authentication",
+    "cognito",
+    "validation"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:services/provisioning/common.py:parse_json_body",
+   "type": "function",
+   "name": "parse_json_body",
+   "filePath": "services/provisioning/common.py",
+   "lineRange": [
+    48,
+    58
+   ],
+   "summary": "Parses and validates a JSON object request body.",
+   "tags": [
+    "parsing",
+    "validation",
+    "api"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "class:services/provisioning/common.py:ProvisionError",
+   "type": "class",
+   "name": "ProvisionError",
+   "filePath": "services/provisioning/common.py",
+   "lineRange": [
+    9,
+    15
+   ],
+   "summary": "Caller-fixable error carrying an HTTP status code.",
+   "tags": [
+    "error",
+    "api"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:services/provisioning/handlers.py",
+   "type": "file",
+   "name": "handlers.py",
+   "filePath": "services/provisioning/handlers.py",
+   "summary": "Lambda entry points for the ProvisionSession state machine (invoke agent, plan/mark/write tabs, report progress), session mode PATCH, tab retry route and WebSocket connect/disconnect/authorize.",
+   "tags": [
+    "api-handler",
+    "lambda",
+    "step-functions",
+    "websocket",
+    "authentication"
+   ],
+   "complexity": "complex"
+  },
+  {
+   "id": "function:services/provisioning/handlers.py:invoke_agent",
+   "type": "function",
+   "name": "invoke_agent",
+   "filePath": "services/provisioning/handlers.py",
+   "lineRange": [
+    54,
+    77
+   ],
+   "summary": "Invokes one AgentCore agent runtime with a scoped payload and raises on agent errors.",
+   "tags": [
+    "lambda",
+    "bedrock-agentcore",
+    "step-functions"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:services/provisioning/handlers.py:mark_tab",
+   "type": "function",
+   "name": "mark_tab",
+   "filePath": "services/provisioning/handlers.py",
+   "lineRange": [
+    80,
+    101
+   ],
+   "summary": "Sets one or more tabs to provisioning or failed and notifies on failure.",
+   "tags": [
+    "step-functions",
+    "state-management"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:services/provisioning/handlers.py:plan_tabs",
+   "type": "function",
+   "name": "plan_tabs",
+   "filePath": "services/provisioning/handlers.py",
+   "lineRange": [
+    104,
+    122
+   ],
+   "summary": "First ProvisionSession step deciding which tabs to build so re-runs add no cards.",
+   "tags": [
+    "step-functions",
+    "planning",
+    "idempotency"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:services/provisioning/handlers.py:report_progress",
+   "type": "function",
+   "name": "report_progress",
+   "filePath": "services/provisioning/handlers.py",
+   "lineRange": [
+    129,
+    153
+   ],
+   "summary": "Records a finished stage for tabs and pushes progress events.",
+   "tags": [
+    "step-functions",
+    "progress",
+    "websocket"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:services/provisioning/handlers.py:write_tab",
+   "type": "function",
+   "name": "write_tab",
+   "filePath": "services/provisioning/handlers.py",
+   "lineRange": [
+    156,
+    177
+   ],
+   "summary": "Validates and stores a specialist's cards (and company brief), then notifies the user.",
+   "tags": [
+    "step-functions",
+    "validation",
+    "state-management"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:services/provisioning/handlers.py:_guard",
+   "type": "function",
+   "name": "_guard",
+   "filePath": "services/provisioning/handlers.py",
+   "lineRange": [
+    180,
+    191
+   ],
+   "summary": "Wraps API handlers to map errors to HTTP responses.",
+   "tags": [
+    "decorator",
+    "error-handling",
+    "api"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:services/provisioning/handlers.py:patch_session",
+   "type": "function",
+   "name": "patch_session",
+   "filePath": "services/provisioning/handlers.py",
+   "lineRange": [
+    195,
+    209
+   ],
+   "summary": "PATCH /sessions/{id}: changes the mode of the caller's own session.",
+   "tags": [
+    "api-handler",
+    "state-management"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:services/provisioning/handlers.py:retry_tab_route",
+   "type": "function",
+   "name": "retry_tab_route",
+   "filePath": "services/provisioning/handlers.py",
+   "lineRange": [
+    213,
+    233
+   ],
+   "summary": "POST /sessions/{id}/tabs/{tab}/retry: rebuilds one failed or stalled tab.",
+   "tags": [
+    "api-handler",
+    "retry"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:services/provisioning/handlers.py:ws_connect",
+   "type": "function",
+   "name": "ws_connect",
+   "filePath": "services/provisioning/handlers.py",
+   "lineRange": [
+    236,
+    246
+   ],
+   "summary": "WebSocket $connect handler storing the connection for the authorized user.",
+   "tags": [
+    "websocket",
+    "lambda"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:services/provisioning/handlers.py:ws_disconnect",
+   "type": "function",
+   "name": "ws_disconnect",
+   "filePath": "services/provisioning/handlers.py",
+   "lineRange": [
+    249,
+    253
+   ],
+   "summary": "WebSocket $disconnect handler removing the connection.",
+   "tags": [
+    "websocket",
+    "lambda"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:services/provisioning/handlers.py:_claims",
+   "type": "function",
+   "name": "_claims",
+   "filePath": "services/provisioning/handlers.py",
+   "lineRange": [
+    275,
+    294
+   ],
+   "summary": "Verifies a Cognito JWT against the user pool JWKS and returns its claims.",
+   "tags": [
+    "authentication",
+    "jwt",
+    "security"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:services/provisioning/handlers.py:ws_authorize",
+   "type": "function",
+   "name": "ws_authorize",
+   "filePath": "services/provisioning/handlers.py",
+   "lineRange": [
+    297,
+    316
+   ],
+   "summary": "REQUEST authorizer for WebSocket $connect reading the Cognito token from the query string.",
+   "tags": [
+    "authentication",
+    "websocket",
+    "security"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "file:services/provisioning/notify.py",
+   "type": "file",
+   "name": "notify.py",
+   "filePath": "services/provisioning/notify.py",
+   "summary": "Pushes typed events to all of a user's open WebSocket connections, with a quiet variant that never fails the caller.",
+   "tags": [
+    "websocket",
+    "notification",
+    "service"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:services/provisioning/notify.py:push",
+   "type": "function",
+   "name": "push",
+   "filePath": "services/provisioning/notify.py",
+   "lineRange": [
+    13,
+    36
+   ],
+   "summary": "Sends a typed event to every open socket of a user and prunes gone connections.",
+   "tags": [
+    "websocket",
+    "notification"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:services/provisioning/notify.py:push_quietly",
+   "type": "function",
+   "name": "push_quietly",
+   "filePath": "services/provisioning/notify.py",
+   "lineRange": [
+    39,
+    45
+   ],
+   "summary": "Like push, but swallows notification errors.",
+   "tags": [
+    "websocket",
+    "notification",
+    "error-handling"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:services/provisioning/progress.py",
+   "type": "file",
+   "name": "progress.py",
+   "filePath": "services/provisioning/progress.py",
+   "summary": "Fixed progress stages (percent and label) for a tab being built, so progress never carries model or card content.",
+   "tags": [
+    "progress",
+    "config",
+    "utility"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:services/provisioning/progress.py:stage_value",
+   "type": "function",
+   "name": "stage_value",
+   "filePath": "services/provisioning/progress.py",
+   "lineRange": [
+    25,
+    33
+   ],
+   "summary": "Returns the fixed (percent, label) for a tab's stage.",
+   "tags": [
+    "progress",
+    "utility"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:services/provisioning/retry.py",
+   "type": "file",
+   "name": "retry.py",
+   "filePath": "services/provisioning/retry.py",
+   "summary": "Detects stalled tab provisioning and restarts a ProvisionSession execution for one failed or stalled tab.",
+   "tags": [
+    "retry",
+    "step-functions",
+    "resilience",
+    "service"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:services/provisioning/retry.py:is_stalled",
+   "type": "function",
+   "name": "is_stalled",
+   "filePath": "services/provisioning/retry.py",
+   "lineRange": [
+    46,
+    61
+   ],
+   "summary": "Decides whether a tab is waiting on a provisioning run that is not making progress.",
+   "tags": [
+    "retry",
+    "resilience",
+    "step-functions"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:services/provisioning/retry.py:retry_tab",
+   "type": "function",
+   "name": "retry_tab",
+   "filePath": "services/provisioning/retry.py",
+   "lineRange": [
+    64,
+    96
+   ],
+   "summary": "Starts a ProvisionSession execution that rebuilds only one failed or stalled tab.",
+   "tags": [
+    "retry",
+    "step-functions",
+    "service"
+   ],
+   "complexity": "moderate"
   }
  ],
  "edges": [
   {
-   "source": "file:agents/shared/jd_tools.py",
+   "source": "file:agents/technical/agent.py",
+   "target": "function:agents/technical/agent.py:run_generate",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/technical/agent.py",
+   "target": "function:agents/technical/agent.py:run_generate",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/technical/agent.py",
+   "target": "function:agents/technical/agent.py:run_evaluate",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/technical/agent.py",
+   "target": "function:agents/technical/agent.py:run_evaluate",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/technical/agent.py",
+   "target": "function:agents/technical/agent.py:handler",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/technical/agent.py",
+   "target": "function:agents/technical/agent.py:handler",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/technical/agent.py",
+   "target": "function:agents/technical/agent.py:build_app",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/technical/agent.py",
+   "target": "function:agents/technical/agent.py:build_app",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/technical/agent.py",
+   "target": "class:agents/technical/agent.py:TechnicalSpecialist",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:agents/technical/agent.py",
+   "target": "class:agents/technical/agent.py:TechnicalSpecialist",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:services/grading/common.py",
+   "target": "function:services/grading/common.py:now_iso",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/grading/common.py",
+   "target": "function:services/grading/common.py:now_iso",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:services/grading/common.py",
+   "target": "function:services/grading/common.py:execution_name",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/grading/common.py",
+   "target": "function:services/grading/common.py:execution_name",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:services/grading/handlers.py",
+   "target": "function:services/grading/handlers.py:_guard",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/grading/handlers.py",
+   "target": "function:services/grading/handlers.py:start_grade",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/grading/handlers.py",
+   "target": "function:services/grading/handlers.py:start_grade",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:services/grading/handlers.py",
+   "target": "function:services/grading/handlers.py:list_grades",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/grading/handlers.py",
+   "target": "function:services/grading/handlers.py:list_grades",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:services/grading/handlers.py",
+   "target": "function:services/grading/handlers.py:_trend",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/grading/handlers.py",
+   "target": "function:services/grading/handlers.py:_event_grade",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/grading/handlers.py",
+   "target": "function:services/grading/handlers.py:write_grade",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/grading/handlers.py",
+   "target": "function:services/grading/handlers.py:write_grade",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:services/grading/handlers.py",
+   "target": "function:services/grading/handlers.py:fail_grade",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/grading/handlers.py",
+   "target": "function:services/grading/handlers.py:fail_grade",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:services/provisioning/common.py",
+   "target": "function:services/provisioning/common.py:env",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/provisioning/common.py",
+   "target": "function:services/provisioning/common.py:env",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:services/provisioning/common.py",
+   "target": "function:services/provisioning/common.py:response",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/provisioning/common.py",
+   "target": "function:services/provisioning/common.py:response",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:services/provisioning/common.py",
+   "target": "function:services/provisioning/common.py:user_id_from_event",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/provisioning/common.py",
+   "target": "function:services/provisioning/common.py:user_id_from_event",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:services/provisioning/common.py",
+   "target": "function:services/provisioning/common.py:parse_json_body",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/provisioning/common.py",
+   "target": "function:services/provisioning/common.py:parse_json_body",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:services/provisioning/common.py",
+   "target": "class:services/provisioning/common.py:ProvisionError",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/provisioning/common.py",
+   "target": "class:services/provisioning/common.py:ProvisionError",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:services/provisioning/handlers.py",
+   "target": "function:services/provisioning/handlers.py:invoke_agent",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/provisioning/handlers.py",
+   "target": "function:services/provisioning/handlers.py:invoke_agent",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:services/provisioning/handlers.py",
+   "target": "function:services/provisioning/handlers.py:mark_tab",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/provisioning/handlers.py",
+   "target": "function:services/provisioning/handlers.py:mark_tab",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:services/provisioning/handlers.py",
+   "target": "function:services/provisioning/handlers.py:plan_tabs",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/provisioning/handlers.py",
+   "target": "function:services/provisioning/handlers.py:plan_tabs",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:services/provisioning/handlers.py",
+   "target": "function:services/provisioning/handlers.py:report_progress",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/provisioning/handlers.py",
+   "target": "function:services/provisioning/handlers.py:report_progress",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:services/provisioning/handlers.py",
+   "target": "function:services/provisioning/handlers.py:write_tab",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/provisioning/handlers.py",
+   "target": "function:services/provisioning/handlers.py:write_tab",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:services/provisioning/handlers.py",
+   "target": "function:services/provisioning/handlers.py:_guard",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/provisioning/handlers.py",
+   "target": "function:services/provisioning/handlers.py:patch_session",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/provisioning/handlers.py",
+   "target": "function:services/provisioning/handlers.py:patch_session",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:services/provisioning/handlers.py",
+   "target": "function:services/provisioning/handlers.py:retry_tab_route",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/provisioning/handlers.py",
+   "target": "function:services/provisioning/handlers.py:retry_tab_route",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:services/provisioning/handlers.py",
+   "target": "function:services/provisioning/handlers.py:ws_connect",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/provisioning/handlers.py",
+   "target": "function:services/provisioning/handlers.py:ws_connect",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:services/provisioning/handlers.py",
+   "target": "function:services/provisioning/handlers.py:ws_disconnect",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/provisioning/handlers.py",
+   "target": "function:services/provisioning/handlers.py:ws_disconnect",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:services/provisioning/handlers.py",
+   "target": "function:services/provisioning/handlers.py:_claims",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/provisioning/handlers.py",
+   "target": "function:services/provisioning/handlers.py:ws_authorize",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/provisioning/handlers.py",
+   "target": "function:services/provisioning/handlers.py:ws_authorize",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:services/provisioning/notify.py",
+   "target": "function:services/provisioning/notify.py:push",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/provisioning/notify.py",
+   "target": "function:services/provisioning/notify.py:push",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:services/provisioning/notify.py",
+   "target": "function:services/provisioning/notify.py:push_quietly",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/provisioning/notify.py",
+   "target": "function:services/provisioning/notify.py:push_quietly",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:services/provisioning/progress.py",
+   "target": "function:services/provisioning/progress.py:stage_value",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/provisioning/progress.py",
+   "target": "function:services/provisioning/progress.py:stage_value",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:services/provisioning/retry.py",
+   "target": "function:services/provisioning/retry.py:is_stalled",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/provisioning/retry.py",
+   "target": "function:services/provisioning/retry.py:is_stalled",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:services/provisioning/retry.py",
+   "target": "function:services/provisioning/retry.py:retry_tab",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:services/provisioning/retry.py",
+   "target": "function:services/provisioning/retry.py:retry_tab",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:agents/technical/agent.py",
    "target": "file:agents/shared/__init__.py",
    "type": "imports",
    "direction": "forward",
    "weight": 0.7
   },
   {
-   "source": "file:agents/shared/jd_tools.py",
-   "target": "file:agents/shared/retrieval.py",
+   "source": "file:agents/technical/agent.py",
+   "target": "file:agents/shared/jd_tools.py",
    "type": "imports",
    "direction": "forward",
    "weight": 0.7
   },
   {
-   "source": "file:agents/shared/specialist.py",
-   "target": "file:agents/shared/contract.py",
+   "source": "file:agents/technical/agent.py",
+   "target": "file:agents/shared/model.py",
    "type": "imports",
    "direction": "forward",
    "weight": 0.7
   },
   {
-   "source": "file:agents/shared/specialist.py",
-   "target": "file:agents/shared/guardrail.py",
+   "source": "file:agents/technical/agent.py",
+   "target": "file:agents/shared/specialist.py",
    "type": "imports",
    "direction": "forward",
    "weight": 0.7
   },
   {
-   "source": "file:agents/shared/specialist.py",
-   "target": "file:agents/shared/postchecks.py",
-   "type": "imports",
-   "direction": "forward",
-   "weight": 0.7
-  },
-  {
-   "source": "file:agents/shared/specialist.py",
+   "source": "file:agents/technical/agent.py",
    "target": "file:agents/shared/state.py",
    "type": "imports",
    "direction": "forward",
    "weight": 0.7
   },
   {
-   "source": "file:agents/shared/specialist.py",
+   "source": "file:services/grading/handlers.py",
+   "target": "file:agents/shared/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:services/grading/handlers.py",
+   "target": "file:agents/shared/state.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:services/grading/handlers.py",
    "target": "file:agents/shared/validate.py",
    "type": "imports",
    "direction": "forward",
    "weight": 0.7
   },
   {
-   "source": "file:agents/shared/state.py",
+   "source": "file:services/grading/handlers.py",
+   "target": "file:services/grading/common.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:services/grading/handlers.py",
+   "target": "file:services/provisioning/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:services/grading/handlers.py",
+   "target": "file:services/provisioning/aws.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:services/grading/handlers.py",
+   "target": "file:services/provisioning/common.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:services/grading/handlers.py",
+   "target": "file:services/provisioning/notify.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:services/provisioning/handlers.py",
+   "target": "file:agents/shared/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:services/provisioning/handlers.py",
+   "target": "file:agents/shared/state.py",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:services/provisioning/handlers.py",
    "target": "file:agents/shared/validate.py",
    "type": "imports",
    "direction": "forward",
    "weight": 0.7
   },
   {
-   "source": "file:agents/shared/guardrail.py",
-   "target": "class:agents/shared/guardrail.py:Verdict",
-   "type": "contains",
+   "source": "file:services/provisioning/handlers.py",
+   "target": "file:services/provisioning/aws.py",
+   "type": "imports",
    "direction": "forward",
-   "weight": 1.0
+   "weight": 0.7
   },
   {
-   "source": "file:agents/shared/guardrail.py",
-   "target": "class:agents/shared/guardrail.py:Verdict",
-   "type": "exports",
+   "source": "file:services/provisioning/handlers.py",
+   "target": "file:services/provisioning/common.py",
+   "type": "imports",
    "direction": "forward",
-   "weight": 0.8
+   "weight": 0.7
   },
   {
-   "source": "file:agents/shared/guardrail.py",
-   "target": "function:agents/shared/guardrail.py:guardrail_id",
-   "type": "contains",
+   "source": "file:services/provisioning/handlers.py",
+   "target": "file:services/provisioning/notify.py",
+   "type": "imports",
    "direction": "forward",
-   "weight": 1.0
+   "weight": 0.7
   },
   {
-   "source": "file:agents/shared/guardrail.py",
-   "target": "function:agents/shared/guardrail.py:guardrail_id",
-   "type": "exports",
+   "source": "file:services/provisioning/handlers.py",
+   "target": "file:services/provisioning/progress.py",
+   "type": "imports",
    "direction": "forward",
-   "weight": 0.8
+   "weight": 0.7
   },
   {
-   "source": "file:agents/shared/guardrail.py",
-   "target": "function:agents/shared/guardrail.py:apply",
-   "type": "contains",
+   "source": "file:services/provisioning/handlers.py",
+   "target": "file:services/provisioning/retry.py",
+   "type": "imports",
    "direction": "forward",
-   "weight": 1.0
+   "weight": 0.7
   },
   {
-   "source": "file:agents/shared/guardrail.py",
-   "target": "function:agents/shared/guardrail.py:apply",
-   "type": "exports",
+   "source": "file:services/provisioning/notify.py",
+   "target": "file:services/provisioning/aws.py",
+   "type": "imports",
    "direction": "forward",
-   "weight": 0.8
+   "weight": 0.7
   },
   {
-   "source": "file:agents/shared/jd_tools.py",
-   "target": "class:agents/shared/jd_tools.py:Context",
-   "type": "contains",
+   "source": "file:services/provisioning/notify.py",
+   "target": "file:services/provisioning/common.py",
+   "type": "imports",
    "direction": "forward",
-   "weight": 1.0
+   "weight": 0.7
   },
   {
-   "source": "file:agents/shared/jd_tools.py",
-   "target": "class:agents/shared/jd_tools.py:Context",
-   "type": "exports",
+   "source": "file:services/provisioning/retry.py",
+   "target": "file:agents/shared/__init__.py",
+   "type": "imports",
    "direction": "forward",
-   "weight": 0.8
+   "weight": 0.7
   },
   {
-   "source": "file:agents/shared/jd_tools.py",
-   "target": "class:agents/shared/jd_tools.py:JDTools",
-   "type": "contains",
+   "source": "file:services/provisioning/retry.py",
+   "target": "file:agents/shared/state.py",
+   "type": "imports",
    "direction": "forward",
-   "weight": 1.0
+   "weight": 0.7
   },
   {
-   "source": "file:agents/shared/jd_tools.py",
-   "target": "class:agents/shared/jd_tools.py:JDTools",
-   "type": "exports",
+   "source": "file:services/provisioning/retry.py",
+   "target": "file:services/provisioning/aws.py",
+   "type": "imports",
    "direction": "forward",
-   "weight": 0.8
+   "weight": 0.7
   },
   {
-   "source": "file:agents/shared/model.py",
-   "target": "class:agents/shared/model.py:BedrockModel",
-   "type": "contains",
+   "source": "file:services/provisioning/retry.py",
+   "target": "file:services/provisioning/common.py",
+   "type": "imports",
    "direction": "forward",
-   "weight": 1.0
+   "weight": 0.7
   },
   {
-   "source": "file:agents/shared/model.py",
-   "target": "class:agents/shared/model.py:BedrockModel",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:agents/shared/postchecks.py",
-   "target": "function:agents/shared/postchecks.py:word_count",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:agents/shared/postchecks.py",
-   "target": "function:agents/shared/postchecks.py:word_count",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:agents/shared/postchecks.py",
-   "target": "function:agents/shared/postchecks.py:normalise",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:agents/shared/postchecks.py",
-   "target": "function:agents/shared/postchecks.py:normalise",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:agents/shared/postchecks.py",
-   "target": "function:agents/shared/postchecks.py:covered_overlap",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:agents/shared/postchecks.py",
-   "target": "function:agents/shared/postchecks.py:covered_overlap",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:agents/shared/postchecks.py",
-   "target": "function:agents/shared/postchecks.py:check_card",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:agents/shared/postchecks.py",
-   "target": "function:agents/shared/postchecks.py:check_card",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:agents/shared/postchecks.py",
-   "target": "function:agents/shared/postchecks.py:check_cards",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:agents/shared/postchecks.py",
-   "target": "function:agents/shared/postchecks.py:check_cards",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:agents/shared/postchecks.py",
-   "target": "function:agents/shared/postchecks.py:sentence_count",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:agents/shared/postchecks.py",
-   "target": "function:agents/shared/postchecks.py:sentence_count",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:agents/shared/postchecks.py",
-   "target": "function:agents/shared/postchecks.py:check_evaluation",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:agents/shared/postchecks.py",
-   "target": "function:agents/shared/postchecks.py:check_evaluation",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:agents/shared/retrieval.py",
-   "target": "function:agents/shared/retrieval.py:build_filter",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:agents/shared/retrieval.py",
-   "target": "function:agents/shared/retrieval.py:build_filter",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:agents/shared/retrieval.py",
-   "target": "function:agents/shared/retrieval.py:retrieve",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:agents/shared/retrieval.py",
-   "target": "function:agents/shared/retrieval.py:retrieve",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:agents/shared/specialist.py",
-   "target": "class:agents/shared/specialist.py:SpecialistError",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:agents/shared/specialist.py",
-   "target": "class:agents/shared/specialist.py:SpecialistError",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:agents/shared/specialist.py",
-   "target": "function:agents/shared/specialist.py:order_key",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:agents/shared/specialist.py",
-   "target": "function:agents/shared/specialist.py:order_key",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:agents/shared/specialist.py",
+   "source": "class:agents/technical/agent.py:TechnicalSpecialist",
    "target": "class:agents/shared/specialist.py:Specialist",
-   "type": "contains",
+   "type": "inherits",
    "direction": "forward",
-   "weight": 1.0
+   "weight": 0.9
   },
   {
-   "source": "file:agents/shared/specialist.py",
-   "target": "class:agents/shared/specialist.py:Specialist",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:agents/shared/state.py",
+   "source": "function:agents/technical/agent.py:handler",
    "target": "function:agents/shared/state.py:use_tenant",
-   "type": "contains",
+   "type": "calls",
    "direction": "forward",
-   "weight": 1.0
+   "weight": 0.8
   },
   {
-   "source": "file:agents/shared/state.py",
+   "source": "function:agents/technical/agent.py:handler",
+   "target": "function:agents/shared/state.py:read_session",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:services/grading/handlers.py:start_grade",
    "target": "function:agents/shared/state.py:use_tenant",
-   "type": "exports",
+   "type": "calls",
    "direction": "forward",
    "weight": 0.8
   },
   {
-   "source": "file:agents/shared/state.py",
-   "target": "function:agents/shared/state.py:table",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:agents/shared/state.py",
-   "target": "function:agents/shared/state.py:table",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:agents/shared/state.py",
-   "target": "function:agents/shared/state.py:grading_table",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:agents/shared/state.py",
-   "target": "function:agents/shared/state.py:grading_table",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "file:agents/shared/state.py",
+   "source": "function:services/grading/handlers.py:start_grade",
    "target": "function:agents/shared/state.py:read_session",
-   "type": "contains",
+   "type": "calls",
    "direction": "forward",
-   "weight": 1.0
+   "weight": 0.8
   },
   {
-   "source": "file:agents/shared/state.py",
+   "source": "function:services/grading/handlers.py:list_grades",
+   "target": "function:agents/shared/state.py:use_tenant",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:services/grading/handlers.py:list_grades",
    "target": "function:agents/shared/state.py:read_session",
-   "type": "exports",
+   "type": "calls",
    "direction": "forward",
    "weight": 0.8
   },
   {
-   "source": "file:agents/shared/state.py",
-   "target": "function:agents/shared/state.py:read_recent_grades",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:agents/shared/state.py",
-   "target": "function:agents/shared/state.py:read_recent_grades",
-   "type": "exports",
+   "source": "function:services/grading/handlers.py:list_grades",
+   "target": "function:agents/shared/state.py:grading_table",
+   "type": "calls",
    "direction": "forward",
    "weight": 0.8
   },
   {
-   "source": "file:agents/shared/state.py",
-   "target": "function:agents/shared/state.py:write_gap_analysis",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:agents/shared/state.py",
-   "target": "function:agents/shared/state.py:write_gap_analysis",
-   "type": "exports",
+   "source": "function:services/grading/handlers.py:write_grade",
+   "target": "function:agents/shared/validate.py:validate",
+   "type": "calls",
    "direction": "forward",
    "weight": 0.8
   },
   {
-   "source": "file:agents/shared/state.py",
-   "target": "function:agents/shared/state.py:_update_with_progress",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:agents/shared/state.py",
-   "target": "function:agents/shared/state.py:read_topic_coverage",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:agents/shared/state.py",
-   "target": "function:agents/shared/state.py:read_topic_coverage",
-   "type": "exports",
+   "source": "function:services/grading/handlers.py:write_grade",
+   "target": "function:services/provisioning/notify.py:push_quietly",
+   "type": "calls",
    "direction": "forward",
    "weight": 0.8
   },
   {
-   "source": "file:agents/shared/state.py",
-   "target": "function:agents/shared/state.py:set_tab_status",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:agents/shared/state.py",
-   "target": "function:agents/shared/state.py:set_tab_status",
-   "type": "exports",
+   "source": "function:services/grading/handlers.py:fail_grade",
+   "target": "function:services/provisioning/notify.py:push_quietly",
+   "type": "calls",
    "direction": "forward",
    "weight": 0.8
   },
   {
-   "source": "file:agents/shared/state.py",
+   "source": "function:services/provisioning/handlers.py:mark_tab",
    "target": "function:agents/shared/state.py:begin_tab",
-   "type": "contains",
+   "type": "calls",
    "direction": "forward",
-   "weight": 1.0
+   "weight": 0.8
   },
   {
-   "source": "file:agents/shared/state.py",
+   "source": "function:services/provisioning/handlers.py:mark_tab",
+   "target": "function:agents/shared/state.py:fail_tab",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:services/provisioning/handlers.py:mark_tab",
+   "target": "function:services/provisioning/notify.py:push_quietly",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:services/provisioning/handlers.py:plan_tabs",
    "target": "function:agents/shared/state.py:begin_tab",
-   "type": "exports",
+   "type": "calls",
    "direction": "forward",
    "weight": 0.8
   },
   {
-   "source": "file:agents/shared/state.py",
+   "source": "function:services/provisioning/handlers.py:plan_tabs",
+   "target": "function:agents/shared/state.py:read_session",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:services/provisioning/handlers.py:report_progress",
+   "target": "function:services/provisioning/progress.py:stage_value",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:services/provisioning/handlers.py:report_progress",
    "target": "function:agents/shared/state.py:set_progress",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:agents/shared/state.py",
-   "target": "function:agents/shared/state.py:set_progress",
-   "type": "exports",
+   "type": "calls",
    "direction": "forward",
    "weight": 0.8
   },
   {
-   "source": "file:agents/shared/state.py",
-   "target": "function:agents/shared/state.py:fail_tab",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:agents/shared/state.py",
-   "target": "function:agents/shared/state.py:fail_tab",
-   "type": "exports",
+   "source": "function:services/provisioning/handlers.py:report_progress",
+   "target": "function:services/provisioning/notify.py:push_quietly",
+   "type": "calls",
    "direction": "forward",
    "weight": 0.8
   },
   {
-   "source": "file:agents/shared/state.py",
+   "source": "function:services/provisioning/handlers.py:write_tab",
    "target": "function:agents/shared/state.py:write_tab",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:agents/shared/state.py",
-   "target": "function:agents/shared/state.py:write_tab",
-   "type": "exports",
+   "type": "calls",
    "direction": "forward",
    "weight": 0.8
   },
   {
-   "source": "file:agents/shared/state.py",
+   "source": "function:services/provisioning/handlers.py:write_tab",
+   "target": "function:agents/shared/validate.py:validate",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:services/provisioning/handlers.py:write_tab",
+   "target": "function:services/provisioning/notify.py:push_quietly",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:services/provisioning/handlers.py:patch_session",
+   "target": "function:agents/shared/state.py:use_tenant",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:services/provisioning/handlers.py:patch_session",
    "target": "function:agents/shared/state.py:set_mode",
-   "type": "contains",
-   "direction": "forward",
-   "weight": 1.0
-  },
-  {
-   "source": "file:agents/shared/state.py",
-   "target": "function:agents/shared/state.py:set_mode",
-   "type": "exports",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "class:agents/shared/jd_tools.py:JDTools",
-   "target": "function:agents/shared/retrieval.py:retrieve",
    "type": "calls",
    "direction": "forward",
    "weight": 0.8
   },
   {
-   "source": "function:agents/shared/retrieval.py:retrieve",
-   "target": "function:agents/shared/retrieval.py:build_filter",
+   "source": "function:services/provisioning/handlers.py:retry_tab_route",
+   "target": "function:services/provisioning/retry.py:retry_tab",
    "type": "calls",
    "direction": "forward",
    "weight": 0.8
   },
   {
-   "source": "class:agents/shared/specialist.py:Specialist",
-   "target": "function:agents/shared/contract.py:compose",
+   "source": "function:services/provisioning/handlers.py:ws_authorize",
+   "target": "function:services/provisioning/handlers.py:_claims",
    "type": "calls",
    "direction": "forward",
    "weight": 0.8
   },
   {
-   "source": "class:agents/shared/specialist.py:Specialist",
-   "target": "function:agents/shared/validate.py:validate",
+   "source": "function:services/provisioning/notify.py:push_quietly",
+   "target": "function:services/provisioning/notify.py:push",
    "type": "calls",
    "direction": "forward",
    "weight": 0.8
   },
   {
-   "source": "class:agents/shared/specialist.py:Specialist",
-   "target": "function:agents/shared/validate.py:parse_json",
+   "source": "function:services/provisioning/retry.py:retry_tab",
+   "target": "function:agents/shared/state.py:use_tenant",
    "type": "calls",
    "direction": "forward",
    "weight": 0.8
   },
   {
-   "source": "class:agents/shared/specialist.py:Specialist",
-   "target": "function:agents/shared/guardrail.py:apply",
+   "source": "function:services/provisioning/retry.py:retry_tab",
+   "target": "function:agents/shared/state.py:read_session",
    "type": "calls",
    "direction": "forward",
    "weight": 0.8
   },
   {
-   "source": "class:agents/shared/specialist.py:Specialist",
-   "target": "function:agents/shared/postchecks.py:check_cards",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "class:agents/shared/specialist.py:Specialist",
-   "target": "function:agents/shared/postchecks.py:check_evaluation",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "function:agents/shared/postchecks.py:check_cards",
-   "target": "function:agents/shared/postchecks.py:check_card",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "function:agents/shared/postchecks.py:check_evaluation",
-   "target": "function:agents/shared/postchecks.py:check_card",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "function:agents/shared/state.py:write_gap_analysis",
-   "target": "function:agents/shared/validate.py:validate",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "function:agents/shared/state.py:write_tab",
-   "target": "function:agents/shared/validate.py:validate",
-   "type": "calls",
-   "direction": "forward",
-   "weight": 0.8
-  },
-  {
-   "source": "function:agents/shared/state.py:set_progress",
-   "target": "function:agents/shared/state.py:_update_with_progress",
+   "source": "function:services/provisioning/retry.py:retry_tab",
+   "target": "function:services/provisioning/retry.py:is_stalled",
    "type": "calls",
    "direction": "forward",
    "weight": 0.8

@@ -5,13 +5,13 @@
    "type": "document",
    "name": "design.md",
    "filePath": ".kiro/specs/04-router-provisioning/design.md",
-   "summary": "Design for session provisioning: the ProvisionSession Step Functions machine with parallel specialist branches, idempotent per-tab re-runs and retry_tab, a thin Router agent, nested-path DynamoDB writes and user-scoped WebSocket notifications.",
+   "summary": "Design for session provisioning: the ProvisionSession Step Functions machine with parallel specialist branches, per-tab idempotent retry, a thin Router agent, coded difficulty rules, and user-scoped WebSocket notifications.",
    "tags": [
     "documentation",
     "design-spec",
     "orchestration",
     "step-functions",
-    "agent"
+    "ai-agent"
    ],
    "complexity": "simple"
   },
@@ -20,12 +20,12 @@
    "type": "document",
    "name": "requirements.md",
    "filePath": ".kiro/specs/04-router-provisioning/requirements.md",
-   "summary": "Requirements for provisioning tabs after JD indexing: Profiler first, parallel specialists with Behavioral waiting on the company brief, scoped briefs, per-tab ready/failed status, idempotent retries and mode changes.",
+   "summary": "Requirements for routing and provisioning: indexer-started state machine, parallel specialist branches with Behavioral waiting on Company, scoped briefs, tab status events, per-tab idempotent failure handling, and mode changes.",
    "tags": [
     "documentation",
     "requirements",
     "orchestration",
-    "agent"
+    "ai-agent"
    ],
    "complexity": "simple"
   },
@@ -34,11 +34,12 @@
    "type": "document",
    "name": "tasks.md",
    "filePath": ".kiro/specs/04-router-provisioning/tasks.md",
-   "summary": "Completed task checklist for spec 04: difficulty rule, state helpers, Router agent, brief builder, specialist stubs, the ProvisionSession state machine, WriteTab and WebSocket Lambdas, and isolation tests.",
+   "summary": "Completed task checklist for difficulty rules, state helpers, the Router agent and brief builder, specialist stubs, the ProvisionSession state machine, WriteTab and WebSocket Lambdas, and isolation tests.",
    "tags": [
     "documentation",
     "task-list",
-    "orchestration"
+    "orchestration",
+    "step-functions"
    ],
    "complexity": "simple"
   }
@@ -81,21 +82,21 @@
   },
   {
    "source": "document:.kiro/specs/04-router-provisioning/design.md",
-   "target": "file:agents/shared/difficulty.py",
+   "target": "file:agents/router/tools.py",
    "type": "documents",
    "direction": "forward",
    "weight": 0.5
   },
   {
    "source": "document:.kiro/specs/04-router-provisioning/design.md",
-   "target": "file:agents/shared/state.py",
+   "target": "file:agents/shared/difficulty.py",
    "type": "documents",
    "direction": "forward",
    "weight": 0.5
   },
   {
    "source": "document:.kiro/specs/04-router-provisioning/requirements.md",
-   "target": "file:services/provisioning/handlers.py",
+   "target": "file:agents/router/agent.py",
    "type": "documents",
    "direction": "forward",
    "weight": 0.5
@@ -109,21 +110,7 @@
   },
   {
    "source": "document:.kiro/specs/04-router-provisioning/requirements.md",
-   "target": "file:agents/router/agent.py",
-   "type": "documents",
-   "direction": "forward",
-   "weight": 0.5
-  },
-  {
-   "source": "document:.kiro/specs/04-router-provisioning/requirements.md",
    "target": "document:.kiro/steering/agent-prompts.md",
-   "type": "related",
-   "direction": "forward",
-   "weight": 0.5
-  },
-  {
-   "source": "document:.kiro/specs/04-router-provisioning/requirements.md",
-   "target": "document:.kiro/steering/tech.md",
    "type": "related",
    "direction": "forward",
    "weight": 0.5
@@ -144,7 +131,14 @@
   },
   {
    "source": "document:.kiro/specs/04-router-provisioning/tasks.md",
-   "target": "file:agents/router/agent.py",
+   "target": "file:agents/router/brief.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/04-router-provisioning/tasks.md",
+   "target": "file:agents/stubs/specialists.py",
    "type": "documents",
    "direction": "forward",
    "weight": 0.5
@@ -157,6 +151,13 @@
    "weight": 0.5
   },
   {
+   "source": "document:.kiro/specs/04-router-provisioning/requirements.md",
+   "target": "document:.kiro/specs/04-router-provisioning/design.md",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
    "source": "document:.kiro/specs/04-router-provisioning/tasks.md",
    "target": "document:.kiro/specs/04-router-provisioning/requirements.md",
    "type": "related",
@@ -164,8 +165,8 @@
    "weight": 0.5
   },
   {
-   "source": "document:.kiro/specs/04-router-provisioning/design.md",
-   "target": "document:.kiro/specs/04-router-provisioning/requirements.md",
+   "source": "document:.kiro/specs/04-router-provisioning/tasks.md",
+   "target": "document:.kiro/specs/04-router-provisioning/design.md",
    "type": "related",
    "direction": "forward",
    "weight": 0.5

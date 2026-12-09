@@ -1,0 +1,606 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-09T21:25:18Z",
+  "files": {
+    "agents/shared/validate.py": {
+      "overview": "The gatekeeper between model output and stored state. It loads the shared JSON Schemas from `agents/shared/schemas/`, validates agent output against them with Draft 2020-12 rules, and for gap analysis also checks that every cited `source` is a chunk id retrieved in the same run. These are the same schemas the frontend turns into TypeScript types, so this file is the Python half of the shared contract in tour step 5.",
+      "sections": [
+        {
+          "title": "Schema folder and sourced lists",
+          "lineRange": [
+            1,
+            15
+          ],
+          "explanation": "`SCHEMA_DIR` points at the schemas folder beside the module, so schemas ship with the code rather than living in config. `SOURCED_LISTS` names the four gap-analysis lists whose items must cite a chunk. `SchemaError` subclasses `ValueError` and covers all three failure kinds: bad JSON, schema violation and unknown source.",
+          "tourOrder": 5
+        },
+        {
+          "title": "Cached registry and validators",
+          "lineRange": [
+            18,
+            34
+          ],
+          "explanation": "`_registry` builds a `referencing.Registry` from every schema that declares an `$id`, so one schema can `$ref` another (for example the cards schema reusing the flashcard schema). Both the registry and each per-name validator are wrapped in `lru_cache`, so files are read once per process. An unknown schema name raises `SchemaError` instead of a file error, keeping the error type uniform for callers.",
+          "tourOrder": 5
+        },
+        {
+          "title": "Strict JSON parsing",
+          "lineRange": [
+            37,
+            47
+          ],
+          "explanation": "`parse_json` is deliberately strict: no stripping of code fences or prose. If the model wraps its JSON, the call fails and the retry loop in the agent tells the model why. `_describe` turns a validation error into a `path: message` string that is short enough to feed back to the model.",
+          "tourOrder": 5
+        },
+        {
+          "title": "validate and source check",
+          "lineRange": [
+            50,
+            72
+          ],
+          "explanation": "`validate` collects all errors but reports one. When the schema uses `oneOf` (the gap analysis can be either a result or an `{error}` object), the top-level error is vague, so it picks the deepest error from `top.context`. The optional `allowed_sources` check runs only on non-error payloads and rejects any `source` that was not actually retrieved, which is how the project stops the model from citing chunks it never saw.",
+          "tourOrder": 5
+        }
+      ]
+    },
+    "frontend/src/pages/Onboarding.tsx": {
+      "overview": "The first screen a new user works through: upload a resume once, then supply a job description to start a practice session. It is the browser end of the ingestion flow in tour step 6. The resume goes straight through `api.uploadResume`, while session creation goes through the app store so the rest of the UI learns about the new session.",
+      "sections": [
+        {
+          "title": "Props and local state",
+          "lineRange": [
+            1,
+            29
+          ],
+          "explanation": "`resumeOnFile` is a stored per-user flag passed in by the parent, because the API has no route to ask whether a resume exists. `useId` generates stable ids for label and input pairs so the form stays accessible even if several instances render. State is split into a resume group and a job description group so each form has its own busy and error flags.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Resume upload handler",
+          "lineRange": [
+            31,
+            49
+          ],
+          "explanation": "Reads the file from `FormData` rather than controlled state, then runs `checkDocument` on the client to catch wrong types or sizes before any network call. On success it shows an indexing note and calls `onResumeUploaded` so the parent can flip the stored flag. Errors go through `messageOf`, which gives a friendly fallback message.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Session creation handler",
+          "lineRange": [
+            51,
+            66
+          ],
+          "explanation": "Requires either pasted text or a file, and validates the file the same way as the resume. It calls `store.getState().createSession` instead of the API directly, so the store owns the new session and navigation. Note that `jdBusy` is only reset on failure; on success the component is expected to be replaced by the session view.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Derived flags",
+          "lineRange": [
+            68,
+            69
+          ],
+          "explanation": "`showResumeForm` shows the upload form when no resume is on file or the user chose to replace it. `canCreate` lets a returning user with sessions start a new one even if the local flag is missing, while a brand-new user must upload a resume first.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Resume panel markup",
+          "lineRange": [
+            71,
+            101
+          ],
+          "explanation": "Renders either the upload form or a status line with a Replace button. Errors use `role=\"alert\"` and are linked to the input with `aria-describedby`, and the status note uses `role=\"status\"`, so screen readers announce changes. The `accept` attribute mirrors the server-side PDF, DOCX and TXT limit.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Job description panel markup",
+          "lineRange": [
+            103,
+            144
+          ],
+          "explanation": "The textarea is disabled once a file is chosen, so there is never ambiguity about which input wins. Optional job title and company fields are capped at 200 characters, matching the server's `_MAX_FIELD` clipping. The submit button stays disabled until `canCreate` is true, with a hint explaining why.",
+          "tourOrder": 6
+        }
+      ]
+    },
+    "services/ingestion/handlers.py": {
+      "overview": "The Lambda entry points for document ingestion. API handlers accept resume and job description uploads, list sessions and switch a session to a newer resume index; a queue-driven handler hands uploaded objects to the indexer; and a cleanup handler enforces retention. Every API handler takes the user id from the token and switches to tenant-scoped credentials before touching data, which is the server side of tour step 6.",
+      "sections": [
+        {
+          "title": "Imports and limits",
+          "lineRange": [
+            1,
+            27
+          ],
+          "explanation": "Pulls helpers from sibling modules: `aws` for clients and tenant credentials, `store` for DynamoDB rows, `indexer` for the heavy work. `MAX_RECEIVES` sets when an SQS retry counts as the last attempt. `_MAX_TEXT` and `_MAX_FIELD` cap pasted job descriptions and optional title fields.",
+          "tourOrder": 6
+        },
+        {
+          "title": "S3 put and error guard",
+          "lineRange": [
+            30,
+            51
+          ],
+          "explanation": "`_guard` is a small decorator that turns an `IngestionError` into a clean HTTP response with its status, and any other exception into a logged 500 with a generic message, so internals never leak to the client. `_identity_provider` derives the sign-in provider from the Cognito username prefix (such as `google_`), defaulting to `cognito` for native users.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Resume upload",
+          "lineRange": [
+            54,
+            66
+          ],
+          "explanation": "Order matters here: `extract_text` runs first purely to reject unreadable files before anything is written. Then the resume version is bumped, the raw file is stored under a versioned key and its status set to `indexing`. It returns 202 because indexing happens later, triggered by the S3 object-created event.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Create session",
+          "lineRange": [
+            69,
+            111
+          ],
+          "explanation": "Accepts pasted text or a base64 file, with explicit 422 and 413 errors for empty or oversized text. The job title and company are read from the document header but user-supplied values win. The session row is written before the file is put to S3, so when the indexer reacts to the upload it can find the session. The row also pins the current resume `index_version` and the user's default mode.",
+          "tourOrder": 6
+        },
+        {
+          "title": "List sessions and index refresh",
+          "lineRange": [
+            114,
+            134
+          ],
+          "explanation": "Both handlers take the user only from the token and the session only from the path. `index_refresh` returns 404 for a session the user does not own and maps `store.NoNewerIndex` to a 409 with a user-readable message, letting the UI explain why a refresh is not available yet.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Queue consumer and cleanup",
+          "lineRange": [
+            137,
+            157
+          ],
+          "explanation": "`index_document` unpacks EventBridge events delivered through SQS, ignores objects from any other bucket, and passes `ApproximateReceiveCount` so the indexer knows when it is on its last try. It also passes the Lambda remaining-time function so long ingestion jobs can bail out before timeout. `cleanup` is invoked asynchronously with a `user_id` and delegates to the indexer's retention logic.",
+          "tourOrder": 6
+        }
+      ]
+    },
+    "services/ingestion/indexer.py": {
+      "overview": "The worker behind ingestion. For one uploaded resume or job description it extracts text, splits it into chunks, writes each chunk plus a metadata sidecar to S3, runs a Bedrock Knowledge Base ingestion job and records the outcome. On success it also kicks off session provisioning and old-version cleanup. This is the core of the ingestion half of tour step 6.",
+      "sections": [
+        {
+          "title": "Setup and Retry signal",
+          "lineRange": [
+            1,
+            18
+          ],
+          "explanation": "`POLL_SECONDS` and `SAFETY_MS` control how often the job is polled and how much Lambda time to keep in reserve. `Retry` is a distinct exception for temporary problems: raising it lets the SQS message return to the queue instead of marking the document failed.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Writing chunks with sidecars",
+          "lineRange": [
+            21,
+            34
+          ],
+          "explanation": "Each chunk becomes a `.txt` object and a `.metadata.json` sidecar in the format Bedrock Knowledge Bases expect. The sidecar carries `user_id`, version and similar attributes that retrieval later filters on. The function refuses any chunk whose metadata `user_id` differs from the caller, a cheap guard against cross-tenant writes.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Running the ingestion job",
+          "lineRange": [
+            37,
+            66
+          ],
+          "explanation": "Only one ingestion job can run per data source, so `_start_job` waits through `ConflictException` and starts its own job rather than piggybacking, ensuring the new chunks are included. Polling stops on COMPLETE, FAILED or STOPPED, and a COMPLETE job with failed documents still counts as not ok. If Lambda time runs low, `Retry` is raised so the message is redelivered.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Finishing and notifying",
+          "lineRange": [
+            69,
+            99
+          ],
+          "explanation": "For a resume, success marks the version ready, starts provisioning for sessions waiting on it, records a pending refresh for older sessions, pushes a `reindex_ready` notice and triggers cleanup. The comments explain the ordering: waiting sessions are handled before the refresh flag so they are not offered a pointless refresh. For a job description, success marks the session ready and starts provisioning. `_remember_refresh` swallows errors so a bookkeeping failure never fails indexing.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Starting provisioning",
+          "lineRange": [
+            102,
+            165
+          ],
+          "explanation": "Provisioning is a Step Functions execution named after the session id, so a duplicate start raises `ExecutionAlreadyExists` and is ignored, giving idempotency for free. A session with no resume index yet is skipped and picked up later by `_start_waiting_sessions`, which assigns the new version only if none was set. Every path here catches and logs errors, keeping provisioning failures from undoing a successful index. `_start_cleanup` invokes the cleanup Lambda asynchronously.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Processing one object",
+          "lineRange": [
+            168,
+            204
+          ],
+          "explanation": "The main entry point parses the upload key to learn whether it is a resume or JD and for which user. Error handling is layered: `IngestionError` is a permanent failure recorded at once; `Retry` and unexpected exceptions re-raise for redelivery unless this is the last attempt, in which case the failure is recorded. This avoids both lost documents and endless retries.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Retention cleanup",
+          "lineRange": [
+            207,
+            218
+          ],
+          "explanation": "Deletes old resume versions through `retention.enforce`, then starts an ingestion job so the deleted chunks' vectors are removed from the index. If a job is already running it raises `Retry`; the comment notes this is safe because any later job syncs the whole source and removes the deleted chunks anyway.",
+          "tourOrder": 6
+        }
+      ]
+    },
+    "agents/shared/retrieval.py": {
+      "overview": "The single path agents use to read resume and job description chunks from the Bedrock Knowledge Base. It always builds the metadata filter itself from `user_id` and `version`, so an agent cannot run an unscoped query, and it re-checks each result after retrieval. This is the read side of tour step 6 and a key piece of the tenant isolation story.",
+      "sections": [
+        {
+          "title": "Module contract and client",
+          "lineRange": [
+            1,
+            17
+          ],
+          "explanation": "The docstring states the rule: agents never call `Retrieve` directly. `MAX_TOP_K` bounds result size and `SOURCE_TYPES` lists the two document kinds. The boto3 client is created lazily and cached, so importing the module in tests needs no AWS setup.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Building the filter",
+          "lineRange": [
+            20,
+            40
+          ],
+          "explanation": "Strict input checks come first: a non-empty `user_id`, a positive integer version (booleans rejected, since `True` is an `int` in Python), a known `source_type`, and a `session_id` when asking for JD chunks. The result is an `andAll` filter that always includes the user and version clauses, adding session and source type only when given.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Retrieve with a second check",
+          "lineRange": [
+            43,
+            80
+          ],
+          "explanation": "Validates the query and `top_k`, then calls the Knowledge Base with the filter. Each result's metadata is checked again and anything with a different user or version is dropped, a defence in depth in case the filter is ever misapplied upstream. Results are flattened into `{chunk_id, text, score, metadata}` so callers can cite chunk ids.",
+          "tourOrder": 6
+        }
+      ]
+    },
+    "agents/shared/model.py": {
+      "overview": "A tiny adapter that puts Claude on Bedrock behind a one-method interface, `complete(system, user) -> str`. Agents depend only on that method, so tests pass a stub and only deployed runtimes build this class. It is part of the shared agent library in tour step 7.",
+      "sections": [
+        {
+          "title": "Interface rationale",
+          "lineRange": [
+            1,
+            7
+          ],
+          "explanation": "The docstring explains the design: the caller names the environment variable holding the model id, so each agent runtime can configure its own model without code changes.",
+          "tourOrder": 7
+        },
+        {
+          "title": "BedrockModel",
+          "lineRange": [
+            9,
+            23
+          ],
+          "explanation": "The constructor accepts an explicit `model_id` or reads it from the named env var, failing fast with a `KeyError` if neither is set. `complete` calls the Converse API with temperature 0 for repeatable, schema-friendly output and a configurable `maxTokens` (6000 by default). `boto3` is imported inside the method so local runs never need it.",
+          "tourOrder": 7
+        }
+      ]
+    },
+    "agents/shared/guardrail.py": {
+      "overview": "Wraps Bedrock ApplyGuardrail as the final check on model-written text before it is stored. The guardrail itself is defined in the CDK security stack; this module only needs its id and version from the environment. Text is checked as output with the retrieved chunks as grounding source, so ungrounded claims can be caught. Part of tour step 7.",
+      "sections": [
+        {
+          "title": "Design notes and constants",
+          "lineRange": [
+            1,
+            19
+          ],
+          "explanation": "The docstring captures the policy: with no `GUARDRAIL_ID` (local runs) the check is skipped, a failed API call raises so unchecked text is never treated as allowed, and the text is never logged. `MAX_GROUNDING_CHARS` keeps requests under the API size limit, and `QUERY` gives the grounding filter a fixed description of the task.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Verdict and client",
+          "lineRange": [
+            22,
+            36
+          ],
+          "explanation": "`Verdict` is a frozen dataclass carrying the decision and the guardrail id, so callers can log which guardrail blocked without touching the text. The client is lazily created and cached, and `guardrail_id` reads and trims the env var.",
+          "tourOrder": 7
+        },
+        {
+          "title": "apply",
+          "lineRange": [
+            39,
+            54
+          ],
+          "explanation": "Returns allowed immediately for empty text or no configured guardrail. Otherwise it builds the content list with qualifiers: the joined chunks as `grounding_source` (only if non-empty), the fixed `query`, and the text as `guard_content`. The optional `client` parameter allows injection in tests. Anything other than `GUARDRAIL_INTERVENED` counts as allowed.",
+          "tourOrder": 7
+        }
+      ]
+    },
+    "agents/shared/state.py": {
+      "overview": "Typed helpers over the SessionState DynamoDB table, used by every agent. Each function takes `user_id` and `session_id` first and uses conditional writes so it can only change an existing row for that user. `use_tenant` switches to credentials scoped to one user, letting IAM enforce row-level isolation. Tab lifecycle helpers make provisioning idempotent and progress monotonic. Part of tour step 7.",
+      "sections": [
+        {
+          "title": "Constants and id check",
+          "lineRange": [
+            1,
+            21
+          ],
+          "explanation": "Defines the four tabs, the tab status lifecycle and the two modes. `MAX_PROGRESS` is 99 because 100 percent is reserved for a ready tab. `_check` rejects missing or blank ids before any table call.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Tenant-scoped credentials",
+          "lineRange": [
+            23,
+            69
+          ],
+          "explanation": "`use_tenant` assumes `TENANT_ROLE_ARN` with a `user_id` session tag, so IAM conditions limit DynamoDB calls to that user's partition key. The session name is a hash of the user id, keeping raw ids out of CloudTrail session names. It clears the cached resource each time so the next call picks up the new credentials. Without the env var (tests, local) nothing changes.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Reads",
+          "lineRange": [
+            72,
+            89
+          ],
+          "explanation": "`read_session` returns `{}` for a missing row, which callers treat as not found. `read_recent_grades` queries GradingHistory by `user_id` only, newest first, so a user can never read another user's grades.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Writing gap analysis",
+          "lineRange": [
+            92,
+            108
+          ],
+          "explanation": "Validates the payload against the schema again and refuses the error branch, so only real analyses are stored. The `attribute_exists` condition means `update_item` can never create a new row, only modify an existing session belonging to this user.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Update helpers",
+          "lineRange": [
+            111,
+            156
+          ],
+          "explanation": "Small helpers for condition failures, tab checks and timestamps. `_update_with_progress` handles older sessions that lack a `tab_progress` map: DynamoDB cannot set a nested key in a missing map, so on that specific validation error it creates the map (only if absent) and retries once.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Tab status and begin_tab",
+          "lineRange": [
+            159,
+            200
+          ],
+          "explanation": "`set_tab_status` is a plain conditional set. `begin_tab` only moves a tab to `provisioning` if it is missing, provisioning or failed, and resets progress to 0. A condition failure on an existing row returns False, meaning the tab is already built or in use, which makes re-running provisioning safe.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Progress and failure",
+          "lineRange": [
+            203,
+            260
+          ],
+          "explanation": "`set_progress` writes only while a tab is provisioning and only when the new percent is higher, so retries and out-of-order updates are harmless, and it caps at 99. `fail_tab` likewise only marks a provisioning tab failed, never demoting a ready one. Both distinguish a condition failure (return False) from a missing row (raise).",
+          "tourOrder": 7
+        },
+        {
+          "title": "Writing cards and mode",
+          "lineRange": [
+            263,
+            311
+          ],
+          "explanation": "`write_tab` validates cards, tags each with its tab, appends them with `list_append` and marks the tab ready in a single update. The condition rejects an already-ready tab, so a retried step cannot add cards twice. `extra` is restricted to `company_brief`. `set_mode` updates the mode and `last_active_at` without touching cards.",
+          "tourOrder": 7
+        }
+      ]
+    },
+    "agents/shared/specialist.py": {
+      "overview": "The base class shared by the four card specialists (technical, behavioral, experience, company). It handles two model calls, card generation and answer evaluation, with schema validation, post-checks, one corrective retry and a guardrail pass. Code rather than the model assigns card ids and sets `feedback_deferred`. This is the central abstraction of the shared agent library in tour step 7 and the parent of the agents in step 9.",
+      "sections": [
+        {
+          "title": "Module contract and errors",
+          "lineRange": [
+            1,
+            34
+          ],
+          "explanation": "The docstring is a compact spec of the whole flow. `SpecialistError` is the public failure; `_Rejected` is internal and carries a list of errors that gets fed back to the model on retry. `order_key` is a natural sort so `bullet-2` comes before `bullet-10`, keeping chunk order stable in prompts.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Specialist configuration",
+          "lineRange": [
+            37,
+            51
+          ],
+          "explanation": "Subclasses set `card_type`, `id_prefix` and `own_prompt`. The system prompt is the specialist's prompt composed with the shared contract. `extra_card_errors` is a hook for per-specialist checks on top of the shared post-checks.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Rendering user messages",
+          "lineRange": [
+            55,
+            65
+          ],
+          "explanation": "Messages are plain labelled blocks: BRIEF, CHUNKS with `[chunk_id]` prefixes, and for evaluation MODE, CARD and TRANSCRIPT. The transcript is fenced in triple quotes and explicitly labelled as data, a simple prompt injection defence since it is the candidate's own speech.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Ask with one retry",
+          "lineRange": [
+            69,
+            89
+          ],
+          "explanation": "`_ask` calls the model and runs a check function. On rejection it retries once, including the previous output and the reasons, and asks for corrected JSON only. A second rejection raises `SpecialistError`. `_parse` converts schema errors into `_Rejected` so both schema and post-check failures share the same retry path.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Guardrail checks",
+          "lineRange": [
+            93,
+            115
+          ],
+          "explanation": "`_blocked` runs each card's prompt, criteria and hint through the guardrail, grounded on the chunks. `_evaluation_blocked` checks feedback and any follow-up card, grounded on the card, transcript and chunks. Logs include only the guardrail id and card id, never the text.",
+          "tourOrder": 7
+        },
+        {
+          "title": "generate_cards",
+          "lineRange": [
+            119,
+            157
+          ],
+          "explanation": "The check validates against the cards schema and then post-checks card type, cited chunk ids, difficulty and already-covered topics. If the guardrail blocks, the model gets one fresh try without seeing the blocked draft. Final cards get code-assigned ids such as `TECH-0001`, `not_started` status and no parent.",
+          "tourOrder": 7
+        },
+        {
+          "title": "evaluate",
+          "lineRange": [
+            161,
+            196
+          ],
+          "explanation": "Validates inputs first: known mode, the card against the flashcard schema (after stripping the stored `tab` tag) and a non-empty transcript under 10,000 characters. After the checked model call and guardrail pass, `feedback_deferred` is set from the mode (grill defers feedback). A follow-up card gets an id derived from its parent, such as `...-f1`, and a `parent_card_id` link.",
+          "tourOrder": 7
+        }
+      ]
+    },
+    "agents/profiler/agent.py": {
+      "overview": "The Profiler agent compares a user's resume with a job description and produces a gap analysis. It runs a fixed sequence: several resume retrievals, several JD retrievals, one model call, validation with one retry, then a state write. It runs on AgentCore Runtime and is invoked by the Router, as covered in tour step 8.",
+      "sections": [
+        {
+          "title": "Prompt and query sets",
+          "lineRange": [
+            1,
+            19
+          ],
+          "explanation": "The prompt is loaded from `prompt.txt` beside the module. Fixed query lists for resume and JD retrieval replace open-ended tool use, so the agent's behaviour is predictable and testable.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Bedrock model adapter",
+          "lineRange": [
+            22,
+            37
+          ],
+          "explanation": "A local Converse adapter reading `PROFILER_MODEL_ID`, with temperature 0 and a 4000 token cap. It mirrors the shared `BedrockModel` in `agents/shared/model.py` but is defined here, and boto3 is imported lazily.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Gather and render",
+          "lineRange": [
+            40,
+            58
+          ],
+          "explanation": "`_gather` runs every query through the scoped `ProfilerTools`. `_render` builds two labelled blocks of `[chunk_id] text` lines and removes duplicate chunks returned by overlapping queries.",
+          "tourOrder": 8
+        },
+        {
+          "title": "One validated attempt",
+          "lineRange": [
+            61,
+            67
+          ],
+          "explanation": "Returns the payload, raw output and error together so the caller can build a retry message. Validation passes `allowed_sources`, so any cited chunk id that was not retrieved fails the attempt.",
+          "tourOrder": 8
+        },
+        {
+          "title": "run_profiler",
+          "lineRange": [
+            70,
+            100
+          ],
+          "explanation": "Retrieval errors and empty inputs become `{error}` results instead of exceptions, since the Router expects a result dict. The allowed source set comes from what the tools actually retrieved. One retry includes the previous output and the validation error. Only a valid, non-error payload is written; `write` and `retriever` are injectable for tests.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Handler and AgentCore app",
+          "lineRange": [
+            103,
+            127
+          ],
+          "explanation": "`handler` builds the context from the Router's event, switches to tenant credentials and runs the profiler. `build_app` imports the AgentCore SDK lazily and registers an entrypoint that returns the result as JSON, so tests never need the SDK.",
+          "tourOrder": 8
+        }
+      ]
+    },
+    "agents/router/agent.py": {
+      "overview": "The Router agent is plain Python with no model call yet. It dispatches on `event[\"action\"]` to build tab briefs, change the session mode, compute the next difficulty or read session state. It loads its prompt for later model-backed judgement. Covered in tour step 8 alongside the Profiler.",
+      "sections": [
+        {
+          "title": "Module setup",
+          "lineRange": [
+            1,
+            18
+          ],
+          "explanation": "The docstring explains the current scope and that `PROMPT` is reserved for future specs. `ACTIONS` lists the four supported actions.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Action dispatch",
+          "lineRange": [
+            21,
+            31
+          ],
+          "explanation": "A simple if-chain maps each action to a tool call. Unknown actions return an error dict rather than raising, keeping the response contract uniform.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Handler",
+          "lineRange": [
+            34,
+            48
+          ],
+          "explanation": "The user and session ids come from the invocation, never from model output, and the handler switches to tenant credentials before any work. Exceptions are mapped to error dicts: missing fields, a `not_ready` flag for `BriefNotReady` that callers can use to retry later, and plain errors for unknown sessions or bad values.",
+          "tourOrder": 8
+        },
+        {
+          "title": "AgentCore app",
+          "lineRange": [
+            51,
+            65
+          ],
+          "explanation": "Same lazy AgentCore wrapper as the Profiler: the SDK is imported only when the app is built, and results are returned as JSON strings.",
+          "tourOrder": 8
+        }
+      ]
+    },
+    "agents/router/tools.py": {
+      "overview": "The tools the Router uses to read and change session state. The scope (user and session) is fixed when the tools are created, and no method accepts either id, so a model can never point them at another user or session. Part of tour step 8.",
+      "sections": [
+        {
+          "title": "Context",
+          "lineRange": [
+            1,
+            23
+          ],
+          "explanation": "A frozen dataclass holding the user and session ids, validated in `__post_init__` so an empty id fails at construction. Freezing it prevents tool code from changing scope later.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Decimal conversion and errors",
+          "lineRange": [
+            26,
+            38
+          ],
+          "explanation": "DynamoDB returns numbers as `Decimal`, which `json.dumps` cannot serialize. `_plain` recursively converts them to int or float. `SessionNotFound` subclasses `LookupError` and is mapped to an error result by the handler.",
+          "tourOrder": 8
+        },
+        {
+          "title": "RouterTools reads",
+          "lineRange": [
+            41,
+            61
+          ],
+          "explanation": "`_session` raises when the row is missing. `read_session` strips `flashcards` so card text never passes through the Router. `build_brief` reads topic coverage fresh on each call before handing the session to the brief builder, so briefs reflect the latest coverage.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Mode and difficulty",
+          "lineRange": [
+            63,
+            74
+          ],
+          "explanation": "`set_mode` delegates to the state helper, which validates the mode. `next_difficulty` validates the tab, reads the current level and streak for it, and asks the shared difficulty rule what they become after the outcome. It only reads and writes nothing, leaving persistence to the caller.",
+          "tourOrder": 8
+        }
+      ]
+    }
+  }
+}

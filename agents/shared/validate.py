@@ -1,6 +1,7 @@
 """Schema and source checks for agent output. Nothing is written to state before this passes."""
 import functools
 import json
+import re
 from pathlib import Path
 
 import jsonschema
@@ -34,8 +35,20 @@ def _validator(schema_name: str) -> jsonschema.Draft202012Validator:
     return jsonschema.Draft202012Validator(json.loads(path.read_text()), registry=_registry())
 
 
+_FENCE = re.compile(r"\A\s*```(?:json)?[ \t]*\n(.*)\n[ \t]*```\s*\Z", re.DOTALL | re.IGNORECASE)
+
+
 def parse_json(text: str) -> object:
-    """Parse model output. Strict: no code fences, no prose around the JSON."""
+    """Parse model output.
+
+    Claude Sonnet 4.6 wraps JSON in one Markdown code fence even when told not to, so a
+    single outer ```json fence is removed first. Anything else stays strict: prose before or
+    after the JSON, or text outside the fence, is rejected.
+    """
+    if isinstance(text, str):
+        fenced = _FENCE.match(text)
+        if fenced:
+            text = fenced.group(1)
     try:
         return json.loads(text)
     except (TypeError, ValueError) as exc:

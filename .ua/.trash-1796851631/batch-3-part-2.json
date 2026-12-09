@@ -1,0 +1,1268 @@
+{
+ "nodes": [
+  {
+   "id": "file:frontend/src/pages/Practice.tsx",
+   "type": "file",
+   "name": "Practice.tsx",
+   "filePath": "frontend/src/pages/Practice.tsx",
+   "summary": "Practice page showing the active tab's card list, current card and recorder, with build progress and stall detection.",
+   "tags": [
+    "component",
+    "page",
+    "practice",
+    "react"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:frontend/src/pages/Practice.tsx:Practice",
+   "type": "function",
+   "name": "Practice",
+   "filePath": "frontend/src/pages/Practice.tsx",
+   "lineRange": [
+    22,
+    145
+   ],
+   "summary": "Practice screen component composing card list, card view and build progress for the active tab.",
+   "tags": [
+    "component",
+    "exported"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "file:frontend/src/pages/Results.tsx",
+   "type": "file",
+   "name": "Results.tsx",
+   "filePath": "frontend/src/pages/Results.tsx",
+   "summary": "Results page rendering grading outcomes: score dial, domain breakdown, improvement plan, score trend chart and deferred/stalled states.",
+   "tags": [
+    "component",
+    "page",
+    "results",
+    "data-visualization"
+   ],
+   "complexity": "complex"
+  },
+  {
+   "id": "function:frontend/src/pages/Results.tsx:Results",
+   "type": "function",
+   "name": "Results",
+   "filePath": "frontend/src/pages/Results.tsx",
+   "lineRange": [
+    11,
+    57
+   ],
+   "summary": "Top-level results view switching on grading state.",
+   "tags": [
+    "component",
+    "exported"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:frontend/src/pages/Results.tsx:statusText",
+   "type": "function",
+   "name": "statusText",
+   "filePath": "frontend/src/pages/Results.tsx",
+   "lineRange": [
+    59,
+    69
+   ],
+   "summary": "Returns text describing the grading status.",
+   "tags": [
+    "function",
+    "internal",
+    "component"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:frontend/src/pages/Results.tsx:GradeView",
+   "type": "function",
+   "name": "GradeView",
+   "filePath": "frontend/src/pages/Results.tsx",
+   "lineRange": [
+    71,
+    90
+   ],
+   "summary": "Renders a full grade with dial, domains and plan.",
+   "tags": [
+    "component",
+    "internal"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:frontend/src/pages/Results.tsx:ScoreDial",
+   "type": "function",
+   "name": "ScoreDial",
+   "filePath": "frontend/src/pages/Results.tsx",
+   "lineRange": [
+    95,
+    130
+   ],
+   "summary": "SVG dial visualising the overall score.",
+   "tags": [
+    "component",
+    "internal"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:frontend/src/pages/Results.tsx:comparisonText",
+   "type": "function",
+   "name": "comparisonText",
+   "filePath": "frontend/src/pages/Results.tsx",
+   "lineRange": [
+    132,
+    144
+   ],
+   "summary": "Describes the score change against the previous grade.",
+   "tags": [
+    "function",
+    "internal",
+    "component"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:frontend/src/pages/Results.tsx:Domains",
+   "type": "function",
+   "name": "Domains",
+   "filePath": "frontend/src/pages/Results.tsx",
+   "lineRange": [
+    146,
+    171
+   ],
+   "summary": "Renders per-domain scores and criteria.",
+   "tags": [
+    "component",
+    "internal"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:frontend/src/pages/Results.tsx:Plan",
+   "type": "function",
+   "name": "Plan",
+   "filePath": "frontend/src/pages/Results.tsx",
+   "lineRange": [
+    173,
+    225
+   ],
+   "summary": "Renders the improvement plan from a grade.",
+   "tags": [
+    "component",
+    "internal"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:frontend/src/pages/Results.tsx:formatDate",
+   "type": "function",
+   "name": "formatDate",
+   "filePath": "frontend/src/pages/Results.tsx",
+   "lineRange": [
+    231,
+    240
+   ],
+   "summary": "Formats a grade timestamp for display.",
+   "tags": [
+    "function",
+    "internal",
+    "component"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:frontend/src/pages/Results.tsx:Trend",
+   "type": "function",
+   "name": "Trend",
+   "filePath": "frontend/src/pages/Results.tsx",
+   "lineRange": [
+    242,
+    318
+   ],
+   "summary": "Renders the score trend chart across grading history.",
+   "tags": [
+    "component",
+    "internal"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:frontend/src/pages/Results.tsx:Deferred",
+   "type": "function",
+   "name": "Deferred",
+   "filePath": "frontend/src/pages/Results.tsx",
+   "lineRange": [
+    320,
+    353
+   ],
+   "summary": "Shows the waiting/stalled state with a check-again action.",
+   "tags": [
+    "component",
+    "internal"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:frontend/src/pages/Settings.tsx",
+   "type": "file",
+   "name": "Settings.tsx",
+   "filePath": "frontend/src/pages/Settings.tsx",
+   "summary": "Settings page whose v1 feature is a typed-confirmation flow to delete the user's data, then sign out, with focus management.",
+   "tags": [
+    "component",
+    "page",
+    "settings",
+    "data-deletion"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:frontend/src/pages/Settings.tsx:Settings",
+   "type": "function",
+   "name": "Settings",
+   "filePath": "frontend/src/pages/Settings.tsx",
+   "lineRange": [
+    18,
+    169
+   ],
+   "summary": "Settings component implementing the confirm-word data deletion flow.",
+   "tags": [
+    "component",
+    "exported"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "file:frontend/src/pages/SignedOut.tsx",
+   "type": "file",
+   "name": "SignedOut.tsx",
+   "filePath": "frontend/src/pages/SignedOut.tsx",
+   "summary": "Signed-out landing page with headline, dot-matrix art and sign-in card, fronted by a skippable laptop intro animation with focus handling.",
+   "tags": [
+    "component",
+    "page",
+    "landing-page",
+    "authentication"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:frontend/src/pages/SignedOut.tsx:SignedOut",
+   "type": "function",
+   "name": "SignedOut",
+   "filePath": "frontend/src/pages/SignedOut.tsx",
+   "lineRange": [
+    8,
+    109
+   ],
+   "summary": "Landing page component with intro, art and sign-in button.",
+   "tags": [
+    "component",
+    "exported"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "file:frontend/src/state/StoreContext.tsx",
+   "type": "file",
+   "name": "StoreContext.tsx",
+   "filePath": "frontend/src/state/StoreContext.tsx",
+   "summary": "React context provider and hooks exposing the zustand app store to components.",
+   "tags": [
+    "state-management",
+    "context",
+    "hook",
+    "react"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:frontend/src/state/StoreContext.tsx:StoreProvider",
+   "type": "function",
+   "name": "StoreProvider",
+   "filePath": "frontend/src/state/StoreContext.tsx",
+   "lineRange": [
+    7,
+    9
+   ],
+   "summary": "Context provider supplying the app store.",
+   "tags": [
+    "component",
+    "exported",
+    "state-management"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:frontend/src/state/StoreContext.tsx:useApp",
+   "type": "function",
+   "name": "useApp",
+   "filePath": "frontend/src/state/StoreContext.tsx",
+   "lineRange": [
+    11,
+    15
+   ],
+   "summary": "Hook selecting state from the app store via zustand useStore.",
+   "tags": [
+    "function",
+    "exported",
+    "hook"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:frontend/src/state/StoreContext.tsx:useAppStore",
+   "type": "function",
+   "name": "useAppStore",
+   "filePath": "frontend/src/state/StoreContext.tsx",
+   "lineRange": [
+    17,
+    21
+   ],
+   "summary": "Hook returning the raw store from context.",
+   "tags": [
+    "function",
+    "exported",
+    "hook"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:frontend/src/state/cards.ts",
+   "type": "file",
+   "name": "cards.ts",
+   "filePath": "frontend/src/state/cards.ts",
+   "summary": "Pure helpers deciding which cards can take answers, computing tab progress and picking the card to display per mode.",
+   "tags": [
+    "utility",
+    "state-management",
+    "business-logic"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:frontend/src/state/cards.ts:openCards",
+   "type": "function",
+   "name": "openCards",
+   "filePath": "frontend/src/state/cards.ts",
+   "lineRange": [
+    9,
+    12
+   ],
+   "summary": "Filters cards that can currently take an answer.",
+   "tags": [
+    "function",
+    "exported",
+    "utility"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:frontend/src/state/cards.ts:progressOf",
+   "type": "function",
+   "name": "progressOf",
+   "filePath": "frontend/src/state/cards.ts",
+   "lineRange": [
+    20,
+    23
+   ],
+   "summary": "Computes done/total progress for a tab, counting pending answers as done.",
+   "tags": [
+    "function",
+    "exported",
+    "utility"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:frontend/src/state/cards.ts:pickCard",
+   "type": "function",
+   "name": "pickCard",
+   "filePath": "frontend/src/state/cards.ts",
+   "lineRange": [
+    30,
+    35
+   ],
+   "summary": "Chooses the card to display based on current selection, mode and pending answers.",
+   "tags": [
+    "function",
+    "exported",
+    "utility"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:frontend/src/state/notifier.ts",
+   "type": "file",
+   "name": "notifier.ts",
+   "filePath": "frontend/src/state/notifier.ts",
+   "summary": "WebSocket client for /notifications that authenticates via token query param, parses server events and reconnects with backoff.",
+   "tags": [
+    "websocket",
+    "service",
+    "event-handler",
+    "validation"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:frontend/src/state/notifier.ts:isGradingComplete",
+   "type": "function",
+   "name": "isGradingComplete",
+   "filePath": "frontend/src/state/notifier.ts",
+   "lineRange": [
+    36,
+    55
+   ],
+   "summary": "Type guard validating a grading_complete event payload.",
+   "tags": [
+    "function",
+    "internal",
+    "websocket"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:frontend/src/state/notifier.ts:parseEvent",
+   "type": "function",
+   "name": "parseEvent",
+   "filePath": "frontend/src/state/notifier.ts",
+   "lineRange": [
+    58,
+    109
+   ],
+   "summary": "Parses a raw socket message into a known ServerEvent or null.",
+   "tags": [
+    "function",
+    "exported",
+    "websocket"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:frontend/src/state/notifier.ts:createNotifier",
+   "type": "function",
+   "name": "createNotifier",
+   "filePath": "frontend/src/state/notifier.ts",
+   "lineRange": [
+    111,
+    175
+   ],
+   "summary": "Creates the reconnecting WebSocket notifier with backoff and reconnect callbacks.",
+   "tags": [
+    "function",
+    "exported",
+    "websocket"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "file:frontend/src/state/store.ts",
+   "type": "file",
+   "name": "store.ts",
+   "filePath": "frontend/src/state/store.ts",
+   "summary": "Central zustand store for app state: tabs, cards, answers, feedback, grading lifecycle with event-or-poll fallback and stall detection, toasts and API actions.",
+   "tags": [
+    "state-management",
+    "store",
+    "service",
+    "business-logic"
+   ],
+   "complexity": "complex"
+  },
+  {
+   "id": "function:frontend/src/state/store.ts:initial",
+   "type": "function",
+   "name": "initial",
+   "filePath": "frontend/src/state/store.ts",
+   "lineRange": [
+    171,
+    196
+   ],
+   "summary": "Builds the initial app state.",
+   "tags": [
+    "function",
+    "internal",
+    "state-management"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:frontend/src/state/store.ts:isBuilding",
+   "type": "function",
+   "name": "isBuilding",
+   "filePath": "frontend/src/state/store.ts",
+   "lineRange": [
+    204,
+    205
+   ],
+   "summary": "Checks whether a tab is still being provisioned.",
+   "tags": [
+    "function",
+    "exported",
+    "state-management"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:frontend/src/state/store.ts:isStalled",
+   "type": "function",
+   "name": "isStalled",
+   "filePath": "frontend/src/state/store.ts",
+   "lineRange": [
+    208,
+    213
+   ],
+   "summary": "Checks whether a tab build has gone stale beyond STALL_MS.",
+   "tags": [
+    "function",
+    "exported",
+    "state-management"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:frontend/src/state/store.ts:messageOf",
+   "type": "function",
+   "name": "messageOf",
+   "filePath": "frontend/src/state/store.ts",
+   "lineRange": [
+    215,
+    222
+   ],
+   "summary": "Extracts a user-facing message from an error.",
+   "tags": [
+    "function",
+    "exported",
+    "state-management"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:frontend/src/state/store.ts:createAppStore",
+   "type": "function",
+   "name": "createAppStore",
+   "filePath": "frontend/src/state/store.ts",
+   "lineRange": [
+    224,
+    818
+   ],
+   "summary": "Creates the zustand store with all state and actions: loading cards, answering, grading with event/poll fallback, retries and toasts.",
+   "tags": [
+    "function",
+    "exported",
+    "state-management"
+   ],
+   "complexity": "complex"
+  },
+  {
+   "id": "file:frontend/src/test/fakes.ts",
+   "type": "file",
+   "name": "fakes.ts",
+   "filePath": "frontend/src/test/fakes.ts",
+   "summary": "Test helpers producing fake cards, cards responses and a fully mocked Api for unit tests.",
+   "tags": [
+    "test",
+    "test-utility",
+    "mock",
+    "fixtures"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:frontend/src/test/fakes.ts:makeCard",
+   "type": "function",
+   "name": "makeCard",
+   "filePath": "frontend/src/test/fakes.ts",
+   "lineRange": [
+    11,
+    25
+   ],
+   "summary": "Builds a fake card for tests.",
+   "tags": [
+    "function",
+    "exported",
+    "test"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:frontend/src/test/fakes.ts:cardsResponse",
+   "type": "function",
+   "name": "cardsResponse",
+   "filePath": "frontend/src/test/fakes.ts",
+   "lineRange": [
+    27,
+    34
+   ],
+   "summary": "Builds a fake cards route response.",
+   "tags": [
+    "function",
+    "exported",
+    "test"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:frontend/src/test/fakes.ts:fakeApi",
+   "type": "function",
+   "name": "fakeApi",
+   "filePath": "frontend/src/test/fakes.ts",
+   "lineRange": [
+    37,
+    109
+   ],
+   "summary": "Returns an Api with every method mocked.",
+   "tags": [
+    "function",
+    "exported",
+    "test"
+   ],
+   "complexity": "moderate"
+  }
+ ],
+ "edges": [
+  {
+   "source": "file:frontend/src/pages/Practice.tsx",
+   "target": "function:frontend/src/pages/Practice.tsx:Practice",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:frontend/src/pages/Practice.tsx",
+   "target": "function:frontend/src/pages/Practice.tsx:Practice",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:frontend/src/pages/Practice.tsx",
+   "target": "file:frontend/src/api/types.ts",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:frontend/src/pages/Practice.tsx",
+   "target": "file:frontend/src/audio/useRecorder.ts",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:frontend/src/pages/Practice.tsx",
+   "target": "file:frontend/src/components/BuildProgress.tsx",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:frontend/src/pages/Practice.tsx",
+   "target": "file:frontend/src/components/CardList.tsx",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:frontend/src/pages/Practice.tsx",
+   "target": "file:frontend/src/components/CardView.tsx",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:frontend/src/pages/Practice.tsx",
+   "target": "file:frontend/src/state/StoreContext.tsx",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:frontend/src/pages/Practice.tsx",
+   "target": "file:frontend/src/state/cards.ts",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:frontend/src/pages/Practice.tsx",
+   "target": "file:frontend/src/state/store.ts",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:frontend/src/pages/Results.tsx",
+   "target": "function:frontend/src/pages/Results.tsx:Results",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:frontend/src/pages/Results.tsx",
+   "target": "function:frontend/src/pages/Results.tsx:Results",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:frontend/src/pages/Results.tsx",
+   "target": "function:frontend/src/pages/Results.tsx:statusText",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:frontend/src/pages/Results.tsx",
+   "target": "function:frontend/src/pages/Results.tsx:GradeView",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:frontend/src/pages/Results.tsx",
+   "target": "function:frontend/src/pages/Results.tsx:ScoreDial",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:frontend/src/pages/Results.tsx",
+   "target": "function:frontend/src/pages/Results.tsx:comparisonText",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:frontend/src/pages/Results.tsx",
+   "target": "function:frontend/src/pages/Results.tsx:Domains",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:frontend/src/pages/Results.tsx",
+   "target": "function:frontend/src/pages/Results.tsx:Plan",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:frontend/src/pages/Results.tsx",
+   "target": "function:frontend/src/pages/Results.tsx:formatDate",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:frontend/src/pages/Results.tsx",
+   "target": "function:frontend/src/pages/Results.tsx:Trend",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:frontend/src/pages/Results.tsx",
+   "target": "function:frontend/src/pages/Results.tsx:Deferred",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:frontend/src/pages/Results.tsx",
+   "target": "file:frontend/src/api/types.ts",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:frontend/src/pages/Results.tsx",
+   "target": "file:frontend/src/state/StoreContext.tsx",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:frontend/src/pages/Results.tsx",
+   "target": "file:frontend/src/state/store.ts",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:frontend/src/pages/Settings.tsx",
+   "target": "function:frontend/src/pages/Settings.tsx:Settings",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:frontend/src/pages/Settings.tsx",
+   "target": "function:frontend/src/pages/Settings.tsx:Settings",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:frontend/src/pages/Settings.tsx",
+   "target": "file:frontend/src/api/client.ts",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:frontend/src/pages/SignedOut.tsx",
+   "target": "function:frontend/src/pages/SignedOut.tsx:SignedOut",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:frontend/src/pages/SignedOut.tsx",
+   "target": "function:frontend/src/pages/SignedOut.tsx:SignedOut",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:frontend/src/pages/SignedOut.tsx",
+   "target": "file:frontend/src/auth/auth.ts",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:frontend/src/pages/SignedOut.tsx",
+   "target": "file:frontend/src/components/DotArt.tsx",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:frontend/src/pages/SignedOut.tsx",
+   "target": "file:frontend/src/intro/LaptopIntro.tsx",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:frontend/src/pages/SignedOut.tsx",
+   "target": "file:frontend/src/intro/landingIntro.ts",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:frontend/src/state/StoreContext.tsx",
+   "target": "function:frontend/src/state/StoreContext.tsx:StoreProvider",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:frontend/src/state/StoreContext.tsx",
+   "target": "function:frontend/src/state/StoreContext.tsx:StoreProvider",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:frontend/src/state/StoreContext.tsx",
+   "target": "function:frontend/src/state/StoreContext.tsx:useApp",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:frontend/src/state/StoreContext.tsx",
+   "target": "function:frontend/src/state/StoreContext.tsx:useApp",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:frontend/src/state/StoreContext.tsx",
+   "target": "function:frontend/src/state/StoreContext.tsx:useAppStore",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:frontend/src/state/StoreContext.tsx",
+   "target": "function:frontend/src/state/StoreContext.tsx:useAppStore",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:frontend/src/state/StoreContext.tsx",
+   "target": "file:frontend/src/state/store.ts",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:frontend/src/state/cards.ts",
+   "target": "function:frontend/src/state/cards.ts:openCards",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:frontend/src/state/cards.ts",
+   "target": "function:frontend/src/state/cards.ts:openCards",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:frontend/src/state/cards.ts",
+   "target": "function:frontend/src/state/cards.ts:progressOf",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:frontend/src/state/cards.ts",
+   "target": "function:frontend/src/state/cards.ts:progressOf",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:frontend/src/state/cards.ts",
+   "target": "function:frontend/src/state/cards.ts:pickCard",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:frontend/src/state/cards.ts",
+   "target": "function:frontend/src/state/cards.ts:pickCard",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:frontend/src/state/cards.ts",
+   "target": "file:frontend/src/api/types.ts",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:frontend/src/state/notifier.ts",
+   "target": "function:frontend/src/state/notifier.ts:isGradingComplete",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:frontend/src/state/notifier.ts",
+   "target": "function:frontend/src/state/notifier.ts:parseEvent",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:frontend/src/state/notifier.ts",
+   "target": "function:frontend/src/state/notifier.ts:parseEvent",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:frontend/src/state/notifier.ts",
+   "target": "function:frontend/src/state/notifier.ts:createNotifier",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:frontend/src/state/notifier.ts",
+   "target": "function:frontend/src/state/notifier.ts:createNotifier",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:frontend/src/state/notifier.ts",
+   "target": "file:frontend/src/api/types.ts",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:frontend/src/state/store.ts",
+   "target": "function:frontend/src/state/store.ts:initial",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:frontend/src/state/store.ts",
+   "target": "function:frontend/src/state/store.ts:isBuilding",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:frontend/src/state/store.ts",
+   "target": "function:frontend/src/state/store.ts:isBuilding",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:frontend/src/state/store.ts",
+   "target": "function:frontend/src/state/store.ts:isStalled",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:frontend/src/state/store.ts",
+   "target": "function:frontend/src/state/store.ts:isStalled",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:frontend/src/state/store.ts",
+   "target": "function:frontend/src/state/store.ts:messageOf",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:frontend/src/state/store.ts",
+   "target": "function:frontend/src/state/store.ts:messageOf",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:frontend/src/state/store.ts",
+   "target": "function:frontend/src/state/store.ts:createAppStore",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:frontend/src/state/store.ts",
+   "target": "function:frontend/src/state/store.ts:createAppStore",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:frontend/src/state/store.ts",
+   "target": "file:frontend/src/api/client.ts",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:frontend/src/state/store.ts",
+   "target": "file:frontend/src/api/types.ts",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:frontend/src/test/fakes.ts",
+   "target": "function:frontend/src/test/fakes.ts:makeCard",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:frontend/src/test/fakes.ts",
+   "target": "function:frontend/src/test/fakes.ts:makeCard",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:frontend/src/test/fakes.ts",
+   "target": "function:frontend/src/test/fakes.ts:cardsResponse",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:frontend/src/test/fakes.ts",
+   "target": "function:frontend/src/test/fakes.ts:cardsResponse",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:frontend/src/test/fakes.ts",
+   "target": "function:frontend/src/test/fakes.ts:fakeApi",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:frontend/src/test/fakes.ts",
+   "target": "function:frontend/src/test/fakes.ts:fakeApi",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:frontend/src/test/fakes.ts",
+   "target": "file:frontend/src/api/client.ts",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:frontend/src/test/fakes.ts",
+   "target": "file:frontend/src/api/types.ts",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "function:frontend/src/pages/Practice.tsx:Practice",
+   "target": "function:frontend/src/state/cards.ts:pickCard",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:frontend/src/pages/Practice.tsx:Practice",
+   "target": "function:frontend/src/state/store.ts:isBuilding",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:frontend/src/pages/Practice.tsx:Practice",
+   "target": "function:frontend/src/state/store.ts:isStalled",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:frontend/src/pages/Practice.tsx:Practice",
+   "target": "function:frontend/src/state/StoreContext.tsx:useApp",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:frontend/src/pages/Practice.tsx:Practice",
+   "target": "function:frontend/src/components/BuildProgress.tsx:BuildProgress",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:frontend/src/pages/Practice.tsx:Practice",
+   "target": "function:frontend/src/components/CardList.tsx:CardList",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:frontend/src/pages/Practice.tsx:Practice",
+   "target": "function:frontend/src/components/CardView.tsx:CardView",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:frontend/src/pages/Results.tsx:Results",
+   "target": "function:frontend/src/state/StoreContext.tsx:useApp",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:frontend/src/pages/SignedOut.tsx:SignedOut",
+   "target": "function:frontend/src/intro/landingIntro.ts:useLandingIntro",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:frontend/src/pages/SignedOut.tsx:SignedOut",
+   "target": "function:frontend/src/intro/LaptopIntro.tsx:LaptopIntro",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:frontend/src/pages/SignedOut.tsx:SignedOut",
+   "target": "function:frontend/src/components/DotArt.tsx:DotArt",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:frontend/src/state/notifier.ts:createNotifier",
+   "target": "function:frontend/src/state/notifier.ts:parseEvent",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:frontend/src/state/notifier.ts:parseEvent",
+   "target": "function:frontend/src/state/notifier.ts:isGradingComplete",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:frontend/src/state/store.ts:createAppStore",
+   "target": "function:frontend/src/state/store.ts:initial",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:frontend/src/pages/Results.tsx:Results",
+   "target": "function:frontend/src/pages/Results.tsx:GradeView",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:frontend/src/pages/Results.tsx:Results",
+   "target": "function:frontend/src/pages/Results.tsx:Deferred",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:frontend/src/pages/Results.tsx:GradeView",
+   "target": "function:frontend/src/pages/Results.tsx:ScoreDial",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:frontend/src/pages/Results.tsx:GradeView",
+   "target": "function:frontend/src/pages/Results.tsx:Domains",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:frontend/src/pages/Results.tsx:GradeView",
+   "target": "function:frontend/src/pages/Results.tsx:Plan",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  }
+ ]
+}

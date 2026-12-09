@@ -1,0 +1,54 @@
+{
+  "issues": [],
+  "warnings": [
+    "Node 'document:.kiro/steering/aws-safety.md' has no edges (orphan)",
+    "Node 'document:.kiro/steering/writing-style.md' has no edges (orphan)",
+    "Node 'document:README.md' has no edges (orphan)",
+    "Node 'config:infra/pytest.ini' has no edges (orphan)",
+    "Node 'document:.kiro/skills/premium-frontend-ui/SKILL.md' has no edges (orphan)",
+    "Node 'file:agents/__init__.py' has no edges (orphan)",
+    "Node 'file:agents/behavioral/__init__.py' has no edges (orphan)",
+    "Node 'file:agents/company_researcher/__init__.py' has no edges (orphan)",
+    "Node 'file:agents/experience_auditor/__init__.py' has no edges (orphan)",
+    "Node 'file:agents/grading/__init__.py' has no edges (orphan)",
+    "Node 'file:agents/profiler/__init__.py' has no edges (orphan)",
+    "Node 'file:agents/router/__init__.py' has no edges (orphan)",
+    "Node 'file:agents/stubs/__init__.py' has no edges (orphan)",
+    "Node 'file:agents/technical/__init__.py' has no edges (orphan)",
+    "Node 'file:frontend/eslint.config.js' has no edges (orphan)",
+    "Node 'file:frontend/playwright.config.ts' has no edges (orphan)",
+    "Node 'file:frontend/playwright.screenshots.config.ts' has no edges (orphan)",
+    "Node 'file:frontend/src/vite-env.d.ts' has no edges (orphan)",
+    "Node 'file:services/deletion/__init__.py' has no edges (orphan)",
+    "Node 'file:services/grading/__init__.py' has no edges (orphan)",
+    "Node 'file:services/ingestion/__init__.py' has no edges (orphan)",
+    "Node 'document:services/deletion/requirements.txt' has no edges (orphan)"
+  ],
+  "stats": {
+    "totalNodes": 656,
+    "totalEdges": 1629,
+    "totalLayers": 8,
+    "tourSteps": 15,
+    "nodeTypes": {
+      "file": 140,
+      "class": 60,
+      "function": 375,
+      "pipeline": 3,
+      "document": 65,
+      "config": 13
+    },
+    "edgeTypes": {
+      "imports": 267,
+      "contains": 435,
+      "exports": 366,
+      "calls": 304,
+      "inherits": 5,
+      "depends_on": 17,
+      "related": 58,
+      "triggers": 6,
+      "deploys": 1,
+      "documents": 146,
+      "configures": 24
+    }
+  }
+}

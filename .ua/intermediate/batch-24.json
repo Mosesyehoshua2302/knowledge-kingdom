@@ -5,12 +5,12 @@
    "type": "document",
    "name": "README.md",
    "filePath": "infra/README.md",
-   "summary": "Infrastructure guide for the Python CDK app: the stack list, CDK context configuration, design decisions, least-privilege and tenant scoping, cdk-nag, agents and provisioning, voice loop, grading, profile deletion, guardrail, web hosting, S3 event rules and commands.",
+   "summary": "Infrastructure guide for the CDK app: stack list, context configuration, design decisions, least-privilege tenant scoping, cdk-nag, and notes on agents/provisioning, voice loop, grading, deletion, guardrail, web hosting, S3 event rules and commands.",
    "tags": [
     "documentation",
     "infrastructure",
     "aws-cdk",
-    "security"
+    "deployment"
    ],
    "complexity": "complex"
   },
@@ -19,7 +19,7 @@
    "type": "config",
    "name": "cdk.json",
    "filePath": "infra/cdk.json",
-   "summary": "CDK app config that runs app.py from the venv and sets context defaults: dev environment, Sonnet 4.6 model ID, Titan v2 embeddings at 1024 dimensions, Cognito callback and logout URLs, identity providers and provision-on-index.",
+   "summary": "CDK app config running app.py from the local venv, with context for env name, Claude Sonnet 4.6 model ID, Titan v2 embeddings at 1024 dimensions, Cognito callback/logout URLs, federated identity providers and provision-on-index.",
    "tags": [
     "configuration",
     "aws-cdk",
@@ -33,11 +33,12 @@
    "type": "config",
    "name": "pytest.ini",
    "filePath": "infra/pytest.ini",
-   "summary": "pytest config for the infra package pointing test discovery at tests and adding the package root and tests to the Python path.",
+   "summary": "Pytest config for the infra package, running CDK stack tests from infra/tests with the package root on the Python path.",
    "tags": [
     "configuration",
-    "test",
-    "pytest"
+    "testing",
+    "pytest",
+    "infrastructure"
    ],
    "complexity": "simple"
   },
@@ -46,12 +47,12 @@
    "type": "document",
    "name": "requirements.txt",
    "filePath": "infra/requirements.txt",
-   "summary": "Python dependencies for the CDK app: pinned aws-cdk-lib and cdk-nag, constructs v10 and pytest.",
+   "summary": "Python dependencies for the CDK app: pinned aws-cdk-lib and cdk-nag, constructs v10, and pytest.",
    "tags": [
     "dependencies",
-    "build-system",
     "aws-cdk",
-    "python"
+    "infrastructure",
+    "build-system"
    ],
    "complexity": "simple"
   }
@@ -66,14 +67,28 @@
   },
   {
    "source": "document:infra/README.md",
-   "target": "file:infra/config.py",
+   "target": "file:infra/stacks/agents.py",
    "type": "documents",
    "direction": "forward",
    "weight": 0.5
   },
   {
    "source": "document:infra/README.md",
-   "target": "file:infra/stacks/agents.py",
+   "target": "file:infra/stacks/api.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:infra/README.md",
+   "target": "file:infra/stacks/data.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:infra/README.md",
+   "target": "file:infra/stacks/voice.py",
    "type": "documents",
    "direction": "forward",
    "weight": 0.5
@@ -87,8 +102,15 @@
   },
   {
    "source": "document:infra/README.md",
-   "target": "config:infra/cdk.json",
-   "type": "related",
+   "target": "file:infra/stacks/deletion.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:infra/README.md",
+   "target": "file:infra/stacks/grading.py",
+   "type": "documents",
    "direction": "forward",
    "weight": 0.5
   },
@@ -101,7 +123,14 @@
   },
   {
    "source": "config:infra/cdk.json",
-   "target": "file:infra/config.py",
+   "target": "file:infra/stacks/agents.py",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "config:infra/cdk.json",
+   "target": "file:infra/stacks/identity.py",
    "type": "configures",
    "direction": "forward",
    "weight": 0.6

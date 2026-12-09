@@ -1,5 +1,6 @@
 {
  "scriptCompleted": true,
+ "commonPrefix": "",
  "directoryGroups": {
   "agents/behavioral": [
    "file:agents/behavioral/agent.py",
@@ -134,13 +135,6 @@
    "file:infra/config.py",
    "file:infra/iam_helpers.py",
    "file:infra/nag.py",
-   "document:infra/README.md",
-   "config:infra/cdk.json",
-   "config:infra/pytest.ini",
-   "document:infra/requirements.txt",
-   "file:infra/tenancy.py"
-  ],
-  "infra/stacks": [
    "file:infra/stacks/__init__.py",
    "file:infra/stacks/agents.py",
    "file:infra/stacks/api.py",
@@ -154,7 +148,12 @@
    "file:infra/stacks/provisioning.py",
    "file:infra/stacks/security.py",
    "file:infra/stacks/storage.py",
-   "file:infra/stacks/voice.py"
+   "file:infra/stacks/voice.py",
+   "document:infra/README.md",
+   "config:infra/cdk.json",
+   "config:infra/pytest.ini",
+   "document:infra/requirements.txt",
+   "file:infra/tenancy.py"
   ],
   "services/deletion": [
    "file:services/deletion/aws.py",
@@ -258,10 +257,6 @@
   ],
   ".kiro/skills": [
    "document:.kiro/skills/premium-frontend-ui/SKILL.md"
-  ],
-  ".ua": [
-   "config:.ua/config.json",
-   "file:.ua/tmp/scan.err"
   ],
   "agents": [
    "file:agents/__init__.py"
@@ -399,7 +394,6 @@
    "file:agents/router/tools.py",
    "file:agents/shared/difficulty.py",
    "file:frontend/index.html",
-   "file:.ua/tmp/scan.err",
    "file:agents/__init__.py",
    "file:agents/behavioral/__init__.py",
    "file:agents/company_researcher/__init__.py",
@@ -512,8 +506,7 @@
    "config:frontend/package.json",
    "config:frontend/tsconfig.json",
    "config:infra/cdk.json",
-   "config:infra/pytest.ini",
-   "config:.ua/config.json"
+   "config:infra/pytest.ini"
   ]
  },
  "crossCategoryEdges": [
@@ -526,38 +519,32 @@
   {
    "fromType": "file",
    "toType": "file",
-   "edgeType": "calls",
-   "count": 137
-  },
-  {
-   "fromType": "file",
-   "toType": "file",
    "edgeType": "inherits",
    "count": 5
   },
   {
    "fromType": "file",
    "toType": "file",
-   "edgeType": "depends_on",
-   "count": 6
+   "edgeType": "calls",
+   "count": 126
   },
   {
    "fromType": "file",
    "toType": "file",
-   "edgeType": "related",
-   "count": 3
+   "edgeType": "depends_on",
+   "count": 5
   },
   {
    "fromType": "pipeline",
    "toType": "file",
    "edgeType": "triggers",
-   "count": 2
+   "count": 1
   },
   {
    "fromType": "pipeline",
    "toType": "config",
    "edgeType": "triggers",
-   "count": 4
+   "count": 5
   },
   {
    "fromType": "pipeline",
@@ -567,81 +554,105 @@
   },
   {
    "fromType": "pipeline",
-   "toType": "pipeline",
-   "edgeType": "related",
-   "count": 2
-  },
-  {
-   "fromType": "document",
-   "toType": "file",
-   "edgeType": "documents",
-   "count": 140
-  },
-  {
-   "fromType": "document",
    "toType": "document",
    "edgeType": "related",
-   "count": 40
-  },
-  {
-   "fromType": "document",
-   "toType": "config",
-   "edgeType": "related",
-   "count": 2
-  },
-  {
-   "fromType": "document",
-   "toType": "document",
-   "edgeType": "documents",
-   "count": 5
-  },
-  {
-   "fromType": "config",
-   "toType": "file",
-   "edgeType": "configures",
-   "count": 23
-  },
-  {
-   "fromType": "document",
-   "toType": "config",
-   "edgeType": "documents",
    "count": 1
   },
   {
-   "fromType": "config",
-   "toType": "document",
-   "edgeType": "depends_on",
-   "count": 1
-  },
-  {
-   "fromType": "document",
-   "toType": "file",
-   "edgeType": "related",
-   "count": 10
-  },
-  {
-   "fromType": "config",
-   "toType": "config",
-   "edgeType": "depends_on",
-   "count": 2
-  },
-  {
-   "fromType": "document",
+   "fromType": "pipeline",
    "toType": "pipeline",
    "edgeType": "related",
    "count": 1
   },
   {
-   "fromType": "file",
+   "fromType": "document",
+   "toType": "file",
+   "edgeType": "documents",
+   "count": 151
+  },
+  {
+   "fromType": "document",
+   "toType": "document",
+   "edgeType": "related",
+   "count": 51
+  },
+  {
+   "fromType": "document",
+   "toType": "config",
+   "edgeType": "documents",
+   "count": 2
+  },
+  {
+   "fromType": "config",
+   "toType": "file",
+   "edgeType": "configures",
+   "count": 12
+  },
+  {
+   "fromType": "document",
+   "toType": "document",
+   "edgeType": "documents",
+   "count": 2
+  },
+  {
+   "fromType": "config",
+   "toType": "document",
+   "edgeType": "depends_on",
+   "count": 1
+  },
+  {
+   "fromType": "document",
+   "toType": "file",
+   "edgeType": "related",
+   "count": 8
+  },
+  {
+   "fromType": "document",
+   "toType": "config",
+   "edgeType": "related",
+   "count": 1
+  },
+  {
+   "fromType": "document",
+   "toType": "file",
+   "edgeType": "configures",
+   "count": 8
+  },
+  {
+   "fromType": "config",
+   "toType": "file",
+   "edgeType": "defines_schema",
+   "count": 13
+  },
+  {
+   "fromType": "config",
    "toType": "config",
    "edgeType": "depends_on",
-   "count": 5
+   "count": 1
+  },
+  {
+   "fromType": "config",
+   "toType": "config",
+   "edgeType": "related",
+   "count": 1
+  },
+  {
+   "fromType": "config",
+   "toType": "file",
+   "edgeType": "related",
+   "count": 1
   },
   {
    "fromType": "file",
    "toType": "file",
    "edgeType": "configures",
    "count": 1
+  },
+  {
+   "fromType": "file",
+   "toType": "file",
+   "edgeType": "related",
+   "count": 3
   },
   {
    "fromType": "document",
@@ -651,11 +662,6 @@
   }
  ],
  "interGroupImports": [
-  {
-   "from": "infra/stacks",
-   "to": "infra",
-   "count": 38
-  },
   {
    "from": "services/voice",
    "to": "agents/shared",
@@ -720,11 +726,6 @@
    "from": "services/voice",
    "to": "services/provisioning",
    "count": 2
-  },
-  {
-   "from": "infra",
-   "to": "infra/stacks",
-   "count": 1
   }
  ],
  "intraGroupDensity": {
@@ -732,6 +733,11 @@
    "internalEdges": 1,
    "totalEdges": 7,
    "density": 0.14
+  },
+  "agents/shared": {
+   "internalEdges": 8,
+   "totalEdges": 65,
+   "density": 0.12
   },
   "agents/company_researcher": {
    "internalEdges": 1,
@@ -752,11 +758,6 @@
    "internalEdges": 3,
    "totalEdges": 10,
    "density": 0.3
-  },
-  "agents/shared": {
-   "internalEdges": 8,
-   "totalEdges": 65,
-   "density": 0.12
   },
   "agents/technical": {
    "internalEdges": 0,
@@ -779,14 +780,9 @@
    "density": 1
   },
   "infra": {
-   "internalEdges": 0,
-   "totalEdges": 39,
-   "density": 0
-  },
-  "infra/stacks": {
-   "internalEdges": 22,
+   "internalEdges": 61,
    "totalEdges": 61,
-   "density": 0.36
+   "density": 1
   },
   "services/deletion": {
    "internalEdges": 2,
@@ -807,102 +803,31 @@
    "internalEdges": 3,
    "totalEdges": 9,
    "density": 0.33
-  },
-  ".github": {
-   "internalEdges": 0,
-   "totalEdges": 0,
-   "density": 0
-  },
-  ".kiro/specs": {
-   "internalEdges": 0,
-   "totalEdges": 0,
-   "density": 0
-  },
-  ".kiro/steering": {
-   "internalEdges": 0,
-   "totalEdges": 0,
-   "density": 0
-  },
-  "root": {
-   "internalEdges": 0,
-   "totalEdges": 0,
-   "density": 0
-  },
-  "frontend": {
-   "internalEdges": 0,
-   "totalEdges": 0,
-   "density": 0
-  },
-  ".kiro/skills": {
-   "internalEdges": 0,
-   "totalEdges": 0,
-   "density": 0
-  },
-  ".ua": {
-   "internalEdges": 0,
-   "totalEdges": 0,
-   "density": 0
-  },
-  "agents": {
-   "internalEdges": 0,
-   "totalEdges": 0,
-   "density": 0
-  },
-  "agents/stubs": {
-   "internalEdges": 0,
-   "totalEdges": 0,
-   "density": 0
-  },
-  "docs": {
-   "internalEdges": 0,
-   "totalEdges": 0,
-   "density": 0
-  },
-  "frontend/mock-public": {
-   "internalEdges": 0,
-   "totalEdges": 0,
-   "density": 0
-  },
-  "frontend/scripts": {
-   "internalEdges": 0,
-   "totalEdges": 0,
-   "density": 0
-  },
-  "services": {
-   "internalEdges": 0,
-   "totalEdges": 0,
-   "density": 0
   }
  },
  "patternMatches": {
-  "agents/behavioral": null,
-  "agents/company_researcher": null,
-  "agents/experience_auditor": null,
-  "agents/grading": null,
-  "agents/profiler": null,
+  "agents/behavioral": "service",
+  "agents/company_researcher": "service",
+  "agents/experience_auditor": "service",
+  "agents/grading": "service",
+  "agents/profiler": "service",
   "agents/shared": "utility",
-  "agents/technical": null,
+  "agents/technical": "service",
   "services/grading": "service",
   "services/provisioning": "service",
-  "frontend/src": null,
   "infra": "infrastructure",
-  "infra/stacks": "infrastructure",
   "services/deletion": "service",
   "services/voice": "service",
   "services/ingestion": "service",
-  "agents/router": null,
+  "agents/router": "service",
   ".github": "ci-cd",
-  ".kiro/specs": null,
-  ".kiro/steering": null,
-  "root": null,
-  "frontend": null,
-  ".kiro/skills": null,
-  ".ua": null,
-  "agents": null,
-  "agents/stubs": null,
+  ".kiro/specs": "documentation",
+  ".kiro/steering": "documentation",
+  ".kiro/skills": "documentation",
+  "agents": "service",
+  "agents/stubs": "service",
   "docs": "documentation",
-  "frontend/mock-public": null,
-  "frontend/scripts": null,
+  "frontend/scripts": "utility",
   "services": "service"
  },
  "deploymentTopology": {
@@ -910,8 +835,8 @@
   "hasCompose": false,
   "hasK8s": false,
   "hasTerraform": false,
-  "hasCDK": true,
   "hasCI": true,
+  "hasCDK": true,
   "infraFiles": [
    "infra/app.py",
    "infra/bundling.py",
@@ -954,31 +879,61 @@
   ],
   "migrationFiles": [],
   "dataModelFiles": [
-   "agents/shared/model.py",
-   "frontend/src/api/types.ts"
+   "frontend/src/state/StoreContext.tsx",
+   "frontend/src/state/cards.ts",
+   "frontend/src/state/notifier.ts",
+   "frontend/src/state/store.ts",
+   "services/voice/store.py",
+   "services/ingestion/store.py"
   ],
   "apiHandlerFiles": [
+   "services/grading/handlers.py",
+   "services/provisioning/handlers.py",
    "frontend/src/api/client.ts",
    "frontend/src/api/generated/schemas.ts",
-   "frontend/src/api/types.ts"
+   "frontend/src/api/types.ts",
+   "services/deletion/handlers.py",
+   "services/voice/handlers.py",
+   "services/ingestion/handlers.py"
   ]
  },
  "docCoverage": {
-  "groupsWithDocs": 21,
-  "totalGroups": 29,
-  "coverageRatio": 0.72,
+  "groupsWithDocs": 6,
+  "totalGroups": 27,
+  "coverageRatio": 0.22,
   "undocumentedGroups": [
+   "agents/behavioral",
+   "agents/company_researcher",
+   "agents/experience_auditor",
+   "agents/grading",
+   "agents/shared",
+   "agents/technical",
+   "services/grading",
+   "services/provisioning",
    "frontend/src",
-   "infra/stacks",
+   "services/deletion",
+   "services/voice",
    ".github",
-   ".ua",
+   ".kiro/steering",
+   "frontend",
+   ".kiro/skills",
    "agents",
    "agents/stubs",
+   "docs",
    "frontend/mock-public",
-   "frontend/scripts"
+   "frontend/scripts",
+   "services"
   ]
  },
  "dependencyDirection": [
+  {
+   "dependent": "services/voice",
+   "dependsOn": "agents/shared"
+  },
+  {
+   "dependent": "agents/profiler",
+   "dependsOn": "agents/shared"
+  },
   {
    "dependent": "agents/behavioral",
    "dependsOn": "agents/shared"
@@ -992,11 +947,11 @@
    "dependsOn": "agents/shared"
   },
   {
-   "dependent": "agents/grading",
+   "dependent": "agents/router",
    "dependsOn": "agents/shared"
   },
   {
-   "dependent": "agents/profiler",
+   "dependent": "agents/grading",
    "dependsOn": "agents/shared"
   },
   {
@@ -1004,7 +959,7 @@
    "dependsOn": "agents/shared"
   },
   {
-   "dependent": "services/grading",
+   "dependent": "services/provisioning",
    "dependsOn": "agents/shared"
   },
   {
@@ -1012,12 +967,8 @@
    "dependsOn": "services/provisioning"
   },
   {
-   "dependent": "services/provisioning",
+   "dependent": "services/grading",
    "dependsOn": "agents/shared"
-  },
-  {
-   "dependent": "infra/stacks",
-   "dependsOn": "infra"
   },
   {
    "dependent": "services/deletion",
@@ -1025,19 +976,11 @@
   },
   {
    "dependent": "services/voice",
-   "dependsOn": "agents/shared"
-  },
-  {
-   "dependent": "services/voice",
    "dependsOn": "services/provisioning"
-  },
-  {
-   "dependent": "agents/router",
-   "dependsOn": "agents/shared"
   }
  ],
  "fileStats": {
-  "totalFileNodes": 223,
+  "totalFileNodes": 221,
   "filesPerGroup": {
    "agents/behavioral": 5,
    "agents/company_researcher": 5,
@@ -1049,8 +992,7 @@
    "services/grading": 4,
    "services/provisioning": 8,
    "frontend/src": 44,
-   "infra": 10,
-   "infra/stacks": 14,
+   "infra": 24,
    "services/deletion": 5,
    "services/voice": 9,
    "services/ingestion": 12,
@@ -1061,7 +1003,6 @@
    "root": 3,
    "frontend": 9,
    ".kiro/skills": 1,
-   ".ua": 2,
    "agents": 1,
    "agents/stubs": 2,
    "docs": 1,
@@ -1070,10 +1011,10 @@
    "services": 1
   },
   "nodeTypeCounts": {
-   "file": 141,
+   "file": 140,
    "pipeline": 3,
    "document": 65,
-   "config": 14
+   "config": 13
   }
  },
  "fileFanIn": {

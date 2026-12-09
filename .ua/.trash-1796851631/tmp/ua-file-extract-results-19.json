@@ -1,0 +1,241 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 2,
+  "filesSkipped": [
+    "pytest.ini"
+  ],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 2,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 0,
+      "failed": 0,
+      "skipped": 2
+    }
+  },
+  "results": [
+    {
+      "path": "AI Interview Coach – Technical Specification.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 385,
+      "nonEmptyLines": 265,
+      "sections": [
+        {
+          "heading": "AI Interview Coach – Technical Specification",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "1\\. Overview",
+          "level": 2,
+          "line": 9
+        },
+        {
+          "heading": "Goals",
+          "level": 3,
+          "line": 13
+        },
+        {
+          "heading": "Non-goals (v1)",
+          "level": 3,
+          "line": 26
+        },
+        {
+          "heading": "2\\. Key Capabilities",
+          "level": 2,
+          "line": 35
+        },
+        {
+          "heading": "3\\. System Architecture",
+          "level": 2,
+          "line": 39
+        },
+        {
+          "heading": "3.1 Pattern: Hub-and-Spoke (Router-Specialist)",
+          "level": 3,
+          "line": 41
+        },
+        {
+          "heading": "3.2 Agent Roles",
+          "level": 3,
+          "line": 68
+        },
+        {
+          "heading": "3.3 Infrastructure Layer",
+          "level": 3,
+          "line": 72
+        },
+        {
+          "heading": "4\\. Data Schema",
+          "level": 2,
+          "line": 76
+        },
+        {
+          "heading": "4.1 User Profile Store (persistent)",
+          "level": 3,
+          "line": 80
+        },
+        {
+          "heading": "4.2 Session State Store (per job description)",
+          "level": 3,
+          "line": 84
+        },
+        {
+          "heading": "4.3 Versioned Vector Index (RAG)",
+          "level": 3,
+          "line": 92
+        },
+        {
+          "heading": "4.4 Grading History Store",
+          "level": 3,
+          "line": 103
+        },
+        {
+          "heading": "4.5 Resume Updates and Re-indexing",
+          "level": 3,
+          "line": 107
+        },
+        {
+          "heading": "5\\. Interface Contract",
+          "level": 2,
+          "line": 120
+        },
+        {
+          "heading": "5.1 UI Model",
+          "level": 3,
+          "line": 122
+        },
+        {
+          "heading": "5.2 Flashcard Object",
+          "level": 3,
+          "line": 126
+        },
+        {
+          "heading": "5.3 Answer Evaluation Result",
+          "level": 3,
+          "line": 147
+        },
+        {
+          "heading": "6\\. Workflow",
+          "level": 2,
+          "line": 151
+        },
+        {
+          "heading": "6.1 Ingestion",
+          "level": 3,
+          "line": 176
+        },
+        {
+          "heading": "6.2 Provisioning",
+          "level": 3,
+          "line": 180
+        },
+        {
+          "heading": "6.3 Interactive Loop",
+          "level": 3,
+          "line": 184
+        },
+        {
+          "heading": "6.4 Coordination Rules",
+          "level": 3,
+          "line": 190
+        },
+        {
+          "heading": "6.5 Synthesis",
+          "level": 3,
+          "line": 199
+        },
+        {
+          "heading": "7\\. Prompt Strategy",
+          "level": 2,
+          "line": 203
+        },
+        {
+          "heading": "7.1 Profiler Agent",
+          "level": 3,
+          "line": 205
+        },
+        {
+          "heading": "7.2 Router Agent",
+          "level": 3,
+          "line": 231
+        },
+        {
+          "heading": "Shared Specialist Contract",
+          "level": 3,
+          "line": 255
+        },
+        {
+          "heading": "7.3 Technical Specialist",
+          "level": 3,
+          "line": 279
+        },
+        {
+          "heading": "7.4 Behavioral Specialist",
+          "level": 3,
+          "line": 294
+        },
+        {
+          "heading": "7.5 Experience Auditor",
+          "level": 3,
+          "line": 308
+        },
+        {
+          "heading": "7.6 Company Researcher",
+          "level": 3,
+          "line": 321
+        },
+        {
+          "heading": "7.7 Grading Agent",
+          "level": 3,
+          "line": 334
+        },
+        {
+          "heading": "8\\. Security and Tenancy",
+          "level": 2,
+          "line": 349
+        },
+        {
+          "heading": "9\\. Pros and Cons of This Design",
+          "level": 2,
+          "line": 362
+        },
+        {
+          "heading": "10\\. Resolved Design Decisions",
+          "level": 2,
+          "line": 366
+        },
+        {
+          "heading": "11\\. Next Steps",
+          "level": 2,
+          "line": 377
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 38
+      }
+    },
+    {
+      "path": "README.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 1,
+      "nonEmptyLines": 0,
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 0
+      }
+    }
+  ]
+}

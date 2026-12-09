@@ -1,0 +1,146 @@
+{
+ "nodes": [
+  {
+   "id": "document:.kiro/specs/06-voice-answer-loop/design.md",
+   "type": "document",
+   "name": "design.md",
+   "filePath": ".kiro/specs/06-voice-answer-loop/design.md",
+   "summary": "Design for the voice answer loop: presigned audio upload, the EvaluateAnswer state machine (Transcribe, evaluate, ApplyResult, notify), where each rule lives, Polly caching and failure handling.",
+   "tags": [
+    "documentation",
+    "design-spec",
+    "voice",
+    "step-functions",
+    "evaluation"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "document:.kiro/specs/06-voice-answer-loop/requirements.md",
+   "type": "document",
+   "name": "requirements.md",
+   "filePath": ".kiro/specs/06-voice-answer-loop/requirements.md",
+   "summary": "Requirements for recorded-answer upload, Transcribe-based evaluation, adaptive difficulty streaks, Learning vs Grill feedback and hints, Polly prompts, transcription failure handling, retention and idempotency.",
+   "tags": [
+    "documentation",
+    "requirements",
+    "voice",
+    "evaluation"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "document:.kiro/specs/06-voice-answer-loop/tasks.md",
+   "type": "document",
+   "name": "tasks.md",
+   "filePath": ".kiro/specs/06-voice-answer-loop/tasks.md",
+   "summary": "Completed task checklist for spec 06: answer upload, EvaluateAnswer state machine, idempotent ApplyResult, Grill-safe response builder, hint gating, Polly cache, failure paths, retention and CDK wiring.",
+   "tags": [
+    "documentation",
+    "task-list",
+    "voice"
+   ],
+   "complexity": "simple"
+  }
+ ],
+ "edges": [
+  {
+   "source": "document:.kiro/specs/06-voice-answer-loop/design.md",
+   "target": "file:services/voice/handlers.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/06-voice-answer-loop/design.md",
+   "target": "file:services/voice/views.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/06-voice-answer-loop/design.md",
+   "target": "file:services/voice/tts.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/06-voice-answer-loop/design.md",
+   "target": "file:services/voice/audio.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/06-voice-answer-loop/design.md",
+   "target": "file:agents/shared/difficulty.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/06-voice-answer-loop/design.md",
+   "target": "file:infra/stacks/voice.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/06-voice-answer-loop/requirements.md",
+   "target": "file:services/voice/handlers.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/06-voice-answer-loop/requirements.md",
+   "target": "file:agents/shared/difficulty.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/06-voice-answer-loop/tasks.md",
+   "target": "file:services/voice/handlers.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/06-voice-answer-loop/tasks.md",
+   "target": "file:services/voice/views.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/06-voice-answer-loop/tasks.md",
+   "target": "file:services/voice/tts.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/06-voice-answer-loop/tasks.md",
+   "target": "file:infra/stacks/voice.py",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/06-voice-answer-loop/tasks.md",
+   "target": "document:.kiro/specs/06-voice-answer-loop/requirements.md",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:.kiro/specs/06-voice-answer-loop/design.md",
+   "target": "document:.kiro/specs/06-voice-answer-loop/requirements.md",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  }
+ ]
+}

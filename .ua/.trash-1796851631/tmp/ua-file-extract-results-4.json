@@ -1,0 +1,6385 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 19,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 19,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 19,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "infra/app.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 20,
+      "nonEmptyLines": 14,
+      "functions": [
+        {
+          "name": "main",
+          "startLine": 9,
+          "endLine": 16,
+          "params": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "main",
+          "line": 9,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "main",
+          "callee": "cdk.App",
+          "lineNumber": 10
+        },
+        {
+          "caller": "main",
+          "callee": "cdk.Environment",
+          "lineNumber": 11
+        },
+        {
+          "caller": "main",
+          "callee": "os.environ.get",
+          "lineNumber": 12
+        },
+        {
+          "caller": "main",
+          "callee": "os.environ.get",
+          "lineNumber": 13
+        },
+        {
+          "caller": "main",
+          "callee": "build_app",
+          "lineNumber": 15
+        },
+        {
+          "caller": "main",
+          "callee": "app.synth",
+          "lineNumber": 16
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "infra/bundling.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 78,
+      "nonEmptyLines": 66,
+      "functions": [
+        {
+          "name": "_bundle_main",
+          "startLine": 18,
+          "endLine": 27,
+          "params": [
+            "agent"
+          ]
+        },
+        {
+          "name": "agent_bundler",
+          "startLine": 74,
+          "endLine": 78,
+          "params": [
+            "agents_dir",
+            "name"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "LocalBundler",
+          "startLine": 31,
+          "endLine": 71,
+          "methods": [
+            "__init__",
+            "try_bundle"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "_bundle_main",
+          "line": 18,
+          "isDefault": false
+        },
+        {
+          "name": "LocalBundler",
+          "line": 30,
+          "isDefault": false
+        },
+        {
+          "name": "agent_bundler",
+          "line": 74,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "try_bundle",
+          "callee": "Path",
+          "lineNumber": 53
+        },
+        {
+          "caller": "try_bundle",
+          "callee": "isinstance",
+          "lineNumber": 54
+        },
+        {
+          "caller": "try_bundle",
+          "callee": "list",
+          "lineNumber": 54
+        },
+        {
+          "caller": "try_bundle",
+          "callee": "subprocess.run",
+          "lineNumber": 55
+        },
+        {
+          "caller": "try_bundle",
+          "callee": "str",
+          "lineNumber": 62
+        },
+        {
+          "caller": "try_bundle",
+          "callee": "str",
+          "lineNumber": 63
+        },
+        {
+          "caller": "try_bundle",
+          "callee": "self.trees.items",
+          "lineNumber": 67
+        },
+        {
+          "caller": "try_bundle",
+          "callee": "shutil.copytree",
+          "lineNumber": 68
+        },
+        {
+          "caller": "try_bundle",
+          "callee": "self.files.items",
+          "lineNumber": 69
+        },
+        {
+          "caller": "try_bundle",
+          "callee": "(out / name).write_text",
+          "lineNumber": 70
+        },
+        {
+          "caller": "agent_bundler",
+          "callee": "_bundle_main",
+          "lineNumber": 77
+        },
+        {
+          "caller": "agent_bundler",
+          "callee": "LocalBundler",
+          "lineNumber": 78
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 3,
+        "functionCount": 2,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "infra/config.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 109,
+      "nonEmptyLines": 97,
+      "functions": [
+        {
+          "name": "_flag",
+          "startLine": 67,
+          "endLine": 71,
+          "params": [
+            "value"
+          ]
+        },
+        {
+          "name": "load_config",
+          "startLine": 72,
+          "endLine": 109,
+          "params": [
+            "scope"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "Config",
+          "startLine": 13,
+          "endLine": 64,
+          "methods": [
+            "prefix",
+            "_with_web",
+            "app_callback_urls",
+            "app_logout_urls",
+            "browser_origins"
+          ],
+          "properties": [
+            "env_name",
+            "model_id",
+            "embedding_model_id",
+            "embedding_dimensions",
+            "callback_urls",
+            "logout_urls",
+            "domain_prefix",
+            "google",
+            "oidc_providers",
+            "saml_providers",
+            "provision_on_index",
+            "web_origin",
+            "guardrail_grounding_threshold",
+            "guardrail_relevance_threshold",
+            "guardrail_filter_strength"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "Config",
+          "line": 12,
+          "isDefault": false
+        },
+        {
+          "name": "_flag",
+          "line": 67,
+          "isDefault": false
+        },
+        {
+          "name": "load_config",
+          "line": 72,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "_with_web",
+          "callee": "list",
+          "lineNumber": 44
+        },
+        {
+          "caller": "app_callback_urls",
+          "callee": "self._with_web",
+          "lineNumber": 49
+        },
+        {
+          "caller": "app_logout_urls",
+          "callee": "self._with_web",
+          "lineNumber": 53
+        },
+        {
+          "caller": "browser_origins",
+          "callee": "urlsplit",
+          "lineNumber": 60
+        },
+        {
+          "caller": "browser_origins",
+          "callee": "origins.append",
+          "lineNumber": 63
+        },
+        {
+          "caller": "_flag",
+          "callee": "isinstance",
+          "lineNumber": 69
+        },
+        {
+          "caller": "_flag",
+          "callee": "value.strip().lower",
+          "lineNumber": 70
+        },
+        {
+          "caller": "_flag",
+          "callee": "value.strip",
+          "lineNumber": 70
+        },
+        {
+          "caller": "_flag",
+          "callee": "bool",
+          "lineNumber": 71
+        },
+        {
+          "caller": "ctx",
+          "callee": "scope.node.try_get_context",
+          "lineNumber": 74
+        },
+        {
+          "caller": "load_config",
+          "callee": "ctx",
+          "lineNumber": 77
+        },
+        {
+          "caller": "load_config",
+          "callee": "ctx",
+          "lineNumber": 78
+        },
+        {
+          "caller": "load_config",
+          "callee": "_ENV_NAME.match",
+          "lineNumber": 79
+        },
+        {
+          "caller": "load_config",
+          "callee": "str",
+          "lineNumber": 79
+        },
+        {
+          "caller": "load_config",
+          "callee": "ValueError",
+          "lineNumber": 80
+        },
+        {
+          "caller": "load_config",
+          "callee": "ValueError",
+          "lineNumber": 82
+        },
+        {
+          "caller": "load_config",
+          "callee": "str(ctx(\"web_origin\", \"\") or \"\").strip().rstrip(\"/\").lower",
+          "lineNumber": 83
+        },
+        {
+          "caller": "load_config",
+          "callee": "str(ctx(\"web_origin\", \"\") or \"\").strip().rstrip",
+          "lineNumber": 83
+        },
+        {
+          "caller": "load_config",
+          "callee": "str(ctx(\"web_origin\", \"\") or \"\").strip",
+          "lineNumber": 83
+        },
+        {
+          "caller": "load_config",
+          "callee": "str",
+          "lineNumber": 83
+        },
+        {
+          "caller": "load_config",
+          "callee": "ctx",
+          "lineNumber": 83
+        },
+        {
+          "caller": "load_config",
+          "callee": "_ORIGIN.match",
+          "lineNumber": 84
+        },
+        {
+          "caller": "load_config",
+          "callee": "ValueError",
+          "lineNumber": 85
+        },
+        {
+          "caller": "load_config",
+          "callee": "float",
+          "lineNumber": 86
+        },
+        {
+          "caller": "load_config",
+          "callee": "ctx",
+          "lineNumber": 86
+        },
+        {
+          "caller": "load_config",
+          "callee": "float",
+          "lineNumber": 87
+        },
+        {
+          "caller": "load_config",
+          "callee": "ctx",
+          "lineNumber": 87
+        },
+        {
+          "caller": "load_config",
+          "callee": "str(ctx(\"guardrail_filter_strength\", \"HIGH\")).upper",
+          "lineNumber": 88
+        },
+        {
+          "caller": "load_config",
+          "callee": "str",
+          "lineNumber": 88
+        },
+        {
+          "caller": "load_config",
+          "callee": "ctx",
+          "lineNumber": 88
+        },
+        {
+          "caller": "load_config",
+          "callee": "ValueError",
+          "lineNumber": 90
+        },
+        {
+          "caller": "load_config",
+          "callee": "ValueError",
+          "lineNumber": 92
+        },
+        {
+          "caller": "load_config",
+          "callee": "Config",
+          "lineNumber": 93
+        },
+        {
+          "caller": "load_config",
+          "callee": "ctx",
+          "lineNumber": 96
+        },
+        {
+          "caller": "load_config",
+          "callee": "int",
+          "lineNumber": 97
+        },
+        {
+          "caller": "load_config",
+          "callee": "ctx",
+          "lineNumber": 97
+        },
+        {
+          "caller": "load_config",
+          "callee": "list",
+          "lineNumber": 98
+        },
+        {
+          "caller": "load_config",
+          "callee": "ctx",
+          "lineNumber": 98
+        },
+        {
+          "caller": "load_config",
+          "callee": "list",
+          "lineNumber": 99
+        },
+        {
+          "caller": "load_config",
+          "callee": "ctx",
+          "lineNumber": 99
+        },
+        {
+          "caller": "load_config",
+          "callee": "ctx",
+          "lineNumber": 100
+        },
+        {
+          "caller": "load_config",
+          "callee": "dict",
+          "lineNumber": 101
+        },
+        {
+          "caller": "load_config",
+          "callee": "ctx",
+          "lineNumber": 101
+        },
+        {
+          "caller": "load_config",
+          "callee": "list",
+          "lineNumber": 102
+        },
+        {
+          "caller": "load_config",
+          "callee": "ctx",
+          "lineNumber": 102
+        },
+        {
+          "caller": "load_config",
+          "callee": "list",
+          "lineNumber": 103
+        },
+        {
+          "caller": "load_config",
+          "callee": "ctx",
+          "lineNumber": 103
+        },
+        {
+          "caller": "load_config",
+          "callee": "_flag",
+          "lineNumber": 104
+        },
+        {
+          "caller": "load_config",
+          "callee": "ctx",
+          "lineNumber": 104
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 3,
+        "functionCount": 2,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "infra/iam_helpers.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 137,
+      "nonEmptyLines": 110,
+      "functions": [
+        {
+          "name": "_check",
+          "startLine": 23,
+          "endLine": 26,
+          "params": [
+            "actions"
+          ]
+        },
+        {
+          "name": "_require_reason",
+          "startLine": 29,
+          "endLine": 31,
+          "params": [
+            "reason"
+          ]
+        },
+        {
+          "name": "_table_resources",
+          "startLine": 34,
+          "endLine": 35,
+          "params": [
+            "table",
+            "index_names"
+          ]
+        },
+        {
+          "name": "new_role",
+          "startLine": 38,
+          "endLine": 40,
+          "params": [
+            "scope",
+            "role_id",
+            "assumed_by",
+            "boundary"
+          ]
+        },
+        {
+          "name": "grant_tenant_table",
+          "startLine": 43,
+          "endLine": 57,
+          "params": [
+            "role",
+            "table",
+            "actions",
+            "index_names"
+          ]
+        },
+        {
+          "name": "grant_service_table",
+          "startLine": 60,
+          "endLine": 72,
+          "params": [
+            "role",
+            "table",
+            "actions",
+            "reason",
+            "index_names"
+          ]
+        },
+        {
+          "name": "grant_tenant_objects",
+          "startLine": 75,
+          "endLine": 87,
+          "params": [
+            "role",
+            "bucket",
+            "actions",
+            "subpath"
+          ]
+        },
+        {
+          "name": "grant_service_objects",
+          "startLine": 90,
+          "endLine": 96,
+          "params": [
+            "role",
+            "bucket",
+            "actions",
+            "reason",
+            "subpath"
+          ]
+        },
+        {
+          "name": "grant_service_list",
+          "startLine": 99,
+          "endLine": 108,
+          "params": [
+            "role",
+            "bucket",
+            "prefixes",
+            "reason"
+          ]
+        },
+        {
+          "name": "new_tenant_role",
+          "startLine": 111,
+          "endLine": 131,
+          "params": [
+            "scope",
+            "role_id",
+            "caller",
+            "boundary"
+          ]
+        },
+        {
+          "name": "grant_key",
+          "startLine": 134,
+          "endLine": 137,
+          "params": [
+            "role",
+            "key",
+            "actions"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "_check",
+          "line": 23,
+          "isDefault": false
+        },
+        {
+          "name": "_require_reason",
+          "line": 29,
+          "isDefault": false
+        },
+        {
+          "name": "_table_resources",
+          "line": 34,
+          "isDefault": false
+        },
+        {
+          "name": "new_role",
+          "line": 38,
+          "isDefault": false
+        },
+        {
+          "name": "grant_tenant_table",
+          "line": 43,
+          "isDefault": false
+        },
+        {
+          "name": "grant_service_table",
+          "line": 60,
+          "isDefault": false
+        },
+        {
+          "name": "grant_tenant_objects",
+          "line": 75,
+          "isDefault": false
+        },
+        {
+          "name": "grant_service_objects",
+          "line": 90,
+          "isDefault": false
+        },
+        {
+          "name": "grant_service_list",
+          "line": 99,
+          "isDefault": false
+        },
+        {
+          "name": "new_tenant_role",
+          "line": 111,
+          "isDefault": false
+        },
+        {
+          "name": "grant_key",
+          "line": 134,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "_check",
+          "callee": "a.endswith",
+          "lineNumber": 25
+        },
+        {
+          "caller": "_check",
+          "callee": "ValueError",
+          "lineNumber": 26
+        },
+        {
+          "caller": "_require_reason",
+          "callee": "reason.strip",
+          "lineNumber": 30
+        },
+        {
+          "caller": "_require_reason",
+          "callee": "ValueError",
+          "lineNumber": 31
+        },
+        {
+          "caller": "new_role",
+          "callee": "iam.Role",
+          "lineNumber": 40
+        },
+        {
+          "caller": "grant_tenant_table",
+          "callee": "_check",
+          "lineNumber": 50
+        },
+        {
+          "caller": "grant_tenant_table",
+          "callee": "role.add_to_principal_policy",
+          "lineNumber": 51
+        },
+        {
+          "caller": "grant_tenant_table",
+          "callee": "iam.PolicyStatement",
+          "lineNumber": 52
+        },
+        {
+          "caller": "grant_tenant_table",
+          "callee": "_table_resources",
+          "lineNumber": 54
+        },
+        {
+          "caller": "grant_service_table",
+          "callee": "_require_reason",
+          "lineNumber": 68
+        },
+        {
+          "caller": "grant_service_table",
+          "callee": "_check",
+          "lineNumber": 69
+        },
+        {
+          "caller": "grant_service_table",
+          "callee": "role.add_to_principal_policy",
+          "lineNumber": 70
+        },
+        {
+          "caller": "grant_service_table",
+          "callee": "iam.PolicyStatement",
+          "lineNumber": 71
+        },
+        {
+          "caller": "grant_service_table",
+          "callee": "_table_resources",
+          "lineNumber": 71
+        },
+        {
+          "caller": "grant_tenant_objects",
+          "callee": "_check",
+          "lineNumber": 77
+        },
+        {
+          "caller": "grant_tenant_objects",
+          "callee": "role.add_to_principal_policy",
+          "lineNumber": 78
+        },
+        {
+          "caller": "grant_tenant_objects",
+          "callee": "iam.PolicyStatement",
+          "lineNumber": 79
+        },
+        {
+          "caller": "grant_tenant_objects",
+          "callee": "bucket.arn_for_objects",
+          "lineNumber": 79
+        },
+        {
+          "caller": "grant_tenant_objects",
+          "callee": "role.add_to_principal_policy",
+          "lineNumber": 81
+        },
+        {
+          "caller": "grant_tenant_objects",
+          "callee": "iam.PolicyStatement",
+          "lineNumber": 82
+        },
+        {
+          "caller": "grant_service_objects",
+          "callee": "_require_reason",
+          "lineNumber": 94
+        },
+        {
+          "caller": "grant_service_objects",
+          "callee": "_check",
+          "lineNumber": 95
+        },
+        {
+          "caller": "grant_service_objects",
+          "callee": "role.add_to_principal_policy",
+          "lineNumber": 96
+        },
+        {
+          "caller": "grant_service_objects",
+          "callee": "iam.PolicyStatement",
+          "lineNumber": 96
+        },
+        {
+          "caller": "grant_service_objects",
+          "callee": "bucket.arn_for_objects",
+          "lineNumber": 96
+        },
+        {
+          "caller": "grant_service_list",
+          "callee": "_require_reason",
+          "lineNumber": 101
+        },
+        {
+          "caller": "grant_service_list",
+          "callee": "role.add_to_principal_policy",
+          "lineNumber": 102
+        },
+        {
+          "caller": "grant_service_list",
+          "callee": "iam.PolicyStatement",
+          "lineNumber": 103
+        },
+        {
+          "caller": "new_tenant_role",
+          "callee": "iam.ArnPrincipal(caller.role_arn)\n        .with_conditions(\n            {\n                \"StringLike\": {\"aws:RequestTag/user_id\": \"?*\"},\n                \"ForAllValues:StringEquals\": {\"aws:TagKeys\": [\"user_id\"]},\n            }\n        )\n        .with_session_tags",
+          "lineNumber": 118
+        },
+        {
+          "caller": "new_tenant_role",
+          "callee": "iam.ArnPrincipal(caller.role_arn)\n        .with_conditions",
+          "lineNumber": 118
+        },
+        {
+          "caller": "new_tenant_role",
+          "callee": "iam.ArnPrincipal",
+          "lineNumber": 118
+        },
+        {
+          "caller": "new_tenant_role",
+          "callee": "iam.Role",
+          "lineNumber": 127
+        },
+        {
+          "caller": "new_tenant_role",
+          "callee": "caller.add_to_principal_policy",
+          "lineNumber": 128
+        },
+        {
+          "caller": "new_tenant_role",
+          "callee": "iam.PolicyStatement",
+          "lineNumber": 129
+        },
+        {
+          "caller": "grant_key",
+          "callee": "_check",
+          "lineNumber": 136
+        },
+        {
+          "caller": "grant_key",
+          "callee": "role.add_to_principal_policy",
+          "lineNumber": 137
+        },
+        {
+          "caller": "grant_key",
+          "callee": "iam.PolicyStatement",
+          "lineNumber": 137
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 11,
+        "functionCount": 11,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "infra/nag.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 9,
+      "nonEmptyLines": 7,
+      "functions": [
+        {
+          "name": "acknowledge",
+          "startLine": 6,
+          "endLine": 9,
+          "params": [
+            "construct",
+            "rule_id",
+            "reason"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "acknowledge",
+          "line": 6,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "acknowledge",
+          "callee": "reason.strip",
+          "lineNumber": 7
+        },
+        {
+          "caller": "acknowledge",
+          "callee": "ValueError",
+          "lineNumber": 8
+        },
+        {
+          "caller": "acknowledge",
+          "callee": "cdk.Validations.of(construct).acknowledge",
+          "lineNumber": 9
+        },
+        {
+          "caller": "acknowledge",
+          "callee": "cdk.Validations.of",
+          "lineNumber": 9
+        },
+        {
+          "caller": "acknowledge",
+          "callee": "cdk.Acknowledgment",
+          "lineNumber": 9
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "infra/stacks/__init__.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 165,
+      "nonEmptyLines": 159,
+      "functions": [
+        {
+          "name": "build_app",
+          "startLine": 21,
+          "endLine": 165,
+          "params": [
+            "app",
+            "env",
+            "nag"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "build_app",
+          "line": 21,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "build_app",
+          "callee": "load_config",
+          "lineNumber": 23
+        },
+        {
+          "caller": "build_app",
+          "callee": "SecurityStack",
+          "lineNumber": 26
+        },
+        {
+          "caller": "build_app",
+          "callee": "IdentityStack",
+          "lineNumber": 27
+        },
+        {
+          "caller": "build_app",
+          "callee": "DataStack",
+          "lineNumber": 28
+        },
+        {
+          "caller": "build_app",
+          "callee": "StorageStack",
+          "lineNumber": 29
+        },
+        {
+          "caller": "build_app",
+          "callee": "KnowledgeStack",
+          "lineNumber": 30
+        },
+        {
+          "caller": "build_app",
+          "callee": "AgentsStack",
+          "lineNumber": 33
+        },
+        {
+          "caller": "build_app",
+          "callee": "ApiStack",
+          "lineNumber": 47
+        },
+        {
+          "caller": "build_app",
+          "callee": "ProvisioningStack",
+          "lineNumber": 61
+        },
+        {
+          "caller": "build_app",
+          "callee": "VoiceStack",
+          "lineNumber": 74
+        },
+        {
+          "caller": "build_app",
+          "callee": "GradingStack",
+          "lineNumber": 89
+        },
+        {
+          "caller": "build_app",
+          "callee": "IngestionStack",
+          "lineNumber": 102
+        },
+        {
+          "caller": "build_app",
+          "callee": "DeletionStack",
+          "lineNumber": 120
+        },
+        {
+          "caller": "build_app",
+          "callee": "HostingStack",
+          "lineNumber": 135
+        },
+        {
+          "caller": "build_app",
+          "callee": "cdk.Validations.of(app).add_plugins",
+          "lineNumber": 164
+        },
+        {
+          "caller": "build_app",
+          "callee": "cdk.Validations.of",
+          "lineNumber": 164
+        },
+        {
+          "caller": "build_app",
+          "callee": "AwsSolutionsChecks",
+          "lineNumber": 164
+        }
+      ],
+      "metrics": {
+        "importCount": 14,
+        "exportCount": 1,
+        "functionCount": 1,
+        "classCount": 0
+      }
+    },
+    {
+      "path": "infra/stacks/agents.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 264,
+      "nonEmptyLines": 236,
+      "functions": [
+        {
+          "name": "runtime_name",
+          "startLine": 96,
+          "endLine": 98,
+          "params": [
+            "cfg",
+            "spec"
+          ]
+        },
+        {
+          "name": "_pascal",
+          "startLine": 101,
+          "endLine": 102,
+          "params": [
+            "name"
+          ]
+        },
+        {
+          "name": "_asset_excludes",
+          "startLine": 105,
+          "endLine": 107,
+          "params": [
+            "spec"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "AgentSpec",
+          "startLine": 32,
+          "endLine": 43,
+          "methods": [],
+          "properties": [
+            "name",
+            "session_actions",
+            "uses_model",
+            "uses_knowledge_base",
+            "model_env",
+            "grading_actions",
+            "uses_guardrail"
+          ]
+        },
+        {
+          "name": "AgentsStack",
+          "startLine": 110,
+          "endLine": 264,
+          "methods": [
+            "__init__",
+            "_add_agent",
+            "_execution_role",
+            "_model_resources"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "AgentSpec",
+          "line": 31,
+          "isDefault": false
+        },
+        {
+          "name": "runtime_name",
+          "line": 96,
+          "isDefault": false
+        },
+        {
+          "name": "_pascal",
+          "line": 101,
+          "isDefault": false
+        },
+        {
+          "name": "_asset_excludes",
+          "line": 105,
+          "isDefault": false
+        },
+        {
+          "name": "AgentsStack",
+          "line": 110,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "runtime_name",
+          "callee": "f\"{cfg.prefix}_{spec.name}\".replace",
+          "lineNumber": 98
+        },
+        {
+          "caller": "_pascal",
+          "callee": "\"\".join",
+          "lineNumber": 102
+        },
+        {
+          "caller": "_pascal",
+          "callee": "part.capitalize",
+          "lineNumber": 102
+        },
+        {
+          "caller": "_pascal",
+          "callee": "name.split",
+          "lineNumber": 102
+        },
+        {
+          "caller": "_asset_excludes",
+          "callee": "AGENTS_DIR.iterdir",
+          "lineNumber": 106
+        },
+        {
+          "caller": "_asset_excludes",
+          "callee": "d.is_dir",
+          "lineNumber": 106
+        },
+        {
+          "caller": "__init__",
+          "callee": "super().__init__",
+          "lineNumber": 127
+        },
+        {
+          "caller": "__init__",
+          "callee": "super",
+          "lineNumber": 127
+        },
+        {
+          "caller": "__init__",
+          "callee": "self._add_agent",
+          "lineNumber": 134
+        },
+        {
+          "caller": "__init__",
+          "callee": "self.runtimes.items",
+          "lineNumber": 136
+        },
+        {
+          "caller": "_add_agent",
+          "callee": "_pascal",
+          "lineNumber": 139
+        },
+        {
+          "caller": "_add_agent",
+          "callee": "runtime_name",
+          "lineNumber": 140
+        },
+        {
+          "caller": "_add_agent",
+          "callee": "s3_assets.Asset",
+          "lineNumber": 142
+        },
+        {
+          "caller": "_add_agent",
+          "callee": "str",
+          "lineNumber": 145
+        },
+        {
+          "caller": "_add_agent",
+          "callee": "_asset_excludes",
+          "lineNumber": 146
+        },
+        {
+          "caller": "_add_agent",
+          "callee": "cdk.BundlingOptions",
+          "lineNumber": 147
+        },
+        {
+          "caller": "_add_agent",
+          "callee": "cdk.DockerImage.from_registry",
+          "lineNumber": 148
+        },
+        {
+          "caller": "_add_agent",
+          "callee": "agent_bundler",
+          "lineNumber": 149
+        },
+        {
+          "caller": "_add_agent",
+          "callee": "self._execution_role",
+          "lineNumber": 154
+        },
+        {
+          "caller": "_add_agent",
+          "callee": "iam_helpers.new_tenant_role",
+          "lineNumber": 155
+        },
+        {
+          "caller": "_add_agent",
+          "callee": "iam_helpers.grant_tenant_table",
+          "lineNumber": 156
+        },
+        {
+          "caller": "_add_agent",
+          "callee": "list",
+          "lineNumber": 156
+        },
+        {
+          "caller": "_add_agent",
+          "callee": "iam_helpers.grant_tenant_table",
+          "lineNumber": 158
+        },
+        {
+          "caller": "_add_agent",
+          "callee": "list",
+          "lineNumber": 158
+        },
+        {
+          "caller": "_add_agent",
+          "callee": "iam_helpers.grant_key",
+          "lineNumber": 159
+        },
+        {
+          "caller": "_add_agent",
+          "callee": "role.add_to_principal_policy",
+          "lineNumber": 161
+        },
+        {
+          "caller": "_add_agent",
+          "callee": "iam.PolicyStatement",
+          "lineNumber": 162
+        },
+        {
+          "caller": "_add_agent",
+          "callee": "role.add_to_principal_policy",
+          "lineNumber": 177
+        },
+        {
+          "caller": "_add_agent",
+          "callee": "iam.PolicyStatement",
+          "lineNumber": 177
+        },
+        {
+          "caller": "_add_agent",
+          "callee": "agentcore.CfnRuntime",
+          "lineNumber": 181
+        },
+        {
+          "caller": "_add_agent",
+          "callee": "agentcore.CfnRuntime.AgentRuntimeArtifactProperty",
+          "lineNumber": 187
+        },
+        {
+          "caller": "_add_agent",
+          "callee": "agentcore.CfnRuntime.CodeConfigurationProperty",
+          "lineNumber": 188
+        },
+        {
+          "caller": "_add_agent",
+          "callee": "agentcore.CfnRuntime.CodeProperty",
+          "lineNumber": 189
+        },
+        {
+          "caller": "_add_agent",
+          "callee": "agentcore.CfnRuntime.S3LocationProperty",
+          "lineNumber": 190
+        },
+        {
+          "caller": "_add_agent",
+          "callee": "agentcore.CfnRuntime.NetworkConfigurationProperty",
+          "lineNumber": 198
+        },
+        {
+          "caller": "_add_agent",
+          "callee": "runtime.node.add_dependency",
+          "lineNumber": 203
+        },
+        {
+          "caller": "_execution_role",
+          "callee": "iam.ServicePrincipal(PRINCIPAL).with_conditions",
+          "lineNumber": 211
+        },
+        {
+          "caller": "_execution_role",
+          "callee": "iam.ServicePrincipal",
+          "lineNumber": 211
+        },
+        {
+          "caller": "_execution_role",
+          "callee": "iam_helpers.new_role",
+          "lineNumber": 217
+        },
+        {
+          "caller": "allow",
+          "callee": "role.add_to_principal_policy",
+          "lineNumber": 223
+        },
+        {
+          "caller": "allow",
+          "callee": "iam.PolicyStatement",
+          "lineNumber": 223
+        },
+        {
+          "caller": "_execution_role",
+          "callee": "allow",
+          "lineNumber": 225
+        },
+        {
+          "caller": "_execution_role",
+          "callee": "allow",
+          "lineNumber": 226
+        },
+        {
+          "caller": "_execution_role",
+          "callee": "allow",
+          "lineNumber": 227
+        },
+        {
+          "caller": "_execution_role",
+          "callee": "allow",
+          "lineNumber": 228
+        },
+        {
+          "caller": "_execution_role",
+          "callee": "allow",
+          "lineNumber": 229
+        },
+        {
+          "caller": "_execution_role",
+          "callee": "allow",
+          "lineNumber": 233
+        },
+        {
+          "caller": "_execution_role",
+          "callee": "allow",
+          "lineNumber": 234
+        },
+        {
+          "caller": "_execution_role",
+          "callee": "allow",
+          "lineNumber": 243
+        },
+        {
+          "caller": "_execution_role",
+          "callee": "self._model_resources",
+          "lineNumber": 243
+        },
+        {
+          "caller": "_execution_role",
+          "callee": "acknowledge",
+          "lineNumber": 245
+        },
+        {
+          "caller": "_model_resources",
+          "callee": "model_id.startswith",
+          "lineNumber": 259
+        },
+        {
+          "caller": "_model_resources",
+          "callee": "len",
+          "lineNumber": 260
+        },
+        {
+          "caller": "_model_resources",
+          "callee": "resources.append",
+          "lineNumber": 261
+        },
+        {
+          "caller": "_model_resources",
+          "callee": "resources.append",
+          "lineNumber": 263
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 5,
+        "functionCount": 3,
+        "classCount": 2
+      }
+    },
+    {
+      "path": "infra/stacks/api.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 343,
+      "nonEmptyLines": 327,
+      "functions": [
+        {
+          "name": "_stub",
+          "startLine": 45,
+          "endLine": 54,
+          "params": []
+        }
+      ],
+      "classes": [
+        {
+          "name": "ApiStack",
+          "startLine": 57,
+          "endLine": 343,
+          "methods": [
+            "__init__"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "_stub",
+          "line": 45,
+          "isDefault": false
+        },
+        {
+          "name": "ApiStack",
+          "line": 57,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "_stub",
+          "callee": "apigw.MockIntegration",
+          "lineNumber": 46
+        },
+        {
+          "caller": "_stub",
+          "callee": "apigw.IntegrationResponse",
+          "lineNumber": 49
+        },
+        {
+          "caller": "__init__",
+          "callee": "super().__init__",
+          "lineNumber": 74
+        },
+        {
+          "caller": "__init__",
+          "callee": "super",
+          "lineNumber": 74
+        },
+        {
+          "caller": "__init__",
+          "callee": "IngestionApi",
+          "lineNumber": 76
+        },
+        {
+          "caller": "__init__",
+          "callee": "VoiceApi",
+          "lineNumber": 86
+        },
+        {
+          "caller": "__init__",
+          "callee": "GradingApi",
+          "lineNumber": 91
+        },
+        {
+          "caller": "__init__",
+          "callee": "DeletionApi",
+          "lineNumber": 95
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.new_role",
+          "lineNumber": 97
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.ServicePrincipal",
+          "lineNumber": 97
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.new_tenant_role",
+          "lineNumber": 98
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_tenant_table",
+          "lineNumber": 99
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_key",
+          "lineNumber": 100
+        },
+        {
+          "caller": "__init__",
+          "callee": "provisioning_function",
+          "lineNumber": 101
+        },
+        {
+          "caller": "__init__",
+          "callee": "cdk.Duration.seconds",
+          "lineNumber": 107
+        },
+        {
+          "caller": "__init__",
+          "callee": "acknowledge",
+          "lineNumber": 110
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.new_role",
+          "lineNumber": 113
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.ServicePrincipal",
+          "lineNumber": 113
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.new_tenant_role",
+          "lineNumber": 114
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_tenant_table",
+          "lineNumber": 115
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_key",
+          "lineNumber": 116
+        },
+        {
+          "caller": "__init__",
+          "callee": "retry_role.add_to_principal_policy",
+          "lineNumber": 118
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.PolicyStatement",
+          "lineNumber": 118
+        },
+        {
+          "caller": "__init__",
+          "callee": "retry_role.add_to_principal_policy",
+          "lineNumber": 121
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.PolicyStatement",
+          "lineNumber": 121
+        },
+        {
+          "caller": "__init__",
+          "callee": "provisioning_function",
+          "lineNumber": 122
+        },
+        {
+          "caller": "__init__",
+          "callee": "cdk.Duration.seconds",
+          "lineNumber": 132
+        },
+        {
+          "caller": "__init__",
+          "callee": "acknowledge",
+          "lineNumber": 135
+        },
+        {
+          "caller": "__init__",
+          "callee": "apigw.LambdaIntegration",
+          "lineNumber": 142
+        },
+        {
+          "caller": "__init__",
+          "callee": "apigw.LambdaIntegration",
+          "lineNumber": 143
+        },
+        {
+          "caller": "__init__",
+          "callee": "apigw.LambdaIntegration",
+          "lineNumber": 144
+        },
+        {
+          "caller": "__init__",
+          "callee": "apigw.LambdaIntegration",
+          "lineNumber": 145
+        },
+        {
+          "caller": "__init__",
+          "callee": "apigw.LambdaIntegration",
+          "lineNumber": 146
+        },
+        {
+          "caller": "__init__",
+          "callee": "apigw.LambdaIntegration",
+          "lineNumber": 147
+        },
+        {
+          "caller": "__init__",
+          "callee": "apigw.LambdaIntegration",
+          "lineNumber": 148
+        },
+        {
+          "caller": "__init__",
+          "callee": "apigw.LambdaIntegration",
+          "lineNumber": 149
+        },
+        {
+          "caller": "__init__",
+          "callee": "apigw.LambdaIntegration",
+          "lineNumber": 150
+        },
+        {
+          "caller": "__init__",
+          "callee": "apigw.LambdaIntegration",
+          "lineNumber": 151
+        },
+        {
+          "caller": "__init__",
+          "callee": "apigw.LambdaIntegration",
+          "lineNumber": 152
+        },
+        {
+          "caller": "__init__",
+          "callee": "apigw.LambdaIntegration",
+          "lineNumber": 153
+        },
+        {
+          "caller": "__init__",
+          "callee": "dynamodb.Table",
+          "lineNumber": 157
+        },
+        {
+          "caller": "__init__",
+          "callee": "dynamodb.Attribute",
+          "lineNumber": 161
+        },
+        {
+          "caller": "__init__",
+          "callee": "dynamodb.PointInTimeRecoverySpecification",
+          "lineNumber": 165
+        },
+        {
+          "caller": "__init__",
+          "callee": "self.connections.add_global_secondary_index",
+          "lineNumber": 173
+        },
+        {
+          "caller": "__init__",
+          "callee": "dynamodb.Attribute",
+          "lineNumber": 175
+        },
+        {
+          "caller": "__init__",
+          "callee": "logs.LogGroup",
+          "lineNumber": 180
+        },
+        {
+          "caller": "__init__",
+          "callee": "apigw.RestApi",
+          "lineNumber": 181
+        },
+        {
+          "caller": "__init__",
+          "callee": "apigw.StageOptions",
+          "lineNumber": 187
+        },
+        {
+          "caller": "__init__",
+          "callee": "apigw.LogGroupLogDestination",
+          "lineNumber": 190
+        },
+        {
+          "caller": "__init__",
+          "callee": "apigw.AccessLogFormat.json_with_standard_fields",
+          "lineNumber": 191
+        },
+        {
+          "caller": "__init__",
+          "callee": "apigw.CognitoUserPoolsAuthorizer",
+          "lineNumber": 206
+        },
+        {
+          "caller": "__init__",
+          "callee": "self.rest_api.add_request_validator",
+          "lineNumber": 212
+        },
+        {
+          "caller": "__init__",
+          "callee": "path.split",
+          "lineNumber": 217
+        },
+        {
+          "caller": "__init__",
+          "callee": "resource.get_resource",
+          "lineNumber": 218
+        },
+        {
+          "caller": "__init__",
+          "callee": "resource.add_resource",
+          "lineNumber": 218
+        },
+        {
+          "caller": "__init__",
+          "callee": "integrations.get",
+          "lineNumber": 219
+        },
+        {
+          "caller": "__init__",
+          "callee": "resource.add_method",
+          "lineNumber": 220
+        },
+        {
+          "caller": "__init__",
+          "callee": "_stub",
+          "lineNumber": 222
+        },
+        {
+          "caller": "__init__",
+          "callee": "apigw.MethodResponse",
+          "lineNumber": 226
+        },
+        {
+          "caller": "__init__",
+          "callee": "apigwv2.CfnApi",
+          "lineNumber": 231
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.new_role",
+          "lineNumber": 238
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.ServicePrincipal",
+          "lineNumber": 238
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_service_table",
+          "lineNumber": 239
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_key",
+          "lineNumber": 245
+        },
+        {
+          "caller": "__init__",
+          "callee": "cdk.Duration.seconds",
+          "lineNumber": 252
+        },
+        {
+          "caller": "__init__",
+          "callee": "provisioning_function",
+          "lineNumber": 253
+        },
+        {
+          "caller": "__init__",
+          "callee": "provisioning_function",
+          "lineNumber": 254
+        },
+        {
+          "caller": "__init__",
+          "callee": "provisioning_function",
+          "lineNumber": 255
+        },
+        {
+          "caller": "__init__",
+          "callee": "acknowledge",
+          "lineNumber": 256
+        },
+        {
+          "caller": "allow_gateway",
+          "callee": "lambda_.CfnPermission",
+          "lineNumber": 262
+        },
+        {
+          "caller": "__init__",
+          "callee": "apigwv2.CfnAuthorizer",
+          "lineNumber": 271
+        },
+        {
+          "caller": "__init__",
+          "callee": "lambda_uri",
+          "lineNumber": 277
+        },
+        {
+          "caller": "__init__",
+          "callee": "allow_gateway",
+          "lineNumber": 280
+        },
+        {
+          "caller": "__init__",
+          "callee": "apigwv2.CfnIntegration",
+          "lineNumber": 287
+        },
+        {
+          "caller": "__init__",
+          "callee": "lambda_uri",
+          "lineNumber": 292
+        },
+        {
+          "caller": "__init__",
+          "callee": "apigwv2.CfnRoute",
+          "lineNumber": 294
+        },
+        {
+          "caller": "__init__",
+          "callee": "allow_gateway",
+          "lineNumber": 303
+        },
+        {
+          "caller": "__init__",
+          "callee": "acknowledge",
+          "lineNumber": 305
+        },
+        {
+          "caller": "__init__",
+          "callee": "routes.append",
+          "lineNumber": 311
+        },
+        {
+          "caller": "__init__",
+          "callee": "logs.LogGroup",
+          "lineNumber": 312
+        },
+        {
+          "caller": "__init__",
+          "callee": "apigwv2.CfnStage",
+          "lineNumber": 313
+        },
+        {
+          "caller": "__init__",
+          "callee": "apigwv2.CfnStage.AccessLogSettingsProperty",
+          "lineNumber": 319
+        },
+        {
+          "caller": "__init__",
+          "callee": "apigwv2.CfnStage.RouteSettingsProperty",
+          "lineNumber": 323
+        },
+        {
+          "caller": "__init__",
+          "callee": "self.ws_stage.node.add_dependency",
+          "lineNumber": 328
+        },
+        {
+          "caller": "__init__",
+          "callee": "self.rest_api.node.try_find_child",
+          "lineNumber": 330
+        },
+        {
+          "caller": "__init__",
+          "callee": "self.ws_stage.node.add_dependency",
+          "lineNumber": 332
+        },
+        {
+          "caller": "__init__",
+          "callee": "acknowledge",
+          "lineNumber": 334
+        },
+        {
+          "caller": "__init__",
+          "callee": "acknowledge",
+          "lineNumber": 339
+        }
+      ],
+      "metrics": {
+        "importCount": 8,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "infra/stacks/data.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 54,
+      "nonEmptyLines": 44,
+      "classes": [
+        {
+          "name": "DataStack",
+          "startLine": 13,
+          "endLine": 54,
+          "methods": [
+            "__init__"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "DataStack",
+          "line": 13,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "__init__",
+          "callee": "super().__init__",
+          "lineNumber": 17
+        },
+        {
+          "caller": "__init__",
+          "callee": "super",
+          "lineNumber": 17
+        },
+        {
+          "caller": "table",
+          "callee": "dynamodb.Table",
+          "lineNumber": 20
+        },
+        {
+          "caller": "table",
+          "callee": "dynamodb.PointInTimeRecoverySpecification",
+          "lineNumber": 27
+        },
+        {
+          "caller": "__init__",
+          "callee": "table",
+          "lineNumber": 35
+        },
+        {
+          "caller": "__init__",
+          "callee": "dynamodb.Attribute",
+          "lineNumber": 35
+        },
+        {
+          "caller": "__init__",
+          "callee": "table",
+          "lineNumber": 37
+        },
+        {
+          "caller": "__init__",
+          "callee": "dynamodb.Attribute",
+          "lineNumber": 39
+        },
+        {
+          "caller": "__init__",
+          "callee": "dynamodb.Attribute",
+          "lineNumber": 40
+        },
+        {
+          "caller": "__init__",
+          "callee": "self.session_state.add_global_secondary_index",
+          "lineNumber": 43
+        },
+        {
+          "caller": "__init__",
+          "callee": "dynamodb.Attribute",
+          "lineNumber": 45
+        },
+        {
+          "caller": "__init__",
+          "callee": "dynamodb.Attribute",
+          "lineNumber": 46
+        },
+        {
+          "caller": "__init__",
+          "callee": "table",
+          "lineNumber": 50
+        },
+        {
+          "caller": "__init__",
+          "callee": "dynamodb.Attribute",
+          "lineNumber": 52
+        },
+        {
+          "caller": "__init__",
+          "callee": "dynamodb.Attribute",
+          "lineNumber": 53
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "infra/stacks/deletion.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 273,
+      "nonEmptyLines": 248,
+      "functions": [
+        {
+          "name": "state_machine_name",
+          "startLine": 44,
+          "endLine": 45,
+          "params": [
+            "cfg"
+          ]
+        },
+        {
+          "name": "_source_hash",
+          "startLine": 48,
+          "endLine": 55,
+          "params": []
+        },
+        {
+          "name": "deletion_code",
+          "startLine": 58,
+          "endLine": 73,
+          "params": []
+        },
+        {
+          "name": "deletion_function",
+          "startLine": 76,
+          "endLine": 97,
+          "params": [
+            "scope",
+            "fn_id",
+            "handler",
+            "role",
+            "env",
+            "timeout"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "DeletionApi",
+          "startLine": 100,
+          "endLine": 120,
+          "methods": [
+            "__init__"
+          ],
+          "properties": []
+        },
+        {
+          "name": "DeletionStack",
+          "startLine": 123,
+          "endLine": 273,
+          "methods": [
+            "__init__",
+            "_task",
+            "_build_state_machine"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "state_machine_name",
+          "line": 44,
+          "isDefault": false
+        },
+        {
+          "name": "_source_hash",
+          "line": 48,
+          "isDefault": false
+        },
+        {
+          "name": "deletion_code",
+          "line": 58,
+          "isDefault": false
+        },
+        {
+          "name": "deletion_function",
+          "line": 76,
+          "isDefault": false
+        },
+        {
+          "name": "DeletionApi",
+          "line": 100,
+          "isDefault": false
+        },
+        {
+          "name": "DeletionStack",
+          "line": 123,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "_source_hash",
+          "callee": "hashlib.sha256",
+          "lineNumber": 49
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "sorted",
+          "lineNumber": 51
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "root.rglob",
+          "lineNumber": 51
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "path.is_file",
+          "lineNumber": 52
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "path.relative_to",
+          "lineNumber": 52
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "digest.update",
+          "lineNumber": 53
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "str(path.relative_to(root.parent)).encode",
+          "lineNumber": 53
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "str",
+          "lineNumber": 53
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "path.relative_to",
+          "lineNumber": 53
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "digest.update",
+          "lineNumber": 54
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "path.read_bytes",
+          "lineNumber": 54
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "digest.hexdigest",
+          "lineNumber": 55
+        },
+        {
+          "caller": "deletion_code",
+          "callee": "LocalBundler",
+          "lineNumber": 63
+        },
+        {
+          "caller": "deletion_code",
+          "callee": "lambda_.Code.from_asset",
+          "lineNumber": 68
+        },
+        {
+          "caller": "deletion_code",
+          "callee": "str",
+          "lineNumber": 69
+        },
+        {
+          "caller": "deletion_code",
+          "callee": "_source_hash",
+          "lineNumber": 71
+        },
+        {
+          "caller": "deletion_code",
+          "callee": "cdk.BundlingOptions",
+          "lineNumber": 72
+        },
+        {
+          "caller": "deletion_function",
+          "callee": "logs.LogGroup",
+          "lineNumber": 77
+        },
+        {
+          "caller": "deletion_function",
+          "callee": "log_group.grant_write",
+          "lineNumber": 78
+        },
+        {
+          "caller": "deletion_function",
+          "callee": "lambda_.Function",
+          "lineNumber": 79
+        },
+        {
+          "caller": "deletion_function",
+          "callee": "deletion_code",
+          "lineNumber": 84
+        },
+        {
+          "caller": "deletion_function",
+          "callee": "acknowledge",
+          "lineNumber": 92
+        },
+        {
+          "caller": "__init__",
+          "callee": "super().__init__",
+          "lineNumber": 104
+        },
+        {
+          "caller": "__init__",
+          "callee": "super",
+          "lineNumber": 104
+        },
+        {
+          "caller": "__init__",
+          "callee": "cdk.Stack.of",
+          "lineNumber": 105
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.new_role",
+          "lineNumber": 106
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.ServicePrincipal",
+          "lineNumber": 106
+        },
+        {
+          "caller": "__init__",
+          "callee": "state_machine_name",
+          "lineNumber": 107
+        },
+        {
+          "caller": "__init__",
+          "callee": "state_machine_name",
+          "lineNumber": 108
+        },
+        {
+          "caller": "__init__",
+          "callee": "role.add_to_principal_policy",
+          "lineNumber": 109
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.PolicyStatement",
+          "lineNumber": 109
+        },
+        {
+          "caller": "__init__",
+          "callee": "role.add_to_principal_policy",
+          "lineNumber": 111
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.PolicyStatement",
+          "lineNumber": 111
+        },
+        {
+          "caller": "__init__",
+          "callee": "acknowledge",
+          "lineNumber": 112
+        },
+        {
+          "caller": "__init__",
+          "callee": "deletion_function",
+          "lineNumber": 118
+        },
+        {
+          "caller": "__init__",
+          "callee": "cdk.Duration.seconds",
+          "lineNumber": 119
+        },
+        {
+          "caller": "__init__",
+          "callee": "super().__init__",
+          "lineNumber": 143
+        },
+        {
+          "caller": "__init__",
+          "callee": "super",
+          "lineNumber": 143
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.new_role",
+          "lineNumber": 144
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.ServicePrincipal",
+          "lineNumber": 144
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_service_table",
+          "lineNumber": 149
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_service_table",
+          "lineNumber": 150
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_service_table",
+          "lineNumber": 151
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_service_table",
+          "lineNumber": 152
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_service_list",
+          "lineNumber": 159
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_service_objects",
+          "lineNumber": 160
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_key",
+          "lineNumber": 161
+        },
+        {
+          "caller": "__init__",
+          "callee": "role.add_to_principal_policy",
+          "lineNumber": 163
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.PolicyStatement",
+          "lineNumber": 163
+        },
+        {
+          "caller": "__init__",
+          "callee": "role.add_to_principal_policy",
+          "lineNumber": 166
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.PolicyStatement",
+          "lineNumber": 166
+        },
+        {
+          "caller": "__init__",
+          "callee": "role.add_to_principal_policy",
+          "lineNumber": 167
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.PolicyStatement",
+          "lineNumber": 167
+        },
+        {
+          "caller": "__init__",
+          "callee": "acknowledge",
+          "lineNumber": 168
+        },
+        {
+          "caller": "__init__",
+          "callee": "\",\".join",
+          "lineNumber": 183
+        },
+        {
+          "caller": "__init__",
+          "callee": "deletion_function",
+          "lineNumber": 187
+        },
+        {
+          "caller": "__init__",
+          "callee": "self._build_state_machine",
+          "lineNumber": 198
+        },
+        {
+          "caller": "_task",
+          "callee": "tasks.LambdaInvoke",
+          "lineNumber": 201
+        },
+        {
+          "caller": "_task",
+          "callee": "sfn.TaskInput.from_object",
+          "lineNumber": 205
+        },
+        {
+          "caller": "_task",
+          "callee": "sfn.Timeout.duration",
+          "lineNumber": 209
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "J.string_at",
+          "lineNumber": 215
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "self._task",
+          "lineNumber": 217
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "self._task",
+          "lineNumber": 218
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "self._task",
+          "lineNumber": 219
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "self._task",
+          "lineNumber": 220
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "self._task",
+          "lineNumber": 221
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "self._task",
+          "lineNumber": 224
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "failed.next",
+          "lineNumber": 225
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Fail",
+          "lineNumber": 225
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "self._task",
+          "lineNumber": 226
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "J.number_at",
+          "lineNumber": 231
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "J.number_at",
+          "lineNumber": 232
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "J.number_at",
+          "lineNumber": 233
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "J.number_at",
+          "lineNumber": 234
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "J.number_at",
+          "lineNumber": 235
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "J.number_at",
+          "lineNumber": 236
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "J.number_at",
+          "lineNumber": 237
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "done.add_retry",
+          "lineNumber": 242
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "done.add_catch",
+          "lineNumber": 243
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "step.add_retry",
+          "lineNumber": 247
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "cdk.Duration.seconds",
+          "lineNumber": 247
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "step.add_retry",
+          "lineNumber": 248
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "step.add_catch",
+          "lineNumber": 249
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Chain.start",
+          "lineNumber": 250
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "chain.next",
+          "lineNumber": 252
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "chain.next(done).next",
+          "lineNumber": 253
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "chain.next",
+          "lineNumber": 253
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Succeed",
+          "lineNumber": 253
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "failed.add_catch",
+          "lineNumber": 254
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Fail",
+          "lineNumber": 254
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "logs.LogGroup",
+          "lineNumber": 256
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "iam_helpers.new_role",
+          "lineNumber": 257
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "iam.ServicePrincipal",
+          "lineNumber": 257
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.StateMachine",
+          "lineNumber": 258
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "state_machine_name",
+          "lineNumber": 261
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.DefinitionBody.from_chainable",
+          "lineNumber": 262
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "cdk.Duration.minutes",
+          "lineNumber": 264
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.LogOptions",
+          "lineNumber": 267
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "acknowledge",
+          "lineNumber": 269
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 6,
+        "functionCount": 4,
+        "classCount": 2
+      }
+    },
+    {
+      "path": "infra/stacks/grading.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 264,
+      "nonEmptyLines": 240,
+      "functions": [
+        {
+          "name": "state_machine_name",
+          "startLine": 35,
+          "endLine": 36,
+          "params": [
+            "cfg"
+          ]
+        },
+        {
+          "name": "_source_hash",
+          "startLine": 39,
+          "endLine": 46,
+          "params": []
+        },
+        {
+          "name": "grading_code",
+          "startLine": 49,
+          "endLine": 63,
+          "params": []
+        },
+        {
+          "name": "grading_function",
+          "startLine": 66,
+          "endLine": 87,
+          "params": [
+            "scope",
+            "fn_id",
+            "handler",
+            "role",
+            "env",
+            "timeout"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "GradingApi",
+          "startLine": 90,
+          "endLine": 148,
+          "methods": [
+            "__init__"
+          ],
+          "properties": []
+        },
+        {
+          "name": "GradingStack",
+          "startLine": 151,
+          "endLine": 264,
+          "methods": [
+            "__init__",
+            "_invoke",
+            "_build_state_machine"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "state_machine_name",
+          "line": 35,
+          "isDefault": false
+        },
+        {
+          "name": "_source_hash",
+          "line": 39,
+          "isDefault": false
+        },
+        {
+          "name": "grading_code",
+          "line": 49,
+          "isDefault": false
+        },
+        {
+          "name": "grading_function",
+          "line": 66,
+          "isDefault": false
+        },
+        {
+          "name": "GradingApi",
+          "line": 90,
+          "isDefault": false
+        },
+        {
+          "name": "GradingStack",
+          "line": 151,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "_source_hash",
+          "callee": "hashlib.sha256",
+          "lineNumber": 40
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "sorted",
+          "lineNumber": 42
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "root.rglob",
+          "lineNumber": 42
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "path.is_file",
+          "lineNumber": 43
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "path.relative_to",
+          "lineNumber": 43
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "digest.update",
+          "lineNumber": 44
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "str(path.relative_to(root.parent)).encode",
+          "lineNumber": 44
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "str",
+          "lineNumber": 44
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "path.relative_to",
+          "lineNumber": 44
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "digest.update",
+          "lineNumber": 45
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "path.read_bytes",
+          "lineNumber": 45
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "digest.hexdigest",
+          "lineNumber": 46
+        },
+        {
+          "caller": "grading_code",
+          "callee": "LocalBundler",
+          "lineNumber": 53
+        },
+        {
+          "caller": "grading_code",
+          "callee": "lambda_.Code.from_asset",
+          "lineNumber": 58
+        },
+        {
+          "caller": "grading_code",
+          "callee": "str",
+          "lineNumber": 59
+        },
+        {
+          "caller": "grading_code",
+          "callee": "_source_hash",
+          "lineNumber": 61
+        },
+        {
+          "caller": "grading_code",
+          "callee": "cdk.BundlingOptions",
+          "lineNumber": 62
+        },
+        {
+          "caller": "grading_function",
+          "callee": "logs.LogGroup",
+          "lineNumber": 67
+        },
+        {
+          "caller": "grading_function",
+          "callee": "log_group.grant_write",
+          "lineNumber": 68
+        },
+        {
+          "caller": "grading_function",
+          "callee": "lambda_.Function",
+          "lineNumber": 69
+        },
+        {
+          "caller": "grading_function",
+          "callee": "grading_code",
+          "lineNumber": 74
+        },
+        {
+          "caller": "grading_function",
+          "callee": "acknowledge",
+          "lineNumber": 82
+        },
+        {
+          "caller": "__init__",
+          "callee": "super().__init__",
+          "lineNumber": 108
+        },
+        {
+          "caller": "__init__",
+          "callee": "super",
+          "lineNumber": 108
+        },
+        {
+          "caller": "__init__",
+          "callee": "cdk.Stack.of",
+          "lineNumber": 109
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.new_role",
+          "lineNumber": 110
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.ServicePrincipal",
+          "lineNumber": 110
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.new_tenant_role",
+          "lineNumber": 111
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_tenant_table",
+          "lineNumber": 112
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_key",
+          "lineNumber": 113
+        },
+        {
+          "caller": "__init__",
+          "callee": "state_machine_name",
+          "lineNumber": 114
+        },
+        {
+          "caller": "__init__",
+          "callee": "role.add_to_principal_policy",
+          "lineNumber": 115
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.PolicyStatement",
+          "lineNumber": 115
+        },
+        {
+          "caller": "__init__",
+          "callee": "acknowledge",
+          "lineNumber": 116
+        },
+        {
+          "caller": "__init__",
+          "callee": "grading_function",
+          "lineNumber": 117
+        },
+        {
+          "caller": "__init__",
+          "callee": "cdk.Duration.seconds",
+          "lineNumber": 127
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.new_role",
+          "lineNumber": 131
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.ServicePrincipal",
+          "lineNumber": 131
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.new_tenant_role",
+          "lineNumber": 132
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_tenant_table",
+          "lineNumber": 133
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_tenant_table",
+          "lineNumber": 134
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_key",
+          "lineNumber": 135
+        },
+        {
+          "caller": "__init__",
+          "callee": "acknowledge",
+          "lineNumber": 136
+        },
+        {
+          "caller": "__init__",
+          "callee": "grading_function",
+          "lineNumber": 137
+        },
+        {
+          "caller": "__init__",
+          "callee": "cdk.Duration.seconds",
+          "lineNumber": 147
+        },
+        {
+          "caller": "__init__",
+          "callee": "super().__init__",
+          "lineNumber": 169
+        },
+        {
+          "caller": "__init__",
+          "callee": "super",
+          "lineNumber": 169
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.new_role",
+          "lineNumber": 170
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.ServicePrincipal",
+          "lineNumber": 170
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_service_table",
+          "lineNumber": 171
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_service_table",
+          "lineNumber": 178
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_key",
+          "lineNumber": 185
+        },
+        {
+          "caller": "__init__",
+          "callee": "role.add_to_principal_policy",
+          "lineNumber": 186
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.PolicyStatement",
+          "lineNumber": 187
+        },
+        {
+          "caller": "__init__",
+          "callee": "acknowledge",
+          "lineNumber": 192
+        },
+        {
+          "caller": "__init__",
+          "callee": "grading_function",
+          "lineNumber": 204
+        },
+        {
+          "caller": "__init__",
+          "callee": "cdk.Duration.seconds",
+          "lineNumber": 204
+        },
+        {
+          "caller": "__init__",
+          "callee": "grading_function",
+          "lineNumber": 205
+        },
+        {
+          "caller": "__init__",
+          "callee": "cdk.Duration.seconds",
+          "lineNumber": 205
+        },
+        {
+          "caller": "__init__",
+          "callee": "self._build_state_machine",
+          "lineNumber": 206
+        },
+        {
+          "caller": "_invoke",
+          "callee": "tasks.LambdaInvoke",
+          "lineNumber": 209
+        },
+        {
+          "caller": "_invoke",
+          "callee": "sfn.TaskInput.from_object",
+          "lineNumber": 213
+        },
+        {
+          "caller": "_invoke",
+          "callee": "sfn.Timeout.duration",
+          "lineNumber": 217
+        },
+        {
+          "caller": "_invoke",
+          "callee": "task.add_retry",
+          "lineNumber": 219
+        },
+        {
+          "caller": "_invoke",
+          "callee": "cdk.Duration.seconds",
+          "lineNumber": 219
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "J.string_at",
+          "lineNumber": 225
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "J.string_at",
+          "lineNumber": 226
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "J.string_at",
+          "lineNumber": 227
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "self._invoke",
+          "lineNumber": 229
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "J.string_at",
+          "lineNumber": 232
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "J.string_at",
+          "lineNumber": 232
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "self._invoke",
+          "lineNumber": 236
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "J.object_at",
+          "lineNumber": 236
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "self._invoke",
+          "lineNumber": 237
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Succeed",
+          "lineNumber": 238
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "fail.add_catch",
+          "lineNumber": 240
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "fail.next",
+          "lineNumber": 241
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "task.add_catch",
+          "lineNumber": 243
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "grade.next",
+          "lineNumber": 244
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "write.next",
+          "lineNumber": 245
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Succeed",
+          "lineNumber": 245
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "logs.LogGroup",
+          "lineNumber": 247
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "iam_helpers.new_role",
+          "lineNumber": 248
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "iam.ServicePrincipal",
+          "lineNumber": 248
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.StateMachine",
+          "lineNumber": 249
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "state_machine_name",
+          "lineNumber": 252
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.DefinitionBody.from_chainable",
+          "lineNumber": 253
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "cdk.Duration.minutes",
+          "lineNumber": 255
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.LogOptions",
+          "lineNumber": 258
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "acknowledge",
+          "lineNumber": 260
+        }
+      ],
+      "metrics": {
+        "importCount": 5,
+        "exportCount": 6,
+        "functionCount": 4,
+        "classCount": 2
+      }
+    },
+    {
+      "path": "infra/stacks/hosting.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 183,
+      "nonEmptyLines": 169,
+      "functions": [
+        {
+          "name": "content_security_policy",
+          "startLine": 16,
+          "endLine": 39,
+          "params": [
+            "region",
+            "url_suffix"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "HostingStack",
+          "startLine": 42,
+          "endLine": 183,
+          "methods": [
+            "__init__"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "content_security_policy",
+          "line": 16,
+          "isDefault": false
+        },
+        {
+          "name": "HostingStack",
+          "line": 42,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "content_security_policy",
+          "callee": "\"; \".join",
+          "lineNumber": 20
+        },
+        {
+          "caller": "__init__",
+          "callee": "super().__init__",
+          "lineNumber": 64
+        },
+        {
+          "caller": "__init__",
+          "callee": "super",
+          "lineNumber": 64
+        },
+        {
+          "caller": "__init__",
+          "callee": "s3.Bucket",
+          "lineNumber": 66
+        },
+        {
+          "caller": "__init__",
+          "callee": "cloudfront.ResponseHeadersPolicy",
+          "lineNumber": 78
+        },
+        {
+          "caller": "__init__",
+          "callee": "cloudfront.ResponseSecurityHeadersBehavior",
+          "lineNumber": 82
+        },
+        {
+          "caller": "__init__",
+          "callee": "cloudfront.ResponseHeadersContentSecurityPolicy",
+          "lineNumber": 83
+        },
+        {
+          "caller": "__init__",
+          "callee": "content_security_policy",
+          "lineNumber": 84
+        },
+        {
+          "caller": "__init__",
+          "callee": "cloudfront.ResponseHeadersContentTypeOptions",
+          "lineNumber": 86
+        },
+        {
+          "caller": "__init__",
+          "callee": "cloudfront.ResponseHeadersFrameOptions",
+          "lineNumber": 87
+        },
+        {
+          "caller": "__init__",
+          "callee": "cloudfront.ResponseHeadersReferrerPolicy",
+          "lineNumber": 90
+        },
+        {
+          "caller": "__init__",
+          "callee": "cloudfront.ResponseHeadersStrictTransportSecurity",
+          "lineNumber": 93
+        },
+        {
+          "caller": "__init__",
+          "callee": "cdk.Duration.days",
+          "lineNumber": 94
+        },
+        {
+          "caller": "__init__",
+          "callee": "cloudfront.ResponseCustomHeadersBehavior",
+          "lineNumber": 97
+        },
+        {
+          "caller": "__init__",
+          "callee": "cloudfront.ResponseCustomHeader",
+          "lineNumber": 100
+        },
+        {
+          "caller": "__init__",
+          "callee": "origins.HttpOrigin",
+          "lineNumber": 107
+        },
+        {
+          "caller": "__init__",
+          "callee": "cloudfront.Distribution",
+          "lineNumber": 113
+        },
+        {
+          "caller": "__init__",
+          "callee": "cloudfront.BehaviorOptions",
+          "lineNumber": 121
+        },
+        {
+          "caller": "__init__",
+          "callee": "origins.S3BucketOrigin.with_origin_access_control",
+          "lineNumber": 122
+        },
+        {
+          "caller": "__init__",
+          "callee": "cloudfront.BehaviorOptions",
+          "lineNumber": 130
+        },
+        {
+          "caller": "__init__",
+          "callee": "user_pool_domain.base_url",
+          "lineNumber": 151
+        },
+        {
+          "caller": "__init__",
+          "callee": "outputs.items",
+          "lineNumber": 155
+        },
+        {
+          "caller": "__init__",
+          "callee": "cdk.CfnOutput",
+          "lineNumber": 156
+        },
+        {
+          "caller": "__init__",
+          "callee": "acknowledge",
+          "lineNumber": 158
+        },
+        {
+          "caller": "__init__",
+          "callee": "acknowledge",
+          "lineNumber": 163
+        },
+        {
+          "caller": "__init__",
+          "callee": "acknowledge",
+          "lineNumber": 168
+        },
+        {
+          "caller": "__init__",
+          "callee": "acknowledge",
+          "lineNumber": 173
+        },
+        {
+          "caller": "__init__",
+          "callee": "acknowledge",
+          "lineNumber": 178
+        }
+      ],
+      "metrics": {
+        "importCount": 3,
+        "exportCount": 2,
+        "functionCount": 1,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "infra/stacks/identity.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 124,
+      "nonEmptyLines": 110,
+      "classes": [
+        {
+          "name": "IdentityStack",
+          "startLine": 9,
+          "endLine": 124,
+          "methods": [
+            "__init__"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "IdentityStack",
+          "line": 9,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "__init__",
+          "callee": "super().__init__",
+          "lineNumber": 17
+        },
+        {
+          "caller": "__init__",
+          "callee": "super",
+          "lineNumber": 17
+        },
+        {
+          "caller": "__init__",
+          "callee": "cognito.UserPool",
+          "lineNumber": 19
+        },
+        {
+          "caller": "__init__",
+          "callee": "cognito.SignInAliases",
+          "lineNumber": 24
+        },
+        {
+          "caller": "__init__",
+          "callee": "cognito.StandardAttributes",
+          "lineNumber": 25
+        },
+        {
+          "caller": "__init__",
+          "callee": "cognito.StandardAttribute",
+          "lineNumber": 26
+        },
+        {
+          "caller": "__init__",
+          "callee": "cognito.PasswordPolicy",
+          "lineNumber": 28
+        },
+        {
+          "caller": "__init__",
+          "callee": "cognito.AttributeMapping",
+          "lineNumber": 42
+        },
+        {
+          "caller": "__init__",
+          "callee": "cognito.ProviderAttribute.other",
+          "lineNumber": 42
+        },
+        {
+          "caller": "__init__",
+          "callee": "providers.append",
+          "lineNumber": 45
+        },
+        {
+          "caller": "__init__",
+          "callee": "cognito.UserPoolIdentityProviderGoogle",
+          "lineNumber": 46
+        },
+        {
+          "caller": "__init__",
+          "callee": "cdk.SecretValue.secrets_manager",
+          "lineNumber": 51
+        },
+        {
+          "caller": "__init__",
+          "callee": "cognito.AttributeMapping",
+          "lineNumber": 53
+        },
+        {
+          "caller": "__init__",
+          "callee": "supported.append",
+          "lineNumber": 56
+        },
+        {
+          "caller": "__init__",
+          "callee": "providers.append",
+          "lineNumber": 59
+        },
+        {
+          "caller": "__init__",
+          "callee": "cognito.UserPoolIdentityProviderOidc",
+          "lineNumber": 60
+        },
+        {
+          "caller": "__init__",
+          "callee": "cdk.SecretValue.secrets_manager(p[\"secret_name\"]).unsafe_unwrap",
+          "lineNumber": 67
+        },
+        {
+          "caller": "__init__",
+          "callee": "cdk.SecretValue.secrets_manager",
+          "lineNumber": 67
+        },
+        {
+          "caller": "__init__",
+          "callee": "supported.append",
+          "lineNumber": 72
+        },
+        {
+          "caller": "__init__",
+          "callee": "cognito.UserPoolClientIdentityProvider.custom",
+          "lineNumber": 72
+        },
+        {
+          "caller": "__init__",
+          "callee": "providers.append",
+          "lineNumber": 75
+        },
+        {
+          "caller": "__init__",
+          "callee": "cognito.UserPoolIdentityProviderSaml",
+          "lineNumber": 76
+        },
+        {
+          "caller": "__init__",
+          "callee": "cognito.UserPoolIdentityProviderSamlMetadata.url",
+          "lineNumber": 81
+        },
+        {
+          "caller": "__init__",
+          "callee": "supported.append",
+          "lineNumber": 85
+        },
+        {
+          "caller": "__init__",
+          "callee": "cognito.UserPoolClientIdentityProvider.custom",
+          "lineNumber": 85
+        },
+        {
+          "caller": "__init__",
+          "callee": "self.user_pool.add_client",
+          "lineNumber": 91
+        },
+        {
+          "caller": "__init__",
+          "callee": "cognito.OAuthSettings",
+          "lineNumber": 97
+        },
+        {
+          "caller": "__init__",
+          "callee": "cognito.OAuthFlows",
+          "lineNumber": 98
+        },
+        {
+          "caller": "__init__",
+          "callee": "cdk.Duration.hours",
+          "lineNumber": 103
+        },
+        {
+          "caller": "__init__",
+          "callee": "cdk.Duration.hours",
+          "lineNumber": 104
+        },
+        {
+          "caller": "__init__",
+          "callee": "cdk.Duration.days",
+          "lineNumber": 105
+        },
+        {
+          "caller": "__init__",
+          "callee": "self.client.node.add_dependency",
+          "lineNumber": 108
+        },
+        {
+          "caller": "__init__",
+          "callee": "self.user_pool.add_domain",
+          "lineNumber": 110
+        },
+        {
+          "caller": "__init__",
+          "callee": "cognito.CognitoDomainOptions",
+          "lineNumber": 112
+        },
+        {
+          "caller": "__init__",
+          "callee": "acknowledge",
+          "lineNumber": 115
+        },
+        {
+          "caller": "__init__",
+          "callee": "acknowledge",
+          "lineNumber": 120
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "infra/stacks/ingestion.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 354,
+      "nonEmptyLines": 327,
+      "functions": [
+        {
+          "name": "ingestion_code",
+          "startLine": 65,
+          "endLine": 74,
+          "params": []
+        },
+        {
+          "name": "_function",
+          "startLine": 77,
+          "endLine": 98,
+          "params": [
+            "scope",
+            "fn_id",
+            "handler",
+            "role",
+            "env",
+            "timeout",
+            "memory"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "_LocalPip",
+          "startLine": 44,
+          "endLine": 62,
+          "methods": [
+            "try_bundle"
+          ],
+          "properties": []
+        },
+        {
+          "name": "IngestionApi",
+          "startLine": 101,
+          "endLine": 193,
+          "methods": [
+            "__init__"
+          ],
+          "properties": []
+        },
+        {
+          "name": "IngestionStack",
+          "startLine": 196,
+          "endLine": 354,
+          "methods": [
+            "__init__"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "_LocalPip",
+          "line": 43,
+          "isDefault": false
+        },
+        {
+          "name": "ingestion_code",
+          "line": 65,
+          "isDefault": false
+        },
+        {
+          "name": "_function",
+          "line": 77,
+          "isDefault": false
+        },
+        {
+          "name": "IngestionApi",
+          "line": 101,
+          "isDefault": false
+        },
+        {
+          "name": "IngestionStack",
+          "line": 196,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "try_bundle",
+          "callee": "Path",
+          "lineNumber": 48
+        },
+        {
+          "caller": "try_bundle",
+          "callee": "subprocess.run",
+          "lineNumber": 49
+        },
+        {
+          "caller": "try_bundle",
+          "callee": "str",
+          "lineNumber": 52
+        },
+        {
+          "caller": "try_bundle",
+          "callee": "str",
+          "lineNumber": 52
+        },
+        {
+          "caller": "try_bundle",
+          "callee": "shutil.copytree",
+          "lineNumber": 56
+        },
+        {
+          "caller": "try_bundle",
+          "callee": "shutil.ignore_patterns",
+          "lineNumber": 59
+        },
+        {
+          "caller": "ingestion_code",
+          "callee": "lambda_.Code.from_asset",
+          "lineNumber": 70
+        },
+        {
+          "caller": "ingestion_code",
+          "callee": "str",
+          "lineNumber": 71
+        },
+        {
+          "caller": "ingestion_code",
+          "callee": "cdk.BundlingOptions",
+          "lineNumber": 73
+        },
+        {
+          "caller": "ingestion_code",
+          "callee": "_LocalPip",
+          "lineNumber": 73
+        },
+        {
+          "caller": "_function",
+          "callee": "logs.LogGroup",
+          "lineNumber": 78
+        },
+        {
+          "caller": "_function",
+          "callee": "log_group.grant_write",
+          "lineNumber": 79
+        },
+        {
+          "caller": "_function",
+          "callee": "lambda_.Function",
+          "lineNumber": 80
+        },
+        {
+          "caller": "_function",
+          "callee": "ingestion_code",
+          "lineNumber": 85
+        },
+        {
+          "caller": "_function",
+          "callee": "acknowledge",
+          "lineNumber": 93
+        },
+        {
+          "caller": "__init__",
+          "callee": "super().__init__",
+          "lineNumber": 120
+        },
+        {
+          "caller": "__init__",
+          "callee": "super",
+          "lineNumber": 120
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.ServicePrincipal",
+          "lineNumber": 121
+        },
+        {
+          "caller": "__init__",
+          "callee": "cdk.Stack.of",
+          "lineNumber": 122
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.new_role",
+          "lineNumber": 123
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.new_tenant_role",
+          "lineNumber": 124
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_tenant_table",
+          "lineNumber": 126
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_tenant_table",
+          "lineNumber": 127
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_tenant_objects",
+          "lineNumber": 128
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_tenant_objects",
+          "lineNumber": 129
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_key",
+          "lineNumber": 130
+        },
+        {
+          "caller": "__init__",
+          "callee": "acknowledge",
+          "lineNumber": 131
+        },
+        {
+          "caller": "__init__",
+          "callee": "cdk.Duration.seconds",
+          "lineNumber": 143
+        },
+        {
+          "caller": "__init__",
+          "callee": "_function",
+          "lineNumber": 144
+        },
+        {
+          "caller": "__init__",
+          "callee": "_function",
+          "lineNumber": 145
+        },
+        {
+          "caller": "__init__",
+          "callee": "acknowledge",
+          "lineNumber": 146
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.new_role",
+          "lineNumber": 152
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.new_tenant_role",
+          "lineNumber": 153
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_tenant_table",
+          "lineNumber": 154
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_key",
+          "lineNumber": 157
+        },
+        {
+          "caller": "__init__",
+          "callee": "_function",
+          "lineNumber": 158
+        },
+        {
+          "caller": "__init__",
+          "callee": "acknowledge",
+          "lineNumber": 166
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.new_role",
+          "lineNumber": 172
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.new_tenant_role",
+          "lineNumber": 173
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_tenant_table",
+          "lineNumber": 174
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_tenant_table",
+          "lineNumber": 175
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_key",
+          "lineNumber": 176
+        },
+        {
+          "caller": "__init__",
+          "callee": "_function",
+          "lineNumber": 177
+        },
+        {
+          "caller": "__init__",
+          "callee": "acknowledge",
+          "lineNumber": 189
+        },
+        {
+          "caller": "__init__",
+          "callee": "super().__init__",
+          "lineNumber": 219
+        },
+        {
+          "caller": "__init__",
+          "callee": "super",
+          "lineNumber": 219
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.ServicePrincipal",
+          "lineNumber": 220
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.PolicyStatement",
+          "lineNumber": 222
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.new_role",
+          "lineNumber": 225
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_service_list",
+          "lineNumber": 227
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_service_objects",
+          "lineNumber": 228
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_service_objects",
+          "lineNumber": 229
+        },
+        {
+          "caller": "__init__",
+          "callee": "cleanup_role.add_to_principal_policy",
+          "lineNumber": 230
+        },
+        {
+          "caller": "__init__",
+          "callee": "_function",
+          "lineNumber": 236
+        },
+        {
+          "caller": "__init__",
+          "callee": "cdk.Duration.minutes",
+          "lineNumber": 237
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.new_role",
+          "lineNumber": 241
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_service_objects",
+          "lineNumber": 243
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_service_objects",
+          "lineNumber": 244
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_service_objects",
+          "lineNumber": 245
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_key",
+          "lineNumber": 246
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_service_table",
+          "lineNumber": 247
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_service_table",
+          "lineNumber": 248
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_service_table",
+          "lineNumber": 251
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_service_table",
+          "lineNumber": 259
+        },
+        {
+          "caller": "__init__",
+          "callee": "indexer_role.add_to_principal_policy",
+          "lineNumber": 266
+        },
+        {
+          "caller": "__init__",
+          "callee": "indexer_role.add_to_principal_policy",
+          "lineNumber": 267
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.PolicyStatement",
+          "lineNumber": 268
+        },
+        {
+          "caller": "__init__",
+          "callee": "indexer_role.add_to_principal_policy",
+          "lineNumber": 273
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.PolicyStatement",
+          "lineNumber": 274
+        },
+        {
+          "caller": "__init__",
+          "callee": "indexer_role.add_to_principal_policy",
+          "lineNumber": 284
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.PolicyStatement",
+          "lineNumber": 285
+        },
+        {
+          "caller": "__init__",
+          "callee": "self.cleanup.grant_invoke",
+          "lineNumber": 288
+        },
+        {
+          "caller": "__init__",
+          "callee": "sqs.Queue",
+          "lineNumber": 290
+        },
+        {
+          "caller": "__init__",
+          "callee": "cdk.Duration.days",
+          "lineNumber": 295
+        },
+        {
+          "caller": "__init__",
+          "callee": "sqs.Queue",
+          "lineNumber": 297
+        },
+        {
+          "caller": "__init__",
+          "callee": "cdk.Duration.seconds",
+          "lineNumber": 303
+        },
+        {
+          "caller": "__init__",
+          "callee": "INDEXER_TIMEOUT.to_seconds",
+          "lineNumber": 303
+        },
+        {
+          "caller": "__init__",
+          "callee": "sqs.DeadLetterQueue",
+          "lineNumber": 304
+        },
+        {
+          "caller": "__init__",
+          "callee": "acknowledge",
+          "lineNumber": 306
+        },
+        {
+          "caller": "__init__",
+          "callee": "_function",
+          "lineNumber": 312
+        },
+        {
+          "caller": "__init__",
+          "callee": "self.indexer.add_event_source",
+          "lineNumber": 329
+        },
+        {
+          "caller": "__init__",
+          "callee": "sources.SqsEventSource",
+          "lineNumber": 329
+        },
+        {
+          "caller": "__init__",
+          "callee": "events.Rule",
+          "lineNumber": 332
+        },
+        {
+          "caller": "__init__",
+          "callee": "events.EventPattern",
+          "lineNumber": 335
+        },
+        {
+          "caller": "__init__",
+          "callee": "targets.SqsQueue",
+          "lineNumber": 343
+        },
+        {
+          "caller": "__init__",
+          "callee": "acknowledge",
+          "lineNumber": 347
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 5,
+        "functionCount": 2,
+        "classCount": 3
+      }
+    },
+    {
+      "path": "infra/stacks/knowledge.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 175,
+      "nonEmptyLines": 162,
+      "classes": [
+        {
+          "name": "KnowledgeStack",
+          "startLine": 26,
+          "endLine": 175,
+          "methods": [
+            "__init__"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "KnowledgeStack",
+          "line": 26,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "__init__",
+          "callee": "super().__init__",
+          "lineNumber": 39
+        },
+        {
+          "caller": "__init__",
+          "callee": "super",
+          "lineNumber": 39
+        },
+        {
+          "caller": "__init__",
+          "callee": "s3vectors.CfnVectorBucket",
+          "lineNumber": 45
+        },
+        {
+          "caller": "__init__",
+          "callee": "s3vectors.CfnVectorBucket.EncryptionConfigurationProperty",
+          "lineNumber": 49
+        },
+        {
+          "caller": "__init__",
+          "callee": "self.vector_bucket.apply_removal_policy",
+          "lineNumber": 53
+        },
+        {
+          "caller": "__init__",
+          "callee": "s3vectors.CfnIndex",
+          "lineNumber": 54
+        },
+        {
+          "caller": "__init__",
+          "callee": "s3vectors.CfnIndex.MetadataConfigurationProperty",
+          "lineNumber": 62
+        },
+        {
+          "caller": "__init__",
+          "callee": "self.index.apply_removal_policy",
+          "lineNumber": 66
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.Role",
+          "lineNumber": 68
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.ServicePrincipal",
+          "lineNumber": 72
+        },
+        {
+          "caller": "__init__",
+          "callee": "self.role.add_to_policy",
+          "lineNumber": 82
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.PolicyStatement",
+          "lineNumber": 82
+        },
+        {
+          "caller": "__init__",
+          "callee": "self.role.add_to_policy",
+          "lineNumber": 83
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.PolicyStatement",
+          "lineNumber": 84
+        },
+        {
+          "caller": "__init__",
+          "callee": "self.role.add_to_policy",
+          "lineNumber": 90
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.PolicyStatement",
+          "lineNumber": 91
+        },
+        {
+          "caller": "__init__",
+          "callee": "bucket.arn_for_objects",
+          "lineNumber": 91
+        },
+        {
+          "caller": "__init__",
+          "callee": "self.role.add_to_policy",
+          "lineNumber": 93
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.PolicyStatement",
+          "lineNumber": 94
+        },
+        {
+          "caller": "__init__",
+          "callee": "self.role.add_to_policy",
+          "lineNumber": 96
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.PolicyStatement",
+          "lineNumber": 97
+        },
+        {
+          "caller": "__init__",
+          "callee": "bedrock.CfnKnowledgeBase",
+          "lineNumber": 110
+        },
+        {
+          "caller": "__init__",
+          "callee": "bedrock.CfnKnowledgeBase.KnowledgeBaseConfigurationProperty",
+          "lineNumber": 116
+        },
+        {
+          "caller": "__init__",
+          "callee": "bedrock.CfnKnowledgeBase.VectorKnowledgeBaseConfigurationProperty",
+          "lineNumber": 118
+        },
+        {
+          "caller": "__init__",
+          "callee": "bedrock.CfnKnowledgeBase.EmbeddingModelConfigurationProperty",
+          "lineNumber": 120
+        },
+        {
+          "caller": "__init__",
+          "callee": "bedrock.CfnKnowledgeBase.BedrockEmbeddingModelConfigurationProperty",
+          "lineNumber": 121
+        },
+        {
+          "caller": "__init__",
+          "callee": "bedrock.CfnKnowledgeBase.StorageConfigurationProperty",
+          "lineNumber": 128
+        },
+        {
+          "caller": "__init__",
+          "callee": "bedrock.CfnKnowledgeBase.S3VectorsConfigurationProperty",
+          "lineNumber": 130
+        },
+        {
+          "caller": "__init__",
+          "callee": "self.knowledge_base.node.add_dependency",
+          "lineNumber": 136
+        },
+        {
+          "caller": "__init__",
+          "callee": "bedrock.CfnDataSource",
+          "lineNumber": 138
+        },
+        {
+          "caller": "__init__",
+          "callee": "bedrock.CfnDataSource.DataSourceConfigurationProperty",
+          "lineNumber": 143
+        },
+        {
+          "caller": "__init__",
+          "callee": "bedrock.CfnDataSource.S3DataSourceConfigurationProperty",
+          "lineNumber": 145
+        },
+        {
+          "caller": "__init__",
+          "callee": "bedrock.CfnDataSource.ServerSideEncryptionConfigurationProperty",
+          "lineNumber": 150
+        },
+        {
+          "caller": "__init__",
+          "callee": "bedrock.CfnDataSource.VectorIngestionConfigurationProperty",
+          "lineNumber": 153
+        },
+        {
+          "caller": "__init__",
+          "callee": "bedrock.CfnDataSource.ChunkingConfigurationProperty",
+          "lineNumber": 156
+        },
+        {
+          "caller": "__init__",
+          "callee": "ssm.StringParameter",
+          "lineNumber": 163
+        },
+        {
+          "caller": "__init__",
+          "callee": "ssm.StringParameter",
+          "lineNumber": 164
+        },
+        {
+          "caller": "__init__",
+          "callee": "acknowledge",
+          "lineNumber": 171
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "infra/stacks/provisioning.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 372,
+      "nonEmptyLines": 345,
+      "functions": [
+        {
+          "name": "_source_hash",
+          "startLine": 49,
+          "endLine": 57,
+          "params": []
+        },
+        {
+          "name": "provisioning_code",
+          "startLine": 60,
+          "endLine": 74,
+          "params": []
+        },
+        {
+          "name": "provisioning_function",
+          "startLine": 77,
+          "endLine": 100,
+          "params": [
+            "scope",
+            "fn_id",
+            "handler",
+            "role",
+            "env",
+            "timeout",
+            "memory"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "ProvisioningStack",
+          "startLine": 103,
+          "endLine": 372,
+          "methods": [
+            "__init__",
+            "_build_functions",
+            "_invoke",
+            "_build_state_machine"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "_source_hash",
+          "line": 49,
+          "isDefault": false
+        },
+        {
+          "name": "provisioning_code",
+          "line": 60,
+          "isDefault": false
+        },
+        {
+          "name": "provisioning_function",
+          "line": 77,
+          "isDefault": false
+        },
+        {
+          "name": "ProvisioningStack",
+          "line": 103,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "_source_hash",
+          "callee": "hashlib.sha256",
+          "lineNumber": 51
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "sorted",
+          "lineNumber": 53
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "root.rglob",
+          "lineNumber": 53
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "path.is_file",
+          "lineNumber": 54
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "path.relative_to",
+          "lineNumber": 54
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "digest.update",
+          "lineNumber": 55
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "str(path.relative_to(root.parent)).encode",
+          "lineNumber": 55
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "str",
+          "lineNumber": 55
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "path.relative_to",
+          "lineNumber": 55
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "digest.update",
+          "lineNumber": 56
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "path.read_bytes",
+          "lineNumber": 56
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "digest.hexdigest",
+          "lineNumber": 57
+        },
+        {
+          "caller": "provisioning_code",
+          "callee": "LocalBundler",
+          "lineNumber": 64
+        },
+        {
+          "caller": "provisioning_code",
+          "callee": "lambda_.Code.from_asset",
+          "lineNumber": 69
+        },
+        {
+          "caller": "provisioning_code",
+          "callee": "str",
+          "lineNumber": 70
+        },
+        {
+          "caller": "provisioning_code",
+          "callee": "_source_hash",
+          "lineNumber": 72
+        },
+        {
+          "caller": "provisioning_code",
+          "callee": "cdk.BundlingOptions",
+          "lineNumber": 73
+        },
+        {
+          "caller": "provisioning_function",
+          "callee": "logs.LogGroup",
+          "lineNumber": 80
+        },
+        {
+          "caller": "provisioning_function",
+          "callee": "log_group.grant_write",
+          "lineNumber": 81
+        },
+        {
+          "caller": "provisioning_function",
+          "callee": "lambda_.Function",
+          "lineNumber": 82
+        },
+        {
+          "caller": "provisioning_function",
+          "callee": "provisioning_code",
+          "lineNumber": 87
+        },
+        {
+          "caller": "provisioning_function",
+          "callee": "acknowledge",
+          "lineNumber": 95
+        },
+        {
+          "caller": "__init__",
+          "callee": "super().__init__",
+          "lineNumber": 119
+        },
+        {
+          "caller": "__init__",
+          "callee": "super",
+          "lineNumber": 119
+        },
+        {
+          "caller": "__init__",
+          "callee": "self._build_functions",
+          "lineNumber": 120
+        },
+        {
+          "caller": "__init__",
+          "callee": "self._build_state_machine",
+          "lineNumber": 121
+        },
+        {
+          "caller": "_build_functions",
+          "callee": "iam_helpers.new_role",
+          "lineNumber": 126
+        },
+        {
+          "caller": "_build_functions",
+          "callee": "iam.ServicePrincipal",
+          "lineNumber": 126
+        },
+        {
+          "caller": "_build_functions",
+          "callee": "iam_helpers.grant_service_table",
+          "lineNumber": 128
+        },
+        {
+          "caller": "_build_functions",
+          "callee": "iam_helpers.grant_service_table",
+          "lineNumber": 129
+        },
+        {
+          "caller": "_build_functions",
+          "callee": "iam_helpers.grant_key",
+          "lineNumber": 136
+        },
+        {
+          "caller": "_build_functions",
+          "callee": "role.add_to_principal_policy",
+          "lineNumber": 137
+        },
+        {
+          "caller": "_build_functions",
+          "callee": "iam.PolicyStatement",
+          "lineNumber": 138
+        },
+        {
+          "caller": "_build_functions",
+          "callee": "list",
+          "lineNumber": 143
+        },
+        {
+          "caller": "_build_functions",
+          "callee": "runtime_arns.values",
+          "lineNumber": 143
+        },
+        {
+          "caller": "_build_functions",
+          "callee": "role.add_to_principal_policy",
+          "lineNumber": 144
+        },
+        {
+          "caller": "_build_functions",
+          "callee": "iam.PolicyStatement",
+          "lineNumber": 145
+        },
+        {
+          "caller": "_build_functions",
+          "callee": "acknowledge",
+          "lineNumber": 151
+        },
+        {
+          "caller": "_build_functions",
+          "callee": "self.to_json_string",
+          "lineNumber": 161
+        },
+        {
+          "caller": "_build_functions",
+          "callee": "provisioning_function",
+          "lineNumber": 164
+        },
+        {
+          "caller": "_build_functions",
+          "callee": "provisioning_function",
+          "lineNumber": 165
+        },
+        {
+          "caller": "_build_functions",
+          "callee": "cdk.Duration.seconds",
+          "lineNumber": 165
+        },
+        {
+          "caller": "_build_functions",
+          "callee": "provisioning_function",
+          "lineNumber": 166
+        },
+        {
+          "caller": "_build_functions",
+          "callee": "cdk.Duration.seconds",
+          "lineNumber": 166
+        },
+        {
+          "caller": "_build_functions",
+          "callee": "provisioning_function",
+          "lineNumber": 167
+        },
+        {
+          "caller": "_build_functions",
+          "callee": "cdk.Duration.seconds",
+          "lineNumber": 167
+        },
+        {
+          "caller": "_build_functions",
+          "callee": "provisioning_function",
+          "lineNumber": 168
+        },
+        {
+          "caller": "_build_functions",
+          "callee": "cdk.Duration.seconds",
+          "lineNumber": 169
+        },
+        {
+          "caller": "_invoke",
+          "callee": "tasks.LambdaInvoke",
+          "lineNumber": 176
+        },
+        {
+          "caller": "_invoke",
+          "callee": "sfn.TaskInput.from_object",
+          "lineNumber": 180
+        },
+        {
+          "caller": "_invoke",
+          "callee": "sfn.Timeout.duration",
+          "lineNumber": 184
+        },
+        {
+          "caller": "_invoke",
+          "callee": "task.add_retry",
+          "lineNumber": 186
+        },
+        {
+          "caller": "_invoke",
+          "callee": "cdk.Duration.seconds",
+          "lineNumber": 187
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.JsonPath.string_at",
+          "lineNumber": 192
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.JsonPath.string_at",
+          "lineNumber": 192
+        },
+        {
+          "caller": "mark",
+          "callee": "tasks.LambdaInvoke",
+          "lineNumber": 195
+        },
+        {
+          "caller": "mark",
+          "callee": "sfn.TaskInput.from_object",
+          "lineNumber": 199
+        },
+        {
+          "caller": "mark",
+          "callee": "list",
+          "lineNumber": 199
+        },
+        {
+          "caller": "mark",
+          "callee": "sfn.Timeout.duration",
+          "lineNumber": 203
+        },
+        {
+          "caller": "mark",
+          "callee": "task.add_retry",
+          "lineNumber": 205
+        },
+        {
+          "caller": "mark",
+          "callee": "cdk.Duration.seconds",
+          "lineNumber": 205
+        },
+        {
+          "caller": "report",
+          "callee": "tasks.LambdaInvoke",
+          "lineNumber": 211
+        },
+        {
+          "caller": "report",
+          "callee": "sfn.TaskInput.from_object",
+          "lineNumber": 215
+        },
+        {
+          "caller": "report",
+          "callee": "sfn.Timeout.duration",
+          "lineNumber": 219
+        },
+        {
+          "caller": "report",
+          "callee": "task.add_retry",
+          "lineNumber": 221
+        },
+        {
+          "caller": "report",
+          "callee": "cdk.Duration.seconds",
+          "lineNumber": 221
+        },
+        {
+          "caller": "chain_reports",
+          "callee": "zip",
+          "lineNumber": 226
+        },
+        {
+          "caller": "chain_reports",
+          "callee": "here.next",
+          "lineNumber": 227
+        },
+        {
+          "caller": "chain_reports",
+          "callee": "getattr",
+          "lineNumber": 228
+        },
+        {
+          "caller": "chain_reports",
+          "callee": "here.add_catch",
+          "lineNumber": 229
+        },
+        {
+          "caller": "chain_reports",
+          "callee": "sfn.Chain.start",
+          "lineNumber": 230
+        },
+        {
+          "caller": "step",
+          "callee": "\"\".join",
+          "lineNumber": 234
+        },
+        {
+          "caller": "step",
+          "callee": "p.capitalize",
+          "lineNumber": 234
+        },
+        {
+          "caller": "step",
+          "callee": "tab.split",
+          "lineNumber": 234
+        },
+        {
+          "caller": "step",
+          "callee": "self._invoke",
+          "lineNumber": 235
+        },
+        {
+          "caller": "step",
+          "callee": "self._invoke",
+          "lineNumber": 242
+        },
+        {
+          "caller": "step",
+          "callee": "sfn.JsonPath.object_at",
+          "lineNumber": 247
+        },
+        {
+          "caller": "step",
+          "callee": "self._invoke",
+          "lineNumber": 252
+        },
+        {
+          "caller": "step",
+          "callee": "sfn.JsonPath.object_at",
+          "lineNumber": 255
+        },
+        {
+          "caller": "step",
+          "callee": "report",
+          "lineNumber": 259
+        },
+        {
+          "caller": "step",
+          "callee": "report",
+          "lineNumber": 260
+        },
+        {
+          "caller": "step",
+          "callee": "report",
+          "lineNumber": 265
+        },
+        {
+          "caller": "branch",
+          "callee": "\"\".join",
+          "lineNumber": 277
+        },
+        {
+          "caller": "branch",
+          "callee": "p.capitalize",
+          "lineNumber": 277
+        },
+        {
+          "caller": "branch",
+          "callee": "tab.split",
+          "lineNumber": 277
+        },
+        {
+          "caller": "branch",
+          "callee": "mark",
+          "lineNumber": 278
+        },
+        {
+          "caller": "branch",
+          "callee": "sfn.Pass",
+          "lineNumber": 280
+        },
+        {
+          "caller": "branch",
+          "callee": "failed.add_catch",
+          "lineNumber": 281
+        },
+        {
+          "caller": "branch",
+          "callee": "step",
+          "lineNumber": 282
+        },
+        {
+          "caller": "branch",
+          "callee": "getattr",
+          "lineNumber": 285
+        },
+        {
+          "caller": "branch",
+          "callee": "task.add_catch",
+          "lineNumber": 286
+        },
+        {
+          "caller": "branch",
+          "callee": "chain_reports",
+          "lineNumber": 287
+        },
+        {
+          "caller": "branch",
+          "callee": "sfn.Choice(self, f\"ShouldBuild{pascal}\")\n                    .when(sfn.Condition.boolean_equals(f\"$.plan.{tab}\", True), part)\n                    .otherwise",
+          "lineNumber": 289
+        },
+        {
+          "caller": "branch",
+          "callee": "sfn.Choice(self, f\"ShouldBuild{pascal}\")\n                    .when",
+          "lineNumber": 289
+        },
+        {
+          "caller": "branch",
+          "callee": "sfn.Choice",
+          "lineNumber": 289
+        },
+        {
+          "caller": "branch",
+          "callee": "sfn.Condition.boolean_equals",
+          "lineNumber": 290
+        },
+        {
+          "caller": "branch",
+          "callee": "sfn.Pass",
+          "lineNumber": 291
+        },
+        {
+          "caller": "branch",
+          "callee": "sections.append",
+          "lineNumber": 293
+        },
+        {
+          "caller": "branch",
+          "callee": "choice.afterwards",
+          "lineNumber": 293
+        },
+        {
+          "caller": "branch",
+          "callee": "zip",
+          "lineNumber": 294
+        },
+        {
+          "caller": "branch",
+          "callee": "chain.next",
+          "lineNumber": 295
+        },
+        {
+          "caller": "branch",
+          "callee": "failed.next",
+          "lineNumber": 296
+        },
+        {
+          "caller": "branch",
+          "callee": "give_up.next",
+          "lineNumber": 297
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "mark",
+          "lineNumber": 300
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "profile_failed.add_catch",
+          "lineNumber": 301
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Fail",
+          "lineNumber": 302
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "profile_failed.next",
+          "lineNumber": 306
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Fail",
+          "lineNumber": 306
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "self._invoke",
+          "lineNumber": 311
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.JsonPath.object_at",
+          "lineNumber": 314
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "self._invoke",
+          "lineNumber": 318
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.JsonPath.number_at",
+          "lineNumber": 323
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "start.add_catch",
+          "lineNumber": 328
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "profile.add_catch",
+          "lineNumber": 329
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Parallel",
+          "lineNumber": 330
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "parallel.branch",
+          "lineNumber": 331
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "branch",
+          "lineNumber": 331
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "parallel.branch",
+          "lineNumber": 332
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "branch",
+          "lineNumber": 332
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "parallel.branch",
+          "lineNumber": 333
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "branch",
+          "lineNumber": 333
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "parallel.add_catch",
+          "lineNumber": 334
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Fail",
+          "lineNumber": 335
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "report",
+          "lineNumber": 340
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "list",
+          "lineNumber": 340
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.JsonPath.object_at",
+          "lineNumber": 340
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "profiled.next",
+          "lineNumber": 341
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "profiled.add_catch",
+          "lineNumber": 342
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Choice(self, \"NeedsProfile\").when(sfn.Condition.boolean_equals(\"$.plan.profile\", True), profile).otherwise",
+          "lineNumber": 343
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Choice(self, \"NeedsProfile\").when",
+          "lineNumber": 343
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Choice",
+          "lineNumber": 343
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Condition.boolean_equals",
+          "lineNumber": 343
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "profile.next",
+          "lineNumber": 344
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "parallel.next",
+          "lineNumber": 345
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Succeed",
+          "lineNumber": 345
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Chain.start(start).next",
+          "lineNumber": 346
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Chain.start",
+          "lineNumber": 346
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "logs.LogGroup",
+          "lineNumber": 348
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "iam_helpers.new_role",
+          "lineNumber": 354
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "iam.ServicePrincipal",
+          "lineNumber": 354
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.StateMachine",
+          "lineNumber": 355
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.DefinitionBody.from_chainable",
+          "lineNumber": 359
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "cdk.Duration.minutes",
+          "lineNumber": 361
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.LogOptions",
+          "lineNumber": 363
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "acknowledge",
+          "lineNumber": 365
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "self.export_value",
+          "lineNumber": 372
+        }
+      ],
+      "metrics": {
+        "importCount": 4,
+        "exportCount": 4,
+        "functionCount": 3,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "infra/stacks/security.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 168,
+      "nonEmptyLines": 157,
+      "classes": [
+        {
+          "name": "SecurityStack",
+          "startLine": 61,
+          "endLine": 168,
+          "methods": [
+            "__init__",
+            "_add_guardrail"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "SecurityStack",
+          "line": 61,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "__init__",
+          "callee": "super().__init__",
+          "lineNumber": 63
+        },
+        {
+          "caller": "__init__",
+          "callee": "super",
+          "lineNumber": 63
+        },
+        {
+          "caller": "__init__",
+          "callee": "kms.Key",
+          "lineNumber": 65
+        },
+        {
+          "caller": "__init__",
+          "callee": "self.key.add_to_resource_policy",
+          "lineNumber": 75
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.PolicyStatement",
+          "lineNumber": 76
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.ServicePrincipal",
+          "lineNumber": 78
+        },
+        {
+          "caller": "__init__",
+          "callee": "self.key.add_to_resource_policy",
+          "lineNumber": 92
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.PolicyStatement",
+          "lineNumber": 93
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.ServicePrincipal",
+          "lineNumber": 95
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.ManagedPolicy",
+          "lineNumber": 107
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.PolicyStatement",
+          "lineNumber": 112
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.PolicyStatement",
+          "lineNumber": 113
+        },
+        {
+          "caller": "__init__",
+          "callee": "acknowledge",
+          "lineNumber": 120
+        },
+        {
+          "caller": "__init__",
+          "callee": "self._add_guardrail",
+          "lineNumber": 126
+        },
+        {
+          "caller": "_add_guardrail",
+          "callee": "bedrock.CfnGuardrail.ContentFilterConfigProperty",
+          "lineNumber": 133
+        },
+        {
+          "caller": "_add_guardrail",
+          "callee": "filters.append",
+          "lineNumber": 137
+        },
+        {
+          "caller": "_add_guardrail",
+          "callee": "bedrock.CfnGuardrail.ContentFilterConfigProperty",
+          "lineNumber": 138
+        },
+        {
+          "caller": "_add_guardrail",
+          "callee": "bedrock.CfnGuardrail",
+          "lineNumber": 140
+        },
+        {
+          "caller": "_add_guardrail",
+          "callee": "bedrock.CfnGuardrail.ContentPolicyConfigProperty",
+          "lineNumber": 147
+        },
+        {
+          "caller": "_add_guardrail",
+          "callee": "bedrock.CfnGuardrail.TopicPolicyConfigProperty",
+          "lineNumber": 148
+        },
+        {
+          "caller": "_add_guardrail",
+          "callee": "bedrock.CfnGuardrail.TopicConfigProperty",
+          "lineNumber": 150
+        },
+        {
+          "caller": "_add_guardrail",
+          "callee": "bedrock.CfnGuardrail.ContextualGroundingPolicyConfigProperty",
+          "lineNumber": 154
+        },
+        {
+          "caller": "_add_guardrail",
+          "callee": "bedrock.CfnGuardrail.ContextualGroundingFilterConfigProperty",
+          "lineNumber": 156
+        },
+        {
+          "caller": "_add_guardrail",
+          "callee": "bedrock.CfnGuardrail.ContextualGroundingFilterConfigProperty",
+          "lineNumber": 159
+        },
+        {
+          "caller": "_add_guardrail",
+          "callee": "bedrock.CfnGuardrailVersion",
+          "lineNumber": 166
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "infra/stacks/storage.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 95,
+      "nonEmptyLines": 85,
+      "classes": [
+        {
+          "name": "StorageStack",
+          "startLine": 15,
+          "endLine": 95,
+          "methods": [
+            "__init__"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "StorageStack",
+          "line": 15,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "__init__",
+          "callee": "super().__init__",
+          "lineNumber": 28
+        },
+        {
+          "caller": "__init__",
+          "callee": "super",
+          "lineNumber": 28
+        },
+        {
+          "caller": "__init__",
+          "callee": "s3.Bucket",
+          "lineNumber": 30
+        },
+        {
+          "caller": "__init__",
+          "callee": "s3.CorsRule",
+          "lineNumber": 48
+        },
+        {
+          "caller": "__init__",
+          "callee": "s3.LifecycleRule",
+          "lineNumber": 58
+        },
+        {
+          "caller": "__init__",
+          "callee": "cdk.Duration.days",
+          "lineNumber": 61
+        },
+        {
+          "caller": "__init__",
+          "callee": "s3.LifecycleRule",
+          "lineNumber": 64
+        },
+        {
+          "caller": "__init__",
+          "callee": "cdk.Duration.days",
+          "lineNumber": 67
+        },
+        {
+          "caller": "__init__",
+          "callee": "self.bucket.add_to_resource_policy",
+          "lineNumber": 72
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.PolicyStatement",
+          "lineNumber": 73
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.AnyPrincipal",
+          "lineNumber": 76
+        },
+        {
+          "caller": "__init__",
+          "callee": "self.bucket.arn_for_objects",
+          "lineNumber": 78
+        },
+        {
+          "caller": "__init__",
+          "callee": "child.node.id.startswith",
+          "lineNumber": 85
+        },
+        {
+          "caller": "__init__",
+          "callee": "acknowledge",
+          "lineNumber": 86
+        },
+        {
+          "caller": "__init__",
+          "callee": "acknowledge",
+          "lineNumber": 91
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "infra/stacks/voice.py",
+      "language": "python",
+      "fileCategory": "code",
+      "totalLines": 384,
+      "nonEmptyLines": 350,
+      "functions": [
+        {
+          "name": "_source_hash",
+          "startLine": 44,
+          "endLine": 51,
+          "params": []
+        },
+        {
+          "name": "voice_code",
+          "startLine": 54,
+          "endLine": 68,
+          "params": []
+        },
+        {
+          "name": "voice_function",
+          "startLine": 71,
+          "endLine": 92,
+          "params": [
+            "scope",
+            "fn_id",
+            "handler",
+            "role",
+            "env",
+            "timeout",
+            "memory"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "VoiceApi",
+          "startLine": 95,
+          "endLine": 169,
+          "methods": [
+            "__init__"
+          ],
+          "properties": []
+        },
+        {
+          "name": "VoiceStack",
+          "startLine": 172,
+          "endLine": 384,
+          "methods": [
+            "__init__",
+            "_invoke",
+            "_build_state_machine"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "_source_hash",
+          "line": 44,
+          "isDefault": false
+        },
+        {
+          "name": "voice_code",
+          "line": 54,
+          "isDefault": false
+        },
+        {
+          "name": "voice_function",
+          "line": 71,
+          "isDefault": false
+        },
+        {
+          "name": "VoiceApi",
+          "line": 95,
+          "isDefault": false
+        },
+        {
+          "name": "VoiceStack",
+          "line": 172,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "_source_hash",
+          "callee": "hashlib.sha256",
+          "lineNumber": 45
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "sorted",
+          "lineNumber": 47
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "root.rglob",
+          "lineNumber": 47
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "path.is_file",
+          "lineNumber": 48
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "path.relative_to",
+          "lineNumber": 48
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "digest.update",
+          "lineNumber": 49
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "str(path.relative_to(root.parent)).encode",
+          "lineNumber": 49
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "str",
+          "lineNumber": 49
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "path.relative_to",
+          "lineNumber": 49
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "digest.update",
+          "lineNumber": 50
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "path.read_bytes",
+          "lineNumber": 50
+        },
+        {
+          "caller": "_source_hash",
+          "callee": "digest.hexdigest",
+          "lineNumber": 51
+        },
+        {
+          "caller": "voice_code",
+          "callee": "LocalBundler",
+          "lineNumber": 58
+        },
+        {
+          "caller": "voice_code",
+          "callee": "lambda_.Code.from_asset",
+          "lineNumber": 63
+        },
+        {
+          "caller": "voice_code",
+          "callee": "str",
+          "lineNumber": 64
+        },
+        {
+          "caller": "voice_code",
+          "callee": "_source_hash",
+          "lineNumber": 66
+        },
+        {
+          "caller": "voice_code",
+          "callee": "cdk.BundlingOptions",
+          "lineNumber": 67
+        },
+        {
+          "caller": "voice_function",
+          "callee": "logs.LogGroup",
+          "lineNumber": 72
+        },
+        {
+          "caller": "voice_function",
+          "callee": "log_group.grant_write",
+          "lineNumber": 73
+        },
+        {
+          "caller": "voice_function",
+          "callee": "lambda_.Function",
+          "lineNumber": 74
+        },
+        {
+          "caller": "voice_function",
+          "callee": "voice_code",
+          "lineNumber": 79
+        },
+        {
+          "caller": "voice_function",
+          "callee": "acknowledge",
+          "lineNumber": 87
+        },
+        {
+          "caller": "__init__",
+          "callee": "super().__init__",
+          "lineNumber": 114
+        },
+        {
+          "caller": "__init__",
+          "callee": "super",
+          "lineNumber": 114
+        },
+        {
+          "caller": "__init__",
+          "callee": "cdk.Stack.of",
+          "lineNumber": 115
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.ServicePrincipal",
+          "lineNumber": 116
+        },
+        {
+          "caller": "pair",
+          "callee": "iam_helpers.new_role",
+          "lineNumber": 125
+        },
+        {
+          "caller": "pair",
+          "callee": "iam_helpers.new_tenant_role",
+          "lineNumber": 126
+        },
+        {
+          "caller": "make",
+          "callee": "voice_function",
+          "lineNumber": 130
+        },
+        {
+          "caller": "make",
+          "callee": "cdk.Duration.seconds",
+          "lineNumber": 131
+        },
+        {
+          "caller": "make",
+          "callee": "acknowledge",
+          "lineNumber": 133
+        },
+        {
+          "caller": "__init__",
+          "callee": "pair",
+          "lineNumber": 137
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_tenant_table",
+          "lineNumber": 138
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_tenant_objects",
+          "lineNumber": 139
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_key",
+          "lineNumber": 140
+        },
+        {
+          "caller": "__init__",
+          "callee": "acknowledge",
+          "lineNumber": 141
+        },
+        {
+          "caller": "__init__",
+          "callee": "make",
+          "lineNumber": 142
+        },
+        {
+          "caller": "__init__",
+          "callee": "pair",
+          "lineNumber": 145
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_tenant_table",
+          "lineNumber": 146
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_key",
+          "lineNumber": 147
+        },
+        {
+          "caller": "__init__",
+          "callee": "make",
+          "lineNumber": 148
+        },
+        {
+          "caller": "__init__",
+          "callee": "pair",
+          "lineNumber": 151
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_tenant_table",
+          "lineNumber": 152
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_tenant_table",
+          "lineNumber": 153
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_tenant_objects",
+          "lineNumber": 154
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_key",
+          "lineNumber": 155
+        },
+        {
+          "caller": "__init__",
+          "callee": "tenant.add_to_principal_policy",
+          "lineNumber": 156
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.PolicyStatement",
+          "lineNumber": 156
+        },
+        {
+          "caller": "__init__",
+          "callee": "acknowledge",
+          "lineNumber": 157
+        },
+        {
+          "caller": "__init__",
+          "callee": "make",
+          "lineNumber": 162
+        },
+        {
+          "caller": "__init__",
+          "callee": "pair",
+          "lineNumber": 165
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_tenant_objects",
+          "lineNumber": 166
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_tenant_objects",
+          "lineNumber": 167
+        },
+        {
+          "caller": "__init__",
+          "callee": "acknowledge",
+          "lineNumber": 168
+        },
+        {
+          "caller": "__init__",
+          "callee": "make",
+          "lineNumber": 169
+        },
+        {
+          "caller": "__init__",
+          "callee": "super().__init__",
+          "lineNumber": 192
+        },
+        {
+          "caller": "__init__",
+          "callee": "super",
+          "lineNumber": 192
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.new_role",
+          "lineNumber": 193
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.ServicePrincipal",
+          "lineNumber": 193
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_service_table",
+          "lineNumber": 198
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_service_table",
+          "lineNumber": 199
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_service_table",
+          "lineNumber": 200
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_service_objects",
+          "lineNumber": 208
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_service_objects",
+          "lineNumber": 209
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_service_objects",
+          "lineNumber": 210
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_service_list",
+          "lineNumber": 211
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam_helpers.grant_key",
+          "lineNumber": 212
+        },
+        {
+          "caller": "__init__",
+          "callee": "role.add_to_principal_policy",
+          "lineNumber": 213
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.PolicyStatement",
+          "lineNumber": 214
+        },
+        {
+          "caller": "__init__",
+          "callee": "role.add_to_principal_policy",
+          "lineNumber": 219
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.PolicyStatement",
+          "lineNumber": 219
+        },
+        {
+          "caller": "__init__",
+          "callee": "role.add_to_principal_policy",
+          "lineNumber": 220
+        },
+        {
+          "caller": "__init__",
+          "callee": "iam.PolicyStatement",
+          "lineNumber": 221
+        },
+        {
+          "caller": "__init__",
+          "callee": "acknowledge",
+          "lineNumber": 226
+        },
+        {
+          "caller": "fn",
+          "callee": "voice_function",
+          "lineNumber": 244
+        },
+        {
+          "caller": "fn",
+          "callee": "cdk.Duration.seconds",
+          "lineNumber": 244
+        },
+        {
+          "caller": "__init__",
+          "callee": "fn",
+          "lineNumber": 246
+        },
+        {
+          "caller": "__init__",
+          "callee": "fn",
+          "lineNumber": 247
+        },
+        {
+          "caller": "__init__",
+          "callee": "fn",
+          "lineNumber": 248
+        },
+        {
+          "caller": "__init__",
+          "callee": "fn",
+          "lineNumber": 249
+        },
+        {
+          "caller": "__init__",
+          "callee": "fn",
+          "lineNumber": 250
+        },
+        {
+          "caller": "__init__",
+          "callee": "fn",
+          "lineNumber": 251
+        },
+        {
+          "caller": "__init__",
+          "callee": "fn",
+          "lineNumber": 252
+        },
+        {
+          "caller": "__init__",
+          "callee": "fn",
+          "lineNumber": 253
+        },
+        {
+          "caller": "__init__",
+          "callee": "self._build_state_machine",
+          "lineNumber": 254
+        },
+        {
+          "caller": "_invoke",
+          "callee": "tasks.LambdaInvoke",
+          "lineNumber": 257
+        },
+        {
+          "caller": "_invoke",
+          "callee": "sfn.TaskInput.from_object",
+          "lineNumber": 261
+        },
+        {
+          "caller": "_invoke",
+          "callee": "sfn.Timeout.duration",
+          "lineNumber": 265
+        },
+        {
+          "caller": "_invoke",
+          "callee": "task.add_retry",
+          "lineNumber": 267
+        },
+        {
+          "caller": "_invoke",
+          "callee": "cdk.Duration.seconds",
+          "lineNumber": 267
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "J.string_at",
+          "lineNumber": 272
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "J.string_at",
+          "lineNumber": 272
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "J.string_at",
+          "lineNumber": 272
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "J.string_at",
+          "lineNumber": 273
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Succeed",
+          "lineNumber": 275
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Fail",
+          "lineNumber": 276
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "self._invoke",
+          "lineNumber": 277
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "J.object_at",
+          "lineNumber": 277
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "self._invoke",
+          "lineNumber": 278
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "J.object_at",
+          "lineNumber": 278
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "task.add_catch",
+          "lineNumber": 280
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "task.next",
+          "lineNumber": 281
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "self._invoke",
+          "lineNumber": 283
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "J.object_at",
+          "lineNumber": 283
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "parse.add_catch",
+          "lineNumber": 284
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Fail",
+          "lineNumber": 285
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "self._invoke",
+          "lineNumber": 289
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "J.string_at",
+          "lineNumber": 292
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "J.string_at",
+          "lineNumber": 292
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Wait",
+          "lineNumber": 295
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.WaitTime.duration",
+          "lineNumber": 295
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "cdk.Duration.seconds",
+          "lineNumber": 295
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "self._invoke",
+          "lineNumber": 296
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "J.object_at",
+          "lineNumber": 296
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "self._invoke",
+          "lineNumber": 297
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "self._invoke",
+          "lineNumber": 298
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "self._invoke",
+          "lineNumber": 299
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "J.string_at",
+          "lineNumber": 303
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "J.string_at",
+          "lineNumber": 305
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "J.string_at",
+          "lineNumber": 306
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "J.object_at",
+          "lineNumber": 308
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "J.string_at",
+          "lineNumber": 309
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "self._invoke",
+          "lineNumber": 315
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "J.string_at",
+          "lineNumber": 318
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "J.object_at",
+          "lineNumber": 318
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "self._invoke",
+          "lineNumber": 321
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "cdk.Duration.seconds",
+          "lineNumber": 321
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Succeed",
+          "lineNumber": 322
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "notify.add_catch",
+          "lineNumber": 324
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "task.add_catch",
+          "lineNumber": 327
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "task.add_catch",
+          "lineNumber": 329
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "parse.next",
+          "lineNumber": 331
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Choice(self, \"HasUpload\")\n            .when(sfn.Condition.boolean_equals(\"$.skip\", True), sfn.Succeed(self, \"NothingToDo\"))\n            .otherwise",
+          "lineNumber": 332
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Choice(self, \"HasUpload\")\n            .when",
+          "lineNumber": 332
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Choice",
+          "lineNumber": 332
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Condition.boolean_equals",
+          "lineNumber": 333
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Succeed",
+          "lineNumber": 333
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "start.next",
+          "lineNumber": 336
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "wait.next",
+          "lineNumber": 337
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "check.next",
+          "lineNumber": 338
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Choice(self, \"TranscribeFinished\")\n            .when(sfn.Condition.boolean_equals(\"$.job.failed\", True), fail_tx)\n            .when(sfn.Condition.boolean_equals(\"$.job.done\", True), fetch)\n            .otherwise",
+          "lineNumber": 339
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Choice(self, \"TranscribeFinished\")\n            .when(sfn.Condition.boolean_equals(\"$.job.failed\", True), fail_tx)\n            .when",
+          "lineNumber": 339
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Choice(self, \"TranscribeFinished\")\n            .when",
+          "lineNumber": 339
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Choice",
+          "lineNumber": 339
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Condition.boolean_equals",
+          "lineNumber": 340
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Condition.boolean_equals",
+          "lineNumber": 341
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "fetch.next",
+          "lineNumber": 344
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Choice(self, \"HasTranscript\").when(sfn.Condition.boolean_equals(\"$.transcript.ok\", True), load).otherwise",
+          "lineNumber": 344
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Choice(self, \"HasTranscript\").when",
+          "lineNumber": 344
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Choice",
+          "lineNumber": 344
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Condition.boolean_equals",
+          "lineNumber": 344
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "load.next",
+          "lineNumber": 345
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "evaluate.next",
+          "lineNumber": 346
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "apply.next",
+          "lineNumber": 347
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Choice(self, \"WasApplied\")\n            .when(sfn.Condition.boolean_equals(\"$.applied.applied\", True), notify)\n            .otherwise",
+          "lineNumber": 348
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Choice(self, \"WasApplied\")\n            .when",
+          "lineNumber": 348
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Choice",
+          "lineNumber": 348
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Condition.boolean_equals",
+          "lineNumber": 349
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.Succeed",
+          "lineNumber": 350
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "notify.next",
+          "lineNumber": 352
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "logs.LogGroup",
+          "lineNumber": 354
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "iam_helpers.new_role",
+          "lineNumber": 355
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "iam.ServicePrincipal",
+          "lineNumber": 355
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.StateMachine",
+          "lineNumber": 356
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.DefinitionBody.from_chainable",
+          "lineNumber": 360
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "cdk.Duration.minutes",
+          "lineNumber": 362
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "sfn.LogOptions",
+          "lineNumber": 365
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "acknowledge",
+          "lineNumber": 367
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "iam_helpers.new_role",
+          "lineNumber": 373
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "iam.ServicePrincipal",
+          "lineNumber": 373
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "self.state_machine.grant_start_execution",
+          "lineNumber": 374
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "events.Rule",
+          "lineNumber": 375
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "events.EventPattern",
+          "lineNumber": 378
+        },
+        {
+          "caller": "_build_state_machine",
+          "callee": "targets.SfnStateMachine",
+          "lineNumber": 383
+        }
+      ],
+      "metrics": {
+        "importCount": 5,
+        "exportCount": 5,
+        "functionCount": 3,
+        "classCount": 2
+      }
+    }
+  ]
+}
