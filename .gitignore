@@ -25,3 +25,6 @@ node_modules/
 # Design reference screenshots (may contain personal details)
 frontend/docs/*.png
 frontend/docs/*.jpg
+
+# Local analysis tool output
+.ua/

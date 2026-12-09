@@ -1,4 +1,0 @@
-Loaded 221 files (136 code).
-Warning: compute-batches: community size 38 > max 35 — splitting via alphabetical chunking — modularity may decrease
-Info: compute-batches: merged 41 small batches (47 files) into 2 misc batches — singletons and orphans consolidated
-Wrote 26 batches (sizes: max=32, min=3) to /Users/mosesye/Desktop/Personal Work/AI_Applications/Interview_coach/.ua/intermediate/batches.json
