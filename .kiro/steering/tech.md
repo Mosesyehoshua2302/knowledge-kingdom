@@ -128,6 +128,14 @@ Chunks are split by resume or JD section. Metadata: `user_id`, `session_id` (JD 
 
 **Retry.** `POST /sessions/{id}/tabs/{tab}/retry` returns `202 {session_id, tabs, status: "provisioning"}`, 404 for an unknown tab or another user's session, and 409 when the tab is not `failed`.
 
+**Session reload.** There is no `GET /sessions/{id}`. `GET /sessions` lists summaries, and a past session reloads through the cards route, which also returns each tab's `difficulty`, `streak` and the session's `pending_index_version`.
+
+**Index refresh.** `POST /sessions/{id}/index-refresh` takes no body and returns `200 {session_id, index_version}`, 404 for an unknown or another user's session, and 409 when there is no newer ready version. Cards already generated stay as they are. Whenever a new resume version finishes indexing, `pending_index_version` is set on the user's older sessions, even if the user is online, so a declined refresh is offered again at the next session open.
+
+**Deletion.** `DELETE /profile` takes the user from the token only, starts the deletion workflow and returns `202 {status: "deleting"}`. A repeat request while it runs returns the same 202. The sign-in account in Cognito is not deleted in v1.
+
+**Guardrail.** The four card specialists and the Grading Agent run with `GUARDRAIL_ID` and `GUARDRAIL_VERSION`. Thresholds come from the CDK context keys `guardrail_grounding_threshold`, `guardrail_relevance_threshold` and `guardrail_filter_strength`.
+
 ### 2.5 UI
 
 The UI is tab-based, not chat. Tabs: Technical, Behavioral, Experience, Company, plus a Results view. Each tab shows a card, a play-audio button, a record/submit button, a hint button (Learning Mode only), a feedback panel, and a progress indicator. A global mode toggle and a session picker sit at the top.

@@ -2,12 +2,12 @@
 
 ## Session history
 
-`GET /sessions` queries the GSI (`user_id`, `last_active_at`), returns summary fields only (`session_id`, `job_title`, `company`, `mode`, `last_active_at`, tab statuses). `GET /sessions/{id}` returns full state after an ownership check. Reload is a read; the Router needs no replay.
+`GET /sessions` queries the GSI (`user_id`, `last_active_at`), returns summary fields only (`session_id`, `job_title`, `company`, `mode`, `last_active_at`, tab statuses). There is no `GET /sessions/{id}`: a past session reloads through the cards route, which also returns difficulty, streaks and `pending_index_version`. Reload is a read; the Router needs no replay.
 
 ## Re-index refresh
 
 - Event path: indexing completes (spec 02) -> `reindex_ready` WebSocket event -> UI dialog -> `POST /sessions/{id}/index-refresh` (added to `tech.md` 2.4) -> Lambda checks the version is `ready`, updates `index_version` with a condition that it is older.
-- If the user is offline, the pending refresh is stored as `pending_index_version` on the session and offered at next open.
+- `pending_index_version` is set on older sessions every time a new resume version finishes indexing, whether or not the user is online, and offered at next open until accepted.
 
 ## Deletion
 
