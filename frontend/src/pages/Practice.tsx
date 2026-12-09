@@ -20,6 +20,9 @@ export function Practice({
   const recorded = useApp((s) => s.recorded[tab]);
   const refresh = useApp((s) => s.refreshTab);
   const next = useApp((s) => s.nextCard);
+  const retry = useApp((s) => s.retryTab);
+  const retrying = useApp((s) => s.retrying[tab]);
+  const retryError = useApp((s) => s.retryError[tab]);
 
   if (!data.loaded) {
     return (
@@ -55,15 +58,19 @@ export function Practice({
         <button
           type="button"
           className="btn"
-          disabled
-          aria-describedby={`retry-note-${tab}`}
+          disabled={retrying}
+          onClick={() => void retry(tab)}
         >
-          Retry this tab
+          {retrying ? "Retrying…" : "Retry this tab"}
         </button>
-        <p id={`retry-note-${tab}`} className="muted">
-          Retrying is not available yet. It will be turned on in an upcoming
-          release.
+        <p className="sr-only" role="status">
+          {retrying ? `Retrying the ${label} tab…` : ""}
         </p>
+        {retryError ? (
+          <p className="error-text" role="alert">
+            {retryError}
+          </p>
+        ) : null}
       </div>
     );
   }

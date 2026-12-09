@@ -1,0 +1,2 @@
+# Bundled into the Lambda asset with agents/shared (schema validation). boto3 comes with the Lambda runtime.
+jsonschema

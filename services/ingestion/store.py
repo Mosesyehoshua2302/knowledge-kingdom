@@ -5,6 +5,10 @@ from . import aws
 from .common import env
 
 
+SESSION_HISTORY_INDEX = "user_id-last_active_at-index"
+SUMMARY_FIELDS = ("session_id", "job_title", "company", "mode", "last_active_at", "tab_status", "pending_index_version")
+
+
 def now() -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 
@@ -19,7 +23,7 @@ def _sessions():
 
 def _check(user_id: str, *more: str) -> None:
     for value in (user_id, *more):
-        if not value or not isinstance(value, str):
+        if not isinstance(value, str) or not value.strip():
             raise ValueError("user_id (and session_id where it applies) are required")
 
 
@@ -98,6 +102,100 @@ def put_session(user_id: str, session_id: str, item: dict) -> None:
 def get_session(user_id: str, session_id: str) -> dict:
     _check(user_id, session_id)
     return _sessions().get_item(Key={"user_id": user_id, "session_id": session_id}).get("Item", {})
+
+
+def list_sessions(user_id: str) -> list[dict]:
+    """The user's sessions, newest first, through the user_id + last_active_at index. Summary fields only."""
+    _check(user_id)
+    items, start = [], None
+    while True:
+        kwargs = {
+            "IndexName": SESSION_HISTORY_INDEX,
+            "KeyConditionExpression": "user_id = :u",
+            "ExpressionAttributeValues": {":u": user_id},
+            "ScanIndexForward": False,
+        }
+        if start:
+            kwargs["ExclusiveStartKey"] = start
+        page = _sessions().query(**kwargs)
+        items.extend(page.get("Items", []))
+        start = page.get("LastEvaluatedKey")
+        if not start:
+            break
+    out = []
+    for item in items:
+        row = {k: item[k] for k in SUMMARY_FIELDS if k in item}
+        if "pending_index_version" in row:
+            row["pending_index_version"] = int(row["pending_index_version"])
+        out.append(row)
+    return out
+
+
+class NoNewerIndex(Exception):
+    """The session already uses the newest ready resume index."""
+
+
+def set_pending_index_version(user_id: str, version: int) -> int:
+    """Flag the user's sessions on an older index so the next open offers a refresh. Returns how many."""
+    _check(user_id)
+    sessions = _sessions()
+    items, start = [], None
+    while True:
+        kwargs = {
+            "IndexName": SESSION_HISTORY_INDEX,
+            "KeyConditionExpression": "user_id = :u",
+            "ExpressionAttributeValues": {":u": user_id},
+        }
+        if start:
+            kwargs["ExclusiveStartKey"] = start
+        page = sessions.query(**kwargs)
+        items.extend(page.get("Items", []))
+        start = page.get("LastEvaluatedKey")
+        if not start:
+            break
+    marked = 0
+    for item in items:
+        if int(item.get("index_version", 0)) >= version:
+            continue
+        try:
+            sessions.update_item(
+                Key={"user_id": user_id, "session_id": item["session_id"]},
+                UpdateExpression="SET pending_index_version = :v",
+                ConditionExpression=(
+                    "attribute_exists(session_id) AND index_version < :v "
+                    "AND (attribute_not_exists(pending_index_version) OR pending_index_version < :v)"
+                ),
+                ExpressionAttributeValues={":v": version},
+            )
+            marked += 1
+        except sessions.meta.client.exceptions.ConditionalCheckFailedException:
+            pass  # refreshed or already flagged in the meantime
+    return marked
+
+
+def refresh_index_version(user_id: str, session_id: str) -> int:
+    """Move the session to the newest ready resume version and clear the pending flag.
+
+    Raises NoNewerIndex when that version is not ready or is not newer than the
+    session's. Only index_version and pending_index_version change, so cards
+    already generated stay as they are.
+    """
+    _check(user_id, session_id)
+    profile = get_profile(user_id)
+    newest = int(profile.get("indexed_version", 0))
+    if newest < 1 or profile.get(f"index_status_v{newest}") != "ready":
+        raise NoNewerIndex()
+    sessions = _sessions()
+    try:
+        sessions.update_item(
+            Key={"user_id": user_id, "session_id": session_id},
+            UpdateExpression="SET index_version = :v REMOVE pending_index_version",
+            ConditionExpression="attribute_exists(session_id) AND index_version < :v",
+            ExpressionAttributeValues={":v": newest},
+        )
+    except sessions.meta.client.exceptions.ConditionalCheckFailedException:
+        raise NoNewerIndex() from None
+    return newest
 
 
 def set_session_status(user_id: str, session_id: str, status: str, reason: str = "") -> None:

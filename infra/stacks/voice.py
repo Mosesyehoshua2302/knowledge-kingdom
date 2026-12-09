@@ -33,8 +33,11 @@ PROVISIONING_DIR = REPO / "services" / "provisioning"
 SHARED_DIR = REPO / "agents" / "shared"
 RUNTIME = lambda_.Runtime.PYTHON_3_12
 
-# Recordings: `{user_id}/audio/{session_id}/{card_id}/{attempt_id}.{ext}`. Resume, JD and chunk keys never match.
-AUDIO_PATTERN = "*/audio/*/*/*"
+# Recordings are `{user_id}/audio/{session_id}/{card_id}/{attempt_id}.{ext}`. The rule only
+# matches the two recording extensions, with no wildcard: `*/audio/*/*/*` would be rejected as
+# too complex, like the ingestion rule was. ParseUpload checks the exact layout and the
+# attempt record, and skips anything else (Polly files are .mp3, transcripts .json).
+AUDIO_SUFFIXES = [".webm", ".wav"]
 POLL_SECONDS = 5
 
 
@@ -366,7 +369,7 @@ class VoiceStack(cdk.Stack):
             "AwsSolutions-IAM5",
             "Invoke grants cover each function's versions (':*'). Log delivery and X-Ray actions do not support resource-level ARNs.",
         )
-        # Starts one execution per audio upload. The key pattern matches recordings only.
+        # Starts one execution per .webm or .wav upload. ParseUpload ends the run early for anything that is not a recording we asked for.
         rule_role = iam_helpers.new_role(self, "AudioRuleRole", iam.ServicePrincipal("events.amazonaws.com"), boundary)
         self.state_machine.grant_start_execution(rule_role)
         self.rule = events.Rule(
@@ -375,7 +378,7 @@ class VoiceStack(cdk.Stack):
             event_pattern=events.EventPattern(
                 source=["aws.s3"],
                 detail_type=["Object Created"],
-                detail={"bucket": {"name": [bucket.bucket_name]}, "object": {"key": [{"wildcard": AUDIO_PATTERN}]}},
+                detail={"bucket": {"name": [bucket.bucket_name]}, "object": {"key": [{"suffix": x} for x in AUDIO_SUFFIXES]}},
             ),
             targets=[targets.SfnStateMachine(self.state_machine, role=rule_role)],
         )

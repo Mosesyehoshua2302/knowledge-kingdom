@@ -2,7 +2,7 @@
 import json
 import logging
 
-from boto3.dynamodb.conditions import Key
+from boto3.dynamodb.conditions import Attr, Key
 
 from agents.shared import state, validate
 from provisioning import aws, notify
@@ -50,6 +50,44 @@ def start_grade(event, context):
     return response(202, {"session_id": session_id, "status": "grading", "graded_at": graded_at})
 
 
+@_guard
+def list_grades(event, context):
+    """GET /sessions/{id}/grades. The caller's stored grades for one session, newest first, and the trend.
+
+    user_id comes from the Cognito claims, session_id from the path. Each grade and the trend have
+    the same shape as in the grading_complete event.
+    """
+    user_id = user_id_from_event(event)
+    session_id = (event.get("pathParameters") or {}).get("id")
+    if not isinstance(session_id, str) or not session_id.strip():
+        raise ProvisionError(404, "session not found")
+    state.use_tenant(user_id)
+    # Another user's session reads as empty, the same as an unknown one.
+    if not state.read_session(user_id, session_id):
+        raise ProvisionError(404, "session not found")
+    table = state.grading_table()
+    items, start = [], None
+    while True:
+        page = table.query(
+            KeyConditionExpression=Key("user_id").eq(user_id),
+            FilterExpression=Attr("session_id").eq(session_id),
+            ScanIndexForward=False,
+            ConsistentRead=True,
+            **({"ExclusiveStartKey": start} if start else {}),
+        )
+        items += page.get("Items", [])
+        start = page.get("LastEvaluatedKey")
+        if not start:
+            break
+    grades = [_event_grade(json.loads(json.dumps(i, default=_plain))) for i in items]
+    return response(200, {"session_id": session_id, "grades": grades, "trend": _trend(table, user_id)})
+
+
+def _plain(value):
+    """DynamoDB numbers arrive as Decimal, which json cannot write."""
+    return int(value) if value == int(value) else float(value)
+
+
 def _scope(event: dict) -> tuple[str, str, str]:
     """Ids and grade time come from the execution input, never from a model."""
     user_id, session_id, graded_at = event.get("user_id"), event.get("session_id"), event.get("graded_at")
@@ -85,9 +123,14 @@ def _trend(table, user_id: str) -> list[dict]:
 def _event_grade(item: dict) -> dict:
     """The grade as sent over the socket: stored fields, with long feedback cut."""
     grade = {k: v for k, v in item.items() if k not in ("user_id",)}
-    grade["deferred_feedback"] = [
-        {**f, "feedback": f["feedback"][:EVENT_FEEDBACK_CHARS]} for f in item.get("deferred_feedback") or []
-    ]
+    cut = []
+    for f in item.get("deferred_feedback") or []:
+        entry = {**f, "feedback": f["feedback"][:EVENT_FEEDBACK_CHARS]}
+        # Only the payload says so. The stored item and its schema stay as they are.
+        if len(f["feedback"]) > EVENT_FEEDBACK_CHARS:
+            entry["truncated"] = True
+        cut.append(entry)
+    grade["deferred_feedback"] = cut
     return grade
 
 

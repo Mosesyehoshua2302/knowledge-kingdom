@@ -1,0 +1,499 @@
+{
+  "Parameters": {
+    "BootstrapVersion": {
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+      "Type": "AWS::SSM::Parameter::Value<String>"
+    }
+  },
+  "Resources": {
+    "FailGradeFnEC1BBB50": {
+      "DependsOn": [
+        "GradeRoleDefaultPolicy34383D26",
+        "GradeRoleC8E3A9D5"
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64"
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-111111111111-us-east-1",
+          "S3Key": "ASSET.zip"
+        },
+        "Environment": {
+          "Variables": {
+            "CONNECTIONS_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-api:ExportsOutputRefConnections827CEF2F0F1035C6"
+            },
+            "GRADING_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefGradingHistoryFBC2C85A71892BA5"
+            },
+            "WS_ENDPOINT": {
+              "Fn::Join": [
+                "",
+                [
+                  "https://",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-api:ExportsOutputRefWebSocketApi6DDF9954"
+                  },
+                  ".execute-api.us-east-1.",
+                  {
+                    "Ref": "AWS::URLSuffix"
+                  },
+                  "/notifications"
+                ]
+              ]
+            }
+          }
+        },
+        "Handler": "grading.handlers.fail_grade",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "FailGradeFnLogs0B3D976D"
+          }
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "GradeRoleC8E3A9D5",
+            "Arn"
+          ]
+        },
+        "Runtime": "python3.12",
+        "Timeout": 30
+      },
+      "Type": "AWS::Lambda::Function"
+    },
+    "FailGradeFnLogs0B3D976D": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "RetentionInDays": 30
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "GradeMachineRoleA9B5E563": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "states.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PermissionsBoundary": {
+          "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputRefRoleBoundary507E8DE008147A7C"
+        }
+      },
+      "Type": "AWS::IAM::Role"
+    },
+    "GradeMachineRoleDefaultPolicy017A4A4B": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::ImportValue": "interview-coach-dev-provisioning:ExportsOutputFnGetAttInvokeAgentFn0CC7959CArn369E90EF"
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::ImportValue": "interview-coach-dev-provisioning:ExportsOutputFnGetAttInvokeAgentFn0CC7959CArn369E90EF"
+                      },
+                      ":*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "WriteGradeFn8E42F638",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "WriteGradeFn8E42F638",
+                          "Arn"
+                        ]
+                      },
+                      ":*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "FailGradeFnEC1BBB50",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "FailGradeFnEC1BBB50",
+                          "Arn"
+                        ]
+                      },
+                      ":*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": [
+                "logs:CreateLogDelivery",
+                "logs:GetLogDelivery",
+                "logs:UpdateLogDelivery",
+                "logs:DeleteLogDelivery",
+                "logs:ListLogDeliveries",
+                "logs:PutResourcePolicy",
+                "logs:DescribeResourcePolicies",
+                "logs:DescribeLogGroups"
+              ],
+              "Effect": "Allow",
+              "Resource": "*"
+            },
+            {
+              "Action": [
+                "xray:PutTraceSegments",
+                "xray:PutTelemetryRecords",
+                "xray:GetSamplingRules",
+                "xray:GetSamplingTargets"
+              ],
+              "Effect": "Allow",
+              "Resource": "*"
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "GradeMachineRoleDefaultPolicy017A4A4B",
+        "Roles": [
+          {
+            "Ref": "GradeMachineRoleA9B5E563"
+          }
+        ]
+      },
+      "Type": "AWS::IAM::Policy"
+    },
+    "GradeRoleC8E3A9D5": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PermissionsBoundary": {
+          "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputRefRoleBoundary507E8DE008147A7C"
+        }
+      },
+      "Type": "AWS::IAM::Role"
+    },
+    "GradeRoleDefaultPolicy34383D26": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "dynamodb:PutItem",
+                "dynamodb:Query"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputFnGetAttGradingHistoryFBC2C85AArnE377F78E"
+              }
+            },
+            {
+              "Action": [
+                "dynamodb:Query",
+                "dynamodb:DeleteItem"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::ImportValue": "interview-coach-dev-api:ExportsOutputFnGetAttConnections827CEF2FArn1632D106"
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::ImportValue": "interview-coach-dev-api:ExportsOutputFnGetAttConnections827CEF2FArn1632D106"
+                      },
+                      "/index/user_id-index"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttDataKey17AFBB84ArnCE2A1BC6"
+              }
+            },
+            {
+              "Action": "execute-api:ManageConnections",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":execute-api:us-east-1:111111111111:",
+                    {
+                      "Fn::ImportValue": "interview-coach-dev-api:ExportsOutputRefWebSocketApi6DDF9954"
+                    },
+                    "/notifications/POST/@connections/*"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "WriteGradeFnLogsEDFD5084",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "FailGradeFnLogs0B3D976D",
+                  "Arn"
+                ]
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "GradeRoleDefaultPolicy34383D26",
+        "Roles": [
+          {
+            "Ref": "GradeRoleC8E3A9D5"
+          }
+        ]
+      },
+      "Type": "AWS::IAM::Policy"
+    },
+    "GradeSessionA032D88E": {
+      "DeletionPolicy": "Delete",
+      "DependsOn": [
+        "GradeMachineRoleDefaultPolicy017A4A4B",
+        "GradeMachineRoleA9B5E563"
+      ],
+      "Properties": {
+        "DefinitionString": {
+          "Fn::Join": [
+            "",
+            [
+              "{\"StartAt\":\"GradeAgent\",\"States\":{\"GradeAgent\":{\"Next\":\"WriteGrade\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"FailGrade\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":\"$.result\",\"Resource\":\"",
+              {
+                "Fn::ImportValue": "interview-coach-dev-provisioning:ExportsOutputFnGetAttInvokeAgentFn0CC7959CArn369E90EF"
+              },
+              "\",\"Parameters\":{\"agent\":\"grading\",\"payload\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\"}}},\"WriteGrade\":{\"Next\":\"Done\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"FailGrade\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":null,\"Resource\":\"",
+              {
+                "Fn::GetAtt": [
+                  "WriteGradeFn8E42F638",
+                  "Arn"
+                ]
+              },
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"graded_at.$\":\"$.graded_at\",\"result.$\":\"$.result\"}},\"Done\":{\"Type\":\"Succeed\"},\"FailGrade\":{\"Next\":\"FailedAndNotified\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"FailedAndNotified\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":null,\"Resource\":\"",
+              {
+                "Fn::GetAtt": [
+                  "FailGradeFnEC1BBB50",
+                  "Arn"
+                ]
+              },
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"graded_at.$\":\"$.graded_at\"}},\"FailedAndNotified\":{\"Type\":\"Succeed\"}},\"TimeoutSeconds\":900}"
+            ]
+          ]
+        },
+        "LoggingConfiguration": {
+          "Destinations": [
+            {
+              "CloudWatchLogsLogGroup": {
+                "LogGroupArn": {
+                  "Fn::GetAtt": [
+                    "StateMachineLogs3CB16D3C",
+                    "Arn"
+                  ]
+                }
+              }
+            }
+          ],
+          "IncludeExecutionData": false,
+          "Level": "ALL"
+        },
+        "RoleArn": {
+          "Fn::GetAtt": [
+            "GradeMachineRoleA9B5E563",
+            "Arn"
+          ]
+        },
+        "StateMachineName": "interview-coach-dev-GradeSession",
+        "TracingConfiguration": {
+          "Enabled": true
+        }
+      },
+      "Type": "AWS::StepFunctions::StateMachine",
+      "UpdateReplacePolicy": "Delete"
+    },
+    "StateMachineLogs3CB16D3C": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "KmsKeyId": {
+          "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttDataKey17AFBB84ArnCE2A1BC6"
+        },
+        "RetentionInDays": 30
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "WriteGradeFn8E42F638": {
+      "DependsOn": [
+        "GradeRoleDefaultPolicy34383D26",
+        "GradeRoleC8E3A9D5"
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64"
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-111111111111-us-east-1",
+          "S3Key": "ASSET.zip"
+        },
+        "Environment": {
+          "Variables": {
+            "CONNECTIONS_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-api:ExportsOutputRefConnections827CEF2F0F1035C6"
+            },
+            "GRADING_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefGradingHistoryFBC2C85A71892BA5"
+            },
+            "WS_ENDPOINT": {
+              "Fn::Join": [
+                "",
+                [
+                  "https://",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-api:ExportsOutputRefWebSocketApi6DDF9954"
+                  },
+                  ".execute-api.us-east-1.",
+                  {
+                    "Ref": "AWS::URLSuffix"
+                  },
+                  "/notifications"
+                ]
+              ]
+            }
+          }
+        },
+        "Handler": "grading.handlers.write_grade",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "WriteGradeFnLogsEDFD5084"
+          }
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "GradeRoleC8E3A9D5",
+            "Arn"
+          ]
+        },
+        "Runtime": "python3.12",
+        "Timeout": 30
+      },
+      "Type": "AWS::Lambda::Function"
+    },
+    "WriteGradeFnLogsEDFD5084": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "RetentionInDays": 30
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Retain"
+    }
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                  ],
+                  {
+                    "Ref": "BootstrapVersion"
+                  }
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI."
+        }
+      ]
+    }
+  }
+}

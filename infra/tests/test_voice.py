@@ -1,7 +1,6 @@
 """EvaluateAnswer definition and the voice wiring (spec 06)."""
 import json
 import sys
-from fnmatch import fnmatchcase
 from pathlib import Path
 
 import pytest
@@ -13,7 +12,7 @@ from stacks.api import ROUTES  # noqa: E402
 from stacks.provisioning import RETRY_ERRORS  # noqa: E402
 from stacks.security import BOUNDARY_ACTIONS  # noqa: E402
 from stacks.storage import AUDIO_TAG_KEY, AUDIO_TAG_VALUE  # noqa: E402
-from stacks.voice import AUDIO_PATTERN  # noqa: E402
+from stacks.voice import AUDIO_SUFFIXES  # noqa: E402
 
 SERVICE_COMMON = Path(__file__).resolve().parents[2] / "services" / "voice" / "common.py"
 
@@ -88,12 +87,23 @@ def test_execution_data_stays_out_of_the_logs(templates):
     assert machine["TracingConfiguration"] == {"Enabled": True}
 
 
-def test_rule_starts_the_machine_for_audio_only(templates):
+def test_rule_starts_the_machine_for_recording_extensions_only(templates):
     rule = next(iter(templates["voice"].find_resources("AWS::Events::Rule").values()))["Properties"]
-    assert rule["EventPattern"]["detail"]["object"]["key"] == [{"wildcard": AUDIO_PATTERN}]
-    assert fnmatchcase("u1/audio/s1/exp-0001/abc.webm", AUDIO_PATTERN)
+    assert rule["EventPattern"]["detail"]["object"]["key"] == [{"suffix": x} for x in AUDIO_SUFFIXES]
+
+    def matches(key):
+        return any(key.endswith(x) for x in AUDIO_SUFFIXES)
+
+    assert matches("u1/audio/s1/exp-0001/abc.webm") and matches("u1/audio/s1/exp-0001/abc.wav")
     for key in ("u1/resume/v3/cv.pdf", "u1/jd/s1/jd.txt", "chunks/u1/resume-v3/x.txt", "u1/tts/s1/c.mp3", "u1/transcripts/s1/c/a.json"):
-        assert not fnmatchcase(key, AUDIO_PATTERN), key
+        assert not matches(key), key
+
+
+def test_rule_suffixes_match_the_service_upload_types():
+    text = SERVICE_COMMON.read_text()
+    for suffix in AUDIO_SUFFIXES:
+        ext = suffix.lstrip(".")
+        assert f'("{ext}", "{ext}")' in text, ext
 
 
 def test_audio_tag_matches_the_service():
@@ -102,10 +112,13 @@ def test_audio_tag_matches_the_service():
 
 
 def test_answer_hint_and_cards_routes_call_lambda_and_no_route_was_added(templates):
-    assert len(ROUTES) == 10  # tech.md 2.4 has ten REST routes
+    # the ten from the first build plus the approved tab retry and grades list routes (tech.md 2.4)
+    assert len(ROUTES) == 12
     methods = templates["api"].find_resources("AWS::ApiGateway::Method")
     proxied = [m for m in methods.values() if m["Properties"]["Integration"]["Type"] == "AWS_PROXY"]
-    assert len(proxied) == 6
+    # the grade route joined in spec 08, then tab retry, then the session list, grades list and index refresh in spec 09,
+    # then DELETE /profile
+    assert len(proxied) == 12
     assert sum(1 for m in methods.values() if m["Properties"]["HttpMethod"] != "OPTIONS") == len(ROUTES)
 
 

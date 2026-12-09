@@ -24,7 +24,7 @@ def keys(props):
 # 1. App produces every stack
 def test_all_stacks_exist(built):
     _, stacks, _ = built
-    assert set(stacks) == {"security", "identity", "data", "storage", "knowledge", "agents", "api", "provisioning", "ingestion", "voice", "hosting"}
+    assert set(stacks) == {"security", "identity", "data", "storage", "knowledge", "agents", "api", "provisioning", "ingestion", "voice", "grading", "deletion", "hosting"}
 
 
 # 10. Env name and model id come from context
@@ -174,7 +174,7 @@ def test_metadata_fields_stay_filterable(templates):
 # 7. API
 def test_rest_routes_use_cognito(templates):
     methods = resources(templates["api"], "AWS::ApiGateway::Method")
-    assert len(methods) == 10
+    assert len(methods) == 12
     for m in methods.values():
         assert m["Properties"]["AuthorizationType"] == "COGNITO_USER_POOLS"
     templates["api"].has_resource_properties("AWS::ApiGateway::Authorizer", {"Type": "COGNITO_USER_POOLS"})
@@ -203,7 +203,7 @@ def _mask_assets(template: dict) -> dict:
     return json.loads(text)
 
 
-@pytest.mark.parametrize("name", ["security", "identity", "data", "storage", "knowledge", "agents", "api", "provisioning", "ingestion", "voice", "hosting"])
+@pytest.mark.parametrize("name", ["security", "identity", "data", "storage", "knowledge", "agents", "api", "provisioning", "ingestion", "voice", "grading", "deletion", "hosting"])
 def test_snapshot(templates, name):
     current = _mask_assets(templates[name].to_json())
     path = SNAPSHOTS / f"{name}.json"
@@ -231,31 +231,23 @@ def test_data_source_reads_only_chunks(templates):
     assert f'CHUNK_PREFIX = "{CHUNK_PREFIX}"' in SERVICE_COMMON.read_text()
 
 
-def test_upload_rule_skips_audio_and_chunks(templates):
-    from fnmatch import fnmatchcase
-
-    from stacks.ingestion import UPLOAD_PATTERNS
-
+def test_upload_rule_leaves_out_chunk_files(templates):
+    from stacks.ingestion import CHUNK_PREFIX, UPLOAD_KEY_FILTER
     rule = next(iter(resources(templates["ingestion"], "AWS::Events::Rule").values()))["Properties"]
-    assert rule["EventPattern"]["detail"]["object"]["key"] == [{"wildcard": p} for p in UPLOAD_PATTERNS]
-
-    def matches(key):
-        return any(fnmatchcase(key, p) for p in UPLOAD_PATTERNS)
-
-    assert matches("u1/resume/v3/cv.pdf")
-    assert matches("u1/jd/s1/jd.txt")
-    assert not matches("u1/audio/s1/c1/a.webm")
-    assert not matches("chunks/u1/resume-v3/experience/0/bullet/1.txt")
-    assert not matches("chunks/u1/jd-s1/requirements/0.txt.metadata.json")
+    key_filter = rule["EventPattern"]["detail"]["object"]["key"]
+    assert key_filter == UPLOAD_KEY_FILTER == [{"anything-but": {"prefix": CHUNK_PREFIX}}]
+    # The indexer writes only under the chunk prefix, so its own writes never reach the queue.
+    assert rule["EventPattern"]["detail"]["bucket"]["name"]
 
 
 def test_upload_routes_call_lambda(templates):
     methods = resources(templates["api"], "AWS::ApiGateway::Method").values()
     proxied = [m for m in methods if m["Properties"]["Integration"]["Type"] == "AWS_PROXY"]
-    # resume upload, create session, the mode change, and the three voice routes (cards, answer, hint)
-    assert len(proxied) == 6
+    # resume upload, create session, the mode change, the three voice routes (cards, answer, hint), retry, grade,
+    # the session list, the grades list and the index refresh
+    assert len(proxied) == 12  # the session list, the grades list and the index refresh joined in spec 09
     # those handlers plus delete_audio (no route yet) and the WebSocket authorizer, connect and disconnect
-    templates["api"].resource_count_is("AWS::Lambda::Function", 10)
+    templates["api"].resource_count_is("AWS::Lambda::Function", 16)
 
 
 def test_tenant_role_needs_user_id_tag(templates):

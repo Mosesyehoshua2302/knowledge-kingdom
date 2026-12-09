@@ -110,6 +110,12 @@
         "Description": "Interview Coach behavioral agent (dev)",
         "EnvironmentVariables": {
           "BEHAVIORAL_MODEL_ID": "us.anthropic.claude-sonnet-4-5-20250929-v1:0",
+          "GUARDRAIL_ID": {
+            "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttGuardrailGuardrailId78EA463E"
+          },
+          "GUARDRAIL_VERSION": {
+            "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttGuardrailVersionVersion928F5BEA"
+          },
           "KNOWLEDGE_BASE_ID": {
             "Fn::ImportValue": "interview-coach-dev-knowledge:ExportsOutputFnGetAttKnowledgeBaseKnowledgeBaseIdFC83E473"
           },
@@ -364,6 +370,13 @@
                   ]
                 ]
               }
+            },
+            {
+              "Action": "bedrock:ApplyGuardrail",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttGuardrailGuardrailArnF19CC995"
+              }
             }
           ],
           "Version": "2012-10-17"
@@ -479,6 +492,12 @@
         "Description": "Interview Coach company_researcher agent (dev)",
         "EnvironmentVariables": {
           "COMPANY_MODEL_ID": "us.anthropic.claude-sonnet-4-5-20250929-v1:0",
+          "GUARDRAIL_ID": {
+            "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttGuardrailGuardrailId78EA463E"
+          },
+          "GUARDRAIL_VERSION": {
+            "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttGuardrailVersionVersion928F5BEA"
+          },
           "KNOWLEDGE_BASE_ID": {
             "Fn::ImportValue": "interview-coach-dev-knowledge:ExportsOutputFnGetAttKnowledgeBaseKnowledgeBaseIdFC83E473"
           },
@@ -733,6 +752,13 @@
                   ]
                 ]
               }
+            },
+            {
+              "Action": "bedrock:ApplyGuardrail",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttGuardrailGuardrailArnF19CC995"
+              }
             }
           ],
           "Version": "2012-10-17"
@@ -848,6 +874,12 @@
         "Description": "Interview Coach experience_auditor agent (dev)",
         "EnvironmentVariables": {
           "EXPERIENCE_MODEL_ID": "us.anthropic.claude-sonnet-4-5-20250929-v1:0",
+          "GUARDRAIL_ID": {
+            "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttGuardrailGuardrailId78EA463E"
+          },
+          "GUARDRAIL_VERSION": {
+            "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttGuardrailVersionVersion928F5BEA"
+          },
           "KNOWLEDGE_BASE_ID": {
             "Fn::ImportValue": "interview-coach-dev-knowledge:ExportsOutputFnGetAttKnowledgeBaseKnowledgeBaseIdFC83E473"
           },
@@ -1063,6 +1095,13 @@
                   ]
                 ]
               }
+            },
+            {
+              "Action": "bedrock:ApplyGuardrail",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttGuardrailGuardrailArnF19CC995"
+              }
             }
           ],
           "Version": "2012-10-17"
@@ -1219,6 +1258,12 @@
           "GRADING_MODEL_ID": "us.anthropic.claude-sonnet-4-5-20250929-v1:0",
           "GRADING_TABLE": {
             "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefGradingHistoryFBC2C85A71892BA5"
+          },
+          "GUARDRAIL_ID": {
+            "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttGuardrailGuardrailId78EA463E"
+          },
+          "GUARDRAIL_VERSION": {
+            "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttGuardrailVersionVersion928F5BEA"
           },
           "SESSION_TABLE": {
             "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefSessionState49CFAFDDAE48C4F7"
@@ -1451,6 +1496,13 @@
                   "GradingTenantRole93AA0EBA",
                   "Arn"
                 ]
+              }
+            },
+            {
+              "Action": "bedrock:ApplyGuardrail",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttGuardrailGuardrailArnF19CC995"
               }
             }
           ],
@@ -2271,6 +2323,12 @@
         "AgentRuntimeName": "interview_coach_dev_technical",
         "Description": "Interview Coach technical agent (dev)",
         "EnvironmentVariables": {
+          "GUARDRAIL_ID": {
+            "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttGuardrailGuardrailId78EA463E"
+          },
+          "GUARDRAIL_VERSION": {
+            "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttGuardrailVersionVersion928F5BEA"
+          },
           "KNOWLEDGE_BASE_ID": {
             "Fn::ImportValue": "interview-coach-dev-knowledge:ExportsOutputFnGetAttKnowledgeBaseKnowledgeBaseIdFC83E473"
           },
@@ -2525,6 +2583,13 @@
                     }
                   ]
                 ]
+              }
+            },
+            {
+              "Action": "bedrock:ApplyGuardrail",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttGuardrailGuardrailArnF19CC995"
               }
             }
           ],

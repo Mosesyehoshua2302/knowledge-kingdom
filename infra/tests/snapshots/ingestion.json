@@ -364,6 +364,26 @@
               }
             },
             {
+              "Action": "dynamodb:Query",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputFnGetAttSessionState49CFAFDDArnC71739A2"
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputFnGetAttSessionState49CFAFDDArnC71739A2"
+                      },
+                      "/index/user_id-last_active_at-index"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
               "Action": [
                 "dynamodb:Query",
                 "dynamodb:DeleteItem"
@@ -525,10 +545,9 @@
             "object": {
               "key": [
                 {
-                  "wildcard": "*/resume/v*/*"
-                },
-                {
-                  "wildcard": "*/jd/*/*"
+                  "anything-but": {
+                    "prefix": "chunks/"
+                  }
                 }
               ]
             }

@@ -37,6 +37,50 @@ def test_answer_returns_a_tagged_size_limited_upload_form(cloud):
     assert attempt["status"] == "awaiting_upload" and attempt["audio_key"] == key and attempt["card_id"] == "exp-0001"
 
 
+def test_answer_and_hint_bump_last_active_at(cloud):
+    assert "last_active_at" not in row(cloud)
+    assert answer()["statusCode"] == 201
+    first = row(cloud)["last_active_at"]
+    assert first
+    cloud["sessions"].update_item(
+        Key={"user_id": "user-a", "session_id": "s1"}, UpdateExpression="SET last_active_at = :o",
+        ExpressionAttributeValues={":o": "2000-01-01T00:00:00Z"},
+    )
+    assert hint()["statusCode"] == 200
+    assert row(cloud)["last_active_at"] > "2000-01-01T00:00:00Z"
+
+
+def test_reload_round_trip_returns_mode_status_difficulty_and_streak(cloud):
+    cloud["sessions"].update_item(
+        Key={"user_id": "user-a", "session_id": "s1"},
+        UpdateExpression="SET difficulty = :d, streak = :s, #m = :g",
+        ExpressionAttributeNames={"#m": "mode"},
+        ExpressionAttributeValues={":d": {"experience": "advanced"}, ":s": {"experience": 1}, ":g": "grill"},
+    )
+    out = handlers.list_cards(api_event("user-a", {"id": "s1", "tab": "experience"}), None)
+    body = json.loads(out["body"])
+    assert out["statusCode"] == 200
+    assert (body["mode"], body["tab_status"], body["difficulty"], body["streak"]) == ("grill", "ready", "advanced", 1)
+    assert len(body["cards"]) == 6
+    # A tab with no stored level reads as no level and a zero streak. Another user's session stays 404.
+    other = json.loads(handlers.list_cards(api_event("user-a", {"id": "s1", "tab": "technical"}), None)["body"])
+    assert other["difficulty"] is None and other["streak"] == 0
+    assert handlers.list_cards(api_event("user-b", {"id": "s9", "tab": "experience"}), None)["statusCode"] == 404
+
+
+def test_cards_body_carries_pending_index_version(cloud):
+    path = {"id": "s1", "tab": "experience"}
+    assert json.loads(handlers.list_cards(api_event("user-a", path), None)["body"])["pending_index_version"] is None
+    before = row(cloud)["flashcards"]
+    cloud["sessions"].update_item(
+        Key={"user_id": "user-a", "session_id": "s1"}, UpdateExpression="SET pending_index_version = :v",
+        ExpressionAttributeValues={":v": 3},
+    )
+    body = json.loads(handlers.list_cards(api_event("user-a", path), None)["body"])
+    assert body["pending_index_version"] == 3
+    assert row(cloud)["flashcards"] == before
+
+
 def test_wav_is_accepted(cloud):
     body = json.loads(answer(body={**GOOD, "content_type": "audio/wav"})["body"])
     assert body["upload"]["fields"]["key"].endswith(".wav")

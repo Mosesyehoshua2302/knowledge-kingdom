@@ -4,12 +4,17 @@ Two model calls: one returns `{"cards": [...]}`, the other an Evaluation Result.
 The system prompt is the specialist's own prompt plus the Shared Specialist
 Contract. Output goes through the schema, then the post-checks. A failed check
 gets one retry with the problem list; a second failure raises SpecialistError.
+Generated cards and evaluations then go through the guardrail: a block gets one
+fresh try, and a second block raises SpecialistError.
 Code, not the model, assigns card ids and sets `feedback_deferred` from the mode.
 """
 import json
+import logging
 import re
 
-from . import contract, postchecks, state, validate
+from . import contract, guardrail, postchecks, state, validate
+
+log = logging.getLogger(__name__)
 
 MAX_TRANSCRIPT_CHARS = 10000
 
@@ -83,6 +88,32 @@ class Specialist:
         except validate.SchemaError as exc:
             raise _Rejected([str(exc)]) from None
 
+    # Guardrail
+
+    def _blocked(self, cards: list[dict], chunks: dict[str, str]) -> bool:
+        """True when the guardrail blocks any card. Logs the guardrail id and card id, never the text."""
+        sources = [chunks[cid] for cid in sorted(chunks, key=order_key)]
+        for n, card in enumerate(cards, start=1):
+            text = "\n".join([card["prompt_content"], *card["evaluation_criteria"], card.get("hint") or ""])
+            verdict = guardrail.apply(text, sources)
+            if not verdict.allowed:
+                log.warning("guardrail blocked card guardrail_id=%s card_id=%s-%04d", verdict.guardrail_id, self.id_prefix, n)
+                return True
+        return False
+
+    def _evaluation_blocked(self, result: dict, card: dict, transcript: str, chunks: dict[str, str]) -> bool:
+        """Checks the feedback and any follow-up card. Grounded on the card, the transcript and the chunks."""
+        parts = [result["feedback"]]
+        follow = result["follow_up_card"]
+        if follow is not None:
+            parts += [follow["prompt_content"], *follow["evaluation_criteria"], follow.get("hint") or ""]
+        sources = [card["prompt_content"], *card["evaluation_criteria"], transcript]
+        sources += [chunks[cid] for cid in sorted(chunks, key=order_key)]
+        verdict = guardrail.apply("\n".join(parts), sources)
+        if not verdict.allowed:
+            log.warning("guardrail blocked evaluation guardrail_id=%s card_id=%s", verdict.guardrail_id, card["card_id"])
+        return not verdict.allowed
+
     # Generate
 
     def generate_cards(self, brief: dict, chunks: dict[str, str]) -> list[dict]:
@@ -105,7 +136,15 @@ class Specialist:
                 raise _Rejected(errors)
             return payload["cards"]
 
-        cards = self._ask(self.render_generation(brief, chunks), check)
+        user = self.render_generation(brief, chunks)
+        cards = self._ask(user, check)
+        if self._blocked(cards, chunks):
+            # One fresh try. The blocked draft is not shown to the model again.
+            cards = self._ask(
+                user + "\n\nA content check blocked an earlier draft. Write new cards that stay within the chunks.", check
+            )
+            if self._blocked(cards, chunks):
+                raise SpecialistError("cards blocked by the content check twice")
         return [
             {
                 **card,
@@ -138,7 +177,12 @@ class Specialist:
                 raise _Rejected(errors)
             return result
 
-        result = self._ask(self.render_evaluation(card, transcript, mode, chunks), check)
+        user = self.render_evaluation(card, transcript, mode, chunks)
+        result = self._ask(user, check)
+        if self._evaluation_blocked(result, card, transcript, chunks):
+            result = self._ask(user + "\n\nA content check blocked an earlier evaluation. Write it again.", check)
+            if self._evaluation_blocked(result, card, transcript, chunks):
+                raise SpecialistError("evaluation blocked by the content check twice")
         result = {**result, "feedback_deferred": mode == "grill"}
         follow = result["follow_up_card"]
         if follow is not None:

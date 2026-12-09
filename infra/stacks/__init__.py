@@ -6,6 +6,8 @@ from config import load_config
 from .agents import AgentsStack
 from .api import ApiStack
 from .data import DataStack
+from .deletion import DeletionStack
+from .grading import GradingStack
 from .hosting import HostingStack
 from .identity import IdentityStack
 from .ingestion import IngestionStack
@@ -37,6 +39,9 @@ def build_app(app: cdk.App, env: cdk.Environment | None = None, nag: bool = True
         grading_history=data.grading_history,
         knowledge_base_id=knowledge.knowledge_base.attr_knowledge_base_id,
         boundary=security.boundary,
+        guardrail_arn=security.guardrail.attr_guardrail_arn,
+        guardrail_id=security.guardrail.attr_guardrail_id,
+        guardrail_version=security.guardrail_version.attr_version,
         env=env,
     )
     api = ApiStack(
@@ -49,6 +54,7 @@ def build_app(app: cdk.App, env: cdk.Environment | None = None, nag: bool = True
         bucket=storage.bucket,
         user_profile=data.user_profile,
         session_state=data.session_state,
+        grading_history=data.grading_history,
         boundary=security.boundary,
         env=env,
     )
@@ -80,6 +86,19 @@ def build_app(app: cdk.App, env: cdk.Environment | None = None, nag: bool = True
         boundary=security.boundary,
         env=env,
     )
+    grading = GradingStack(
+        app,
+        f"{name}-grading",
+        cfg=cfg,
+        key=security.key,
+        grading_history=data.grading_history,
+        connections=api.connections,
+        ws_api_id=api.ws_api.ref,
+        ws_stage=api.ws_stage.stage_name,
+        invoke_agent=provisioning.invoke_agent,
+        boundary=security.boundary,
+        env=env,
+    )
     ingestion = IngestionStack(
         app,
         f"{name}-ingestion",
@@ -95,6 +114,21 @@ def build_app(app: cdk.App, env: cdk.Environment | None = None, nag: bool = True
         data_source_id=knowledge.data_source.attr_data_source_id,
         state_machine_arn=provisioning.state_machine.state_machine_arn,
         provision_on_index=cfg.provision_on_index,
+        boundary=security.boundary,
+        env=env,
+    )
+    deletion = DeletionStack(
+        app,
+        f"{name}-deletion",
+        cfg=cfg,
+        key=security.key,
+        bucket=storage.bucket,
+        user_profile=data.user_profile,
+        session_state=data.session_state,
+        grading_history=data.grading_history,
+        connections=api.connections,
+        knowledge_base_id=knowledge.knowledge_base.attr_knowledge_base_id,
+        data_source_id=knowledge.data_source.attr_data_source_id,
         boundary=security.boundary,
         env=env,
     )
@@ -122,6 +156,8 @@ def build_app(app: cdk.App, env: cdk.Environment | None = None, nag: bool = True
         "provisioning": provisioning,
         "ingestion": ingestion,
         "voice": voice,
+        "grading": grading,
+        "deletion": deletion,
         "hosting": hosting,
     }
     if nag:

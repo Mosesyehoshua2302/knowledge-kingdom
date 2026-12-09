@@ -2,6 +2,7 @@
 import functools
 import hashlib
 import os
+import time
 from . import validate as _validate
 
 TABS = ("technical", "behavioral", "experience", "company")
@@ -59,6 +60,11 @@ def _table():
 def table():
     """The SessionState table, under the current tenant credentials. For services that need their own conditional writes."""
     return _table()
+
+
+def grading_table():
+    """The GradingHistory table (env GRADING_TABLE), under the current tenant credentials."""
+    return _resource().Table(os.environ["GRADING_TABLE"])
 
 
 def read_session(user_id: str, session_id: str) -> dict:
@@ -222,8 +228,8 @@ def set_mode(user_id: str, session_id: str, mode: str) -> None:
         raise ValueError(f"unknown mode: {mode!r}")
     _table().update_item(
         Key={"user_id": user_id, "session_id": session_id},
-        UpdateExpression="SET #m = :m",
+        UpdateExpression="SET #m = :m, last_active_at = :now",
         ConditionExpression=_ROW_EXISTS,
         ExpressionAttributeNames={"#m": "mode"},
-        ExpressionAttributeValues={":m": mode},
+        ExpressionAttributeValues={":m": mode, ":now": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())},
     )

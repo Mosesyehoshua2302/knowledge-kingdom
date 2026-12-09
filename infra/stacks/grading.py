@@ -88,7 +88,7 @@ def grading_function(scope, fn_id: str, handler: str, role: iam.Role, env: dict,
 
 
 class GradingApi(Construct):
-    """start_grade, with its own handler role and tenant role.
+    """start_grade and list_grades, each with its own handler role and tenant role.
 
     The tenant role is assumed per request with the caller's Cognito `sub` as the
     `user_id` tag, so the session check can only read that user's own row.
@@ -102,6 +102,7 @@ class GradingApi(Construct):
         cfg: Config,
         key: kms.IKey,
         session_state: dynamodb.ITable,
+        grading_history: dynamodb.ITable,
         boundary: iam.IManagedPolicy,
     ) -> None:
         super().__init__(scope, construct_id)
@@ -122,6 +123,26 @@ class GradingApi(Construct):
                 "SESSION_TABLE": session_state.table_name,
                 "TENANT_ROLE_ARN": tenant.role_arn,
                 "GRADE_STATE_MACHINE_ARN": arn,
+            },
+            cdk.Duration.seconds(30),
+        )
+
+        # GET /sessions/{id}/grades: one session's stored grades and the trend, read under the caller's tenant role.
+        list_role = iam_helpers.new_role(stack, "ListGradesRole", iam.ServicePrincipal("lambda.amazonaws.com"), boundary)
+        list_tenant = iam_helpers.new_tenant_role(stack, "ListGradesTenantRole", list_role, boundary)
+        iam_helpers.grant_tenant_table(list_tenant, session_state, ["dynamodb:GetItem"])
+        iam_helpers.grant_tenant_table(list_tenant, grading_history, ["dynamodb:Query"])
+        iam_helpers.grant_key(list_tenant, key, ["kms:Decrypt"])
+        acknowledge(list_role, "AwsSolutions-IAM5", "Only log writes, which end in ':*' because Lambda names the log streams.")
+        self.list_grades = grading_function(
+            stack,
+            "ListGradesFn",
+            "list_grades",
+            list_role,
+            {
+                "SESSION_TABLE": session_state.table_name,
+                "GRADING_TABLE": grading_history.table_name,
+                "TENANT_ROLE_ARN": list_tenant.role_arn,
             },
             cdk.Duration.seconds(30),
         )

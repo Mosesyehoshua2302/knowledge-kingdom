@@ -14,6 +14,8 @@ import iam_helpers
 from config import Config
 from nag import acknowledge
 
+from .deletion import DeletionApi
+from .grading import GradingApi
 from .ingestion import IngestionApi
 from .provisioning import provisioning_function
 from .voice import VoiceApi
@@ -33,8 +35,10 @@ ROUTES = [
     ("GET", "sessions/{id}/tabs/{tab}/cards"),
     ("POST", "sessions/{id}/cards/{card_id}/answer"),
     ("POST", "sessions/{id}/cards/{card_id}/hint"),
+    ("POST", "sessions/{id}/tabs/{tab}/retry"),
     ("POST", "sessions/{id}/index-refresh"),
     ("POST", "sessions/{id}/grade"),
+    ("GET", "sessions/{id}/grades"),
 ]
 
 
@@ -63,6 +67,7 @@ class ApiStack(cdk.Stack):
         bucket: s3.IBucket,
         user_profile: dynamodb.ITable,
         session_state: dynamodb.ITable,
+        grading_history: dynamodb.ITable,
         boundary: iam.IManagedPolicy,
         **kwargs,
     ) -> None:
@@ -81,6 +86,13 @@ class ApiStack(cdk.Stack):
         self.voice = VoiceApi(
             self, "Voice", key=key, bucket=bucket, user_profile=user_profile, session_state=session_state, boundary=boundary
         )
+        # POST /sessions/{id}/grade starts GradeSession; GET /sessions/{id}/grades lists the stored grades.
+        # POST /sessions/{id}/grade: starts GradeSession for the caller's own session.
+        self.grading = GradingApi(
+            self, "Grading", cfg=cfg, key=key, session_state=session_state, grading_history=grading_history, boundary=boundary
+        )
+        # DELETE /profile: starts DeleteProfile for the caller. The user id comes from the Cognito claims only.
+        self.deletion = DeletionApi(self, "Deletion", cfg=cfg, boundary=boundary)
         # PATCH /sessions/{id}: change the mode. Assumes a tenant role per request, like the upload handlers.
         patch_role = iam_helpers.new_role(self, "SessionPatchRole", iam.ServicePrincipal("lambda.amazonaws.com"), boundary)
         patch_tenant = iam_helpers.new_tenant_role(self, "SessionPatchTenantRole", patch_role, boundary)
@@ -96,13 +108,41 @@ class ApiStack(cdk.Stack):
             256,
         )
         acknowledge(patch_role, "AwsSolutions-IAM5", "Only log writes, which end in ':*' because Lambda names the log streams.")
+        # POST /sessions/{id}/tabs/{tab}/retry: starts ProvisionSession for one failed tab. The ARN comes from the
+        # fixed state machine name in ProvisioningStack, because ApiStack is built first and an import would be a cycle.
+        retry_role = iam_helpers.new_role(self, "RetryTabRole", iam.ServicePrincipal("lambda.amazonaws.com"), boundary)
+        retry_tenant = iam_helpers.new_tenant_role(self, "RetryTabTenantRole", retry_role, boundary)
+        iam_helpers.grant_tenant_table(retry_tenant, session_state, ["dynamodb:GetItem"])
+        iam_helpers.grant_key(retry_tenant, key, ["kms:Decrypt"])
+        provision_arn = f"arn:{self.partition}:states:{self.region}:{self.account}:stateMachine:{cfg.prefix}-ProvisionSession"
+        retry_role.add_to_principal_policy(iam.PolicyStatement(actions=["states:StartExecution"], resources=[provision_arn]))
+        self.retry_tab = provisioning_function(
+            self,
+            "RetryTabFn",
+            "retry_tab_route",
+            retry_role,
+            {
+                "SESSION_TABLE": session_state.table_name,
+                "TENANT_ROLE_ARN": retry_tenant.role_arn,
+                "PROVISION_STATE_MACHINE_ARN": provision_arn,
+            },
+            cdk.Duration.seconds(30),
+            256,
+        )
+        acknowledge(retry_role, "AwsSolutions-IAM5", "Only log writes, which end in ':*' because Lambda names the log streams.")
         integrations = {
             ("POST", "profile/resume"): apigw.LambdaIntegration(self.ingestion.resume_upload),
+            ("DELETE", "profile"): apigw.LambdaIntegration(self.deletion.start_deletion),
             ("POST", "sessions"): apigw.LambdaIntegration(self.ingestion.create_session),
+            ("GET", "sessions"): apigw.LambdaIntegration(self.ingestion.list_sessions),
             ("PATCH", "sessions/{id}"): apigw.LambdaIntegration(self.patch_session),
             ("GET", "sessions/{id}/tabs/{tab}/cards"): apigw.LambdaIntegration(self.voice.list_cards),
             ("POST", "sessions/{id}/cards/{card_id}/answer"): apigw.LambdaIntegration(self.voice.submit_answer),
             ("POST", "sessions/{id}/cards/{card_id}/hint"): apigw.LambdaIntegration(self.voice.request_hint),
+            ("POST", "sessions/{id}/tabs/{tab}/retry"): apigw.LambdaIntegration(self.retry_tab),
+            ("POST", "sessions/{id}/index-refresh"): apigw.LambdaIntegration(self.ingestion.index_refresh),
+            ("POST", "sessions/{id}/grade"): apigw.LambdaIntegration(self.grading.start_grade),
+            ("GET", "sessions/{id}/grades"): apigw.LambdaIntegration(self.grading.list_grades),
         }
 
         # WebSocket connections, one row per open socket.

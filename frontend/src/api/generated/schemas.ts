@@ -83,3 +83,44 @@ export interface GapAnalysis {
 export interface Error {
   error: string;
 }
+
+// grade.schema.json
+export type Score = number | null;
+
+/**
+ * A GradingHistory item without its keys (user_id, graded_at).
+ */
+export interface Grade {
+  session_id: string;
+  mode: "learning" | "grill";
+  readiness_score: Score;
+  domain_scores: {
+    technical: Score;
+    behavioral: Score;
+    experience: Score;
+    company: Score;
+  };
+  rationale: string;
+  improvement_plan: {
+    /**
+     * @maxItems 3
+     */
+    weaknesses: {
+      domain: "technical" | "behavioral" | "experience" | "company";
+      weakness: string;
+      practice: string;
+      retry_card_ids: string[];
+    }[];
+  };
+  comparison: {
+    previous_count: number;
+    change: "first_grade" | "improved" | "declined" | "unchanged";
+    delta: number | null;
+    summary: string;
+  };
+  deferred_feedback: {
+    card_id: string;
+    domain: "technical" | "behavioral" | "experience" | "company";
+    feedback: string;
+  }[];
+}

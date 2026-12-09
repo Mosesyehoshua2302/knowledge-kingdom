@@ -302,6 +302,19 @@ button:disabled {
   color: var(--cream-muted);
 }
 
+/* Destructive action: white on clay (5.0:1), like the record button. The label says what it does. */
+.btn-danger {
+  background: var(--clay);
+  border-color: var(--clay);
+  color: var(--white);
+}
+
+.btn-danger:disabled {
+  background: transparent;
+  border-color: var(--clay);
+  color: var(--cream-muted);
+}
+
 .btn-quiet {
   border-color: transparent;
   text-decoration: underline;
@@ -697,6 +710,240 @@ fieldset.mode-toggle:disabled {
   width: 55%;
 }
 
+/* Results */
+.results-intro {
+  max-width: 60ch;
+  color: var(--cream-muted);
+}
+
+.results-status:empty {
+  margin: 0;
+}
+
+.grade {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.grade-score,
+.grade-section {
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--plum-deep);
+}
+
+.grade-score {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    "title title"
+    "dial summary";
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+}
+
+.grade-score > h3 {
+  grid-area: title;
+}
+
+.grade-summary {
+  grid-area: summary;
+  max-width: 60ch;
+}
+
+.dial,
+.dial-empty {
+  grid-area: dial;
+}
+
+.dial-empty {
+  grid-column: 1 / -1;
+  max-width: 60ch;
+  margin: 0;
+}
+
+.dial {
+  position: relative;
+  width: 160px;
+  height: 160px;
+}
+
+.dial svg {
+  display: block;
+}
+
+.dial-track,
+.dial-value {
+  fill: none;
+  stroke-width: 10;
+}
+
+.dial-track {
+  stroke: var(--plum-high);
+}
+
+.dial-value {
+  stroke: var(--sand);
+  stroke-linecap: round;
+}
+
+.dial-text {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  margin: 0;
+  line-height: 1.1;
+}
+
+.dial-number {
+  font-family: var(--font-display);
+  font-size: var(--step-3);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.dial-unit {
+  color: var(--cream-muted);
+  font-size: var(--step--1);
+}
+
+.comparison {
+  font-weight: 600;
+  color: var(--sand);
+}
+
+.domain-list,
+.plan,
+.retry-list,
+.deferred {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.domain {
+  display: grid;
+  grid-template-columns: 8rem 1fr 9rem;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.domain-name {
+  font-weight: 600;
+}
+
+.domain-value {
+  color: var(--cream-muted);
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The section is plum-deep, so the track sits on ink to stay visible. */
+.domain-bar {
+  display: block;
+  background: var(--ink);
+}
+
+.domain-bar .progress-fill {
+  display: block;
+}
+
+.plan-item,
+.deferred-item {
+  padding: var(--space-3) var(--space-4);
+  border-left: 4px solid var(--sand);
+  border-radius: var(--radius-s);
+  background: var(--plum);
+}
+
+.plan-domain {
+  margin: 0 0 var(--space-1);
+  color: var(--sand);
+  font-size: var(--step--1);
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.retry-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.retry-prompt,
+.deferred-prompt {
+  color: var(--cream-muted);
+  font-size: var(--step--1);
+}
+
+.deferred-prompt {
+  font-style: italic;
+}
+
+/* Same pair as .deferred-prompt (cream-muted on plum), so the contrast test already covers it. */
+.deferred-cut {
+  color: var(--cream-muted);
+  font-size: var(--step--1);
+  white-space: nowrap;
+}
+
+.trend {
+  display: block;
+  width: 100%;
+  max-width: 32rem;
+  height: auto;
+}
+
+.trend-axis,
+.trend-guide {
+  stroke: var(--cream-muted);
+  stroke-width: 1;
+}
+
+.trend-guide {
+  stroke-dasharray: 3 4;
+  opacity: 0.5;
+}
+
+.trend-line {
+  fill: none;
+  stroke: var(--sand);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.trend-point {
+  fill: var(--sand);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+@media (max-width: 40rem) {
+  .grade-score {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "title"
+      "dial"
+      "summary";
+  }
+  .domain {
+    grid-template-columns: 1fr;
+    gap: var(--space-1);
+  }
+  .grade-score,
+  .grade-section {
+    padding: var(--space-4);
+  }
+}
+
 /* Notifications */
 .toasts {
   position: fixed;
@@ -728,6 +975,43 @@ fieldset.mode-toggle:disabled {
 
 .toast button {
   min-height: 2.25rem;
+}
+
+/* Settings. The delete section is a well with a clay rule; the rule is decoration, the heading says it. */
+.settings {
+  max-width: 44rem;
+}
+
+.danger-zone {
+  border-left: 6px solid var(--clay);
+}
+
+.plain-list {
+  margin: 0 0 var(--space-3);
+  padding-left: var(--space-5);
+}
+
+/* Refresh dialog. A plum card over a dimmed ink page; text is cream on plum (11.2:1). */
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: rgba(33, 15, 55, 0.82);
+}
+.dialog {
+  width: min(32rem, 100%);
+  padding: var(--space-6);
+  border: 1px solid var(--line-strong);
+  border-radius: 24px;
+  background: var(--plum);
+  color: var(--cream);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+.dialog-title {
+  font-size: var(--step-1);
 }
 
 /* Motion: transform and opacity only, and only when the user has not asked for less. */
@@ -769,13 +1053,29 @@ fieldset.mode-toggle:disabled {
   .signin,
   .panel-body,
   .toast,
+  .dialog,
   .picker-panel:not([hidden]) {
     animation: rise var(--base) var(--ease) both;
   }
 
   .tab,
   .card > *,
-  .rows > li {
+  .rows > li,
+  .grade > * {
+    animation: rise var(--slow) var(--ease) both;
+  }
+
+  .grade > :nth-child(2) {
+    animation-delay: calc(var(--stagger) * 1);
+  }
+  .grade > :nth-child(3) {
+    animation-delay: calc(var(--stagger) * 2);
+  }
+  .grade > :nth-child(n + 4) {
+    animation-delay: calc(var(--stagger) * 3);
+  }
+
+  .dial svg {
     animation: rise var(--slow) var(--ease) both;
   }
 

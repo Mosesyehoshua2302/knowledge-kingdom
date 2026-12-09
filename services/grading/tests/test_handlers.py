@@ -116,7 +116,15 @@ def test_deferred_feedback_is_cut_in_the_event_but_not_in_the_row(cloud):
     g = grade(mode="grill", deferred_feedback=[{"card_id": "t1", "domain": "technical", "feedback": long}])
     handlers.write_grade(run_event({"grade": g}))
     assert rows(cloud)[0]["deferred_feedback"][0]["feedback"] == long
-    assert len(sent_to(cloud, U)[0]["grade"]["deferred_feedback"][0]["feedback"]) == EVENT_FEEDBACK_CHARS
+    sent = sent_to(cloud, U)[0]["grade"]["deferred_feedback"][0]
+    assert len(sent["feedback"]) == EVENT_FEEDBACK_CHARS and sent["truncated"] is True
+    assert "truncated" not in rows(cloud)[0]["deferred_feedback"][0]
+
+
+def test_short_feedback_has_no_truncated_marker(cloud):
+    g = grade(mode="grill", deferred_feedback=[{"card_id": "t1", "domain": "technical", "feedback": "x" * EVENT_FEEDBACK_CHARS}])
+    handlers.write_grade(run_event({"grade": g}))
+    assert "truncated" not in sent_to(cloud, U)[0]["grade"]["deferred_feedback"][0]
 
 
 def test_the_event_for_sixty_cards_stays_under_30_kb(cloud):
@@ -137,6 +145,52 @@ def test_the_event_for_sixty_cards_stays_under_30_kb(cloud):
         cloud["grades"].put_item(Item={"user_id": U, "graded_at": f"2026-01-{n + 1:02d}T00:00:00Z", "session_id": f"o{n}", "readiness_score": 50})
     handlers.write_grade(run_event({"grade": g}))
     assert len(json.dumps(sent_to(cloud, U)[0]).encode()) < 30 * 1024
+
+
+# list_grades
+
+def test_list_grades_returns_this_sessions_grades_newest_first_with_the_trend(cloud):
+    for at, sid, score in (("2026-01-01T00:00:00Z", S, 40), ("2026-01-02T00:00:00Z", "other", 55), ("2026-01-03T00:00:00Z", S, 70)):
+        cloud["grades"].put_item(Item={**grade(session_id=sid, readiness_score=score), "user_id": U, "graded_at": at})
+    cloud["grades"].put_item(Item={**grade(), "user_id": "user-b", "graded_at": "2026-01-04T00:00:00Z"})
+    out = handlers.list_grades(api_event(U), None)
+    assert out["statusCode"] == 200
+    body = json.loads(out["body"])
+    assert body["session_id"] == S
+    assert [g["graded_at"] for g in body["grades"]] == ["2026-01-03T00:00:00Z", "2026-01-01T00:00:00Z"]
+    assert body["grades"][0]["readiness_score"] == 70 and "user_id" not in body["grades"][0]
+    assert [t["readiness_score"] for t in body["trend"]] == [40, 55, 70]
+
+
+def test_list_grades_matches_the_event_shape(cloud):
+    long = "y" * 1000
+    g = grade(mode="grill", deferred_feedback=[{"card_id": "t1", "domain": "technical", "feedback": long}])
+    handlers.write_grade(run_event({"grade": g}))
+    event = sent_to(cloud, U)[0]
+    body = json.loads(handlers.list_grades(api_event(U), None)["body"])
+    assert body["grades"] == [{**event["grade"], "graded_at": AT}]
+    assert body["trend"] == event["trend"]
+
+
+def test_list_grades_is_empty_for_an_ungraded_session(cloud):
+    body = json.loads(handlers.list_grades(api_event(U), None)["body"])
+    assert body["grades"] == [] and body["trend"] == []
+
+
+def test_list_grades_is_404_for_another_users_or_a_missing_session(cloud):
+    cloud["sessions"].put_item(Item={"user_id": "user-b", "session_id": "only-b", "mode": "learning"})
+    cloud["grades"].put_item(Item={**grade(session_id="only-b"), "user_id": "user-b", "graded_at": AT})
+    assert handlers.list_grades(api_event(U, "only-b"), None)["statusCode"] == 404
+    assert handlers.list_grades(api_event(U, "nope"), None)["statusCode"] == 404
+
+
+def test_list_grades_ignores_the_body_and_needs_a_signed_in_user(cloud):
+    cloud["grades"].put_item(Item={**grade(), "user_id": "user-b", "graded_at": AT})
+    body = json.loads(handlers.list_grades(api_event(U, body={"user_id": "user-b"}), None)["body"])
+    assert body["grades"] == []
+    event = api_event(U)
+    event["requestContext"] = {}
+    assert handlers.list_grades(event, None)["statusCode"] == 401
 
 
 # fail_grade

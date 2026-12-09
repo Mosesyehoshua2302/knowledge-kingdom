@@ -1,7 +1,9 @@
 // What the API sends to the browser. Shapes follow services/voice/views.py (cards, hints,
 // evaluation events), services/ingestion/handlers.py (uploads) and services/provisioning
 // (tab events). Enums come from the generated schema types so they cannot drift.
-import type { EvaluationResult, Flashcard } from "./generated/schemas";
+import type { EvaluationResult, Flashcard, Grade } from "./generated/schemas";
+
+export type { Grade };
 
 export type Tab = Flashcard["card_type"];
 export type Difficulty = Flashcard["difficulty"];
@@ -48,6 +50,11 @@ export interface CardsResponse {
   tab: Tab;
   mode: Mode;
   tab_status: TabStatus | null;
+  /** The tab's current level and cleared/failed streak. Lets a reloaded past session pick up where it left off. */
+  difficulty?: Difficulty | null;
+  streak?: number;
+  /** Set when a newer resume index finished while the user was away. The client offers a refresh. */
+  pending_index_version?: number | null;
   cards: CardView[];
 }
 
@@ -89,14 +96,32 @@ export interface CreateSessionResponse {
   status: "indexing";
 }
 
+/** 202 from POST /sessions/{id}/tabs/{tab}/retry. */
+export interface RetryTabResponse {
+  session_id: string;
+  tabs: Tab[];
+  status: "provisioning";
+}
+
+/** 202 from DELETE /profile. The data is removed in the background. */
+export interface DeleteProfileResponse {
+  status: "deleting";
+}
+
+/** 200 from POST /sessions/{id}/index-refresh. */
+export interface IndexRefreshResponse {
+  session_id: string;
+  index_version: number;
+}
+
 export interface SessionModeResponse {
   session_id: string;
   mode: Mode;
 }
 
 /**
- * One row of GET /sessions. The route is still a 501 stub, so this shape is the one the
- * frontend expects (see tech.md 2.1 SessionState). Confirm it when the route is built.
+ * One row of GET /sessions, newest first. Summary fields only: a past session reloads
+ * through the cards route, one tab at a time.
  */
 export interface SessionSummary {
   session_id: string;
@@ -106,6 +131,8 @@ export interface SessionSummary {
   mode?: Mode;
   /** Shown in the picker when the route sends it. */
   tab_status?: Partial<Record<Tab, TabStatus>>;
+  /** A newer resume index is ready for this session. */
+  pending_index_version?: number;
 }
 
 // WebSocket events. Every message is `{type, ...payload}`.
@@ -144,13 +171,69 @@ export interface EvaluationFailedEvent {
   message: string;
 }
 
+/** 202 from POST /sessions/{id}/grade. The result arrives later as `grading_complete`. */
+export interface GradeStarted {
+  session_id: string;
+  status: "grading";
+  graded_at: string;
+}
+
+/** One point of the readiness trend. Oldest first in the event. */
+export interface TrendPoint {
+  graded_at: string;
+  session_id: string;
+  readiness_score: number | null;
+}
+
+/** A deferred feedback entry as sent to the browser. `truncated` is set when it was cut to 300 characters. */
+export type DeferredFeedback = Grade["deferred_feedback"][number] & {
+  truncated?: boolean;
+};
+
+/** A grade as the event and the grades route send it: the stored grade, with long feedback cut. */
+export type GradePayload = Omit<Grade, "deferred_feedback"> & {
+  deferred_feedback: DeferredFeedback[];
+};
+
+/** 200 from GET /sessions/{id}/grades. */
+export interface GradesResponse {
+  session_id: string;
+  /** This session's grades, newest first. */
+  grades: (GradePayload & { graded_at: string })[];
+  /** Up to 10 of the user's grades across sessions, oldest first. */
+  trend: TrendPoint[];
+}
+
+/**
+ * Sent when a GradeSession run ends. It is a notification: the app reads the stored
+ * grades back from GET /sessions/{id}/grades.
+ */
+export type GradingCompleteEvent =
+  | {
+      type: "grading_complete";
+      session_id: string;
+      graded_at: string;
+      status: "complete";
+      /** Deferred feedback entries are cut to 300 characters in the event. */
+      grade: GradePayload;
+      trend: TrendPoint[];
+    }
+  | {
+      type: "grading_complete";
+      session_id: string;
+      graded_at: string;
+      status: "failed";
+      message: string;
+    };
+
 export type ServerEvent =
   | { type: "tab_ready"; session_id: string; tab: Tab }
   | { type: "tab_failed"; session_id: string; tab: Tab }
   | (EvaluationEvent & { type: "evaluation_ready" })
   | (EvaluationFailedEvent & { type: "evaluation_failed" })
   | { type: "reindex_ready"; version: number }
-  | { type: "index_failed"; source_type: "resume" | "jd"; session_id?: string };
+  | { type: "index_failed"; source_type: "resume" | "jd"; session_id?: string }
+  | GradingCompleteEvent;
 
 export function isTab(value: unknown): value is Tab {
   return (

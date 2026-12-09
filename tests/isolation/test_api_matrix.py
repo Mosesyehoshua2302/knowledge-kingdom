@@ -1,0 +1,160 @@
+"""Every REST route, for the owner, for someone else, and with no sign-in.
+
+The route list comes from infra/stacks/api.py, so a new route fails here until it is added to HANDLERS.
+"""
+import ast
+import base64
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+from deletion import handlers as deletion
+from grading import handlers as grading
+from ingestion import handlers as ingestion
+from provisioning import handlers as provisioning
+from voice import handlers as voice
+
+from .conftest import A, B, SA, SB, event, snapshot
+
+ROOT = Path(__file__).resolve().parents[2]
+RESUME = {"filename": "cv.txt", "content_base64": base64.b64encode(b"Experience\nBuilt things at Acme.").decode()}
+JD = {"jd_text": "Backend Engineer\nAcme\n\nRequirements\n- Python\n- AWS"}
+AUDIO = {"content_type": "audio/webm", "size_bytes": 1000, "duration_seconds": 5}
+
+# (method, path) -> (handler, path parameters, body, status for the owner)
+HANDLERS = {
+    ("POST", "profile/resume"): (ingestion.resume_upload, {}, RESUME, 202),
+    ("DELETE", "profile"): (deletion.start_deletion, {}, None, 202),
+    ("POST", "sessions"): (ingestion.create_session, {}, JD, 202),
+    ("GET", "sessions"): (ingestion.list_sessions, {}, None, 200),
+    ("PATCH", "sessions/{id}"): (provisioning.patch_session, {"id": "{sid}"}, {"mode": "grill"}, 200),
+    ("GET", "sessions/{id}/tabs/{tab}/cards"): (voice.list_cards, {"id": "{sid}", "tab": "experience"}, None, 200),
+    ("POST", "sessions/{id}/cards/{card_id}/answer"): (voice.submit_answer, {"id": "{sid}", "card_id": "tech-0001"}, AUDIO, 201),
+    ("POST", "sessions/{id}/cards/{card_id}/hint"): (voice.request_hint, {"id": "{sid}", "card_id": "tech-0001"}, None, 200),
+    ("POST", "sessions/{id}/tabs/{tab}/retry"): (provisioning.retry_tab_route, {"id": "{sid}", "tab": "technical"}, None, 202),
+    ("POST", "sessions/{id}/index-refresh"): (ingestion.index_refresh, {"id": "{sid}"}, None, 200),
+    ("POST", "sessions/{id}/grade"): (grading.start_grade, {"id": "{sid}"}, None, 202),
+    ("GET", "sessions/{id}/grades"): (grading.list_grades, {"id": "{sid}"}, None, 200),
+}
+SESSION_ROUTES = [k for k, v in HANDLERS.items() if "id" in v[1]]
+
+
+def _api_routes():
+    tree = ast.parse((ROOT / "infra/stacks/api.py").read_text())
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign) and any(getattr(t, "id", "") == "ROUTES" for t in node.targets):
+            return [tuple(r) for r in ast.literal_eval(node.value)]
+    raise AssertionError("ROUTES not found in infra/stacks/api.py")
+
+
+def _steering_routes():
+    text = (ROOT / ".kiro/steering/tech.md").read_text()
+    return re.findall(r"^\| (GET|POST|PATCH|PUT|DELETE) \| /(\S+) \|", text, re.M)
+
+
+def _call(route, user, sid, extra_path=None, extra_body=None):
+    fn, path, body, _ = HANDLERS[route]
+    path = {k: v.replace("{sid}", sid) for k, v in path.items()}
+    path.update(extra_path or {})
+    if extra_body is not None:
+        body = {**(body or {}), **extra_body}
+    return fn(event(user, path or None, body), None)
+
+
+def _id(route):
+    return f"{route[0]} {route[1]}"
+
+
+def test_every_api_route_is_covered():
+    assert sorted(_api_routes()) == sorted(HANDLERS)
+
+
+def test_api_routes_match_the_steering_contract():
+    assert sorted(_api_routes()) == sorted(_steering_routes())
+
+
+@pytest.mark.parametrize("route", list(HANDLERS), ids=_id)
+def test_owner_gets_success(world, route):
+    got = _call(route, A, SA)
+    assert got["statusCode"] == HANDLERS[route][3], got["body"]
+
+
+@pytest.mark.parametrize("route", SESSION_ROUTES, ids=_id)
+def test_other_users_session_is_404_and_untouched(world, route):
+    before_a, before_b = snapshot(world, A), snapshot(world, B)
+    started = len(world["sfn"].started)
+    got = _call(route, B, SA)
+    assert got["statusCode"] == 404, got["body"]
+    assert "alpha" not in got["body"] and "Secret question" not in got["body"]
+    assert snapshot(world, A) == before_a
+    assert snapshot(world, B) == before_b
+    assert len(world["sfn"].started) == started
+
+
+@pytest.mark.parametrize("route", list(HANDLERS), ids=_id)
+@pytest.mark.parametrize("claims", [{}, {"sub": ""}, None], ids=["empty-claims", "empty-sub", "no-context"])
+def test_missing_sign_in_is_401(world, route, claims):
+    fn, path, body, _ = HANDLERS[route]
+    path = {k: v.replace("{sid}", SA) for k, v in path.items()}
+    ev = event(None, path or None, body, claims=False)
+    if claims is not None:
+        ev["requestContext"] = {"authorizer": {"claims": claims}}
+    before = snapshot(world, A)
+    assert fn(ev, None)["statusCode"] == 401
+    assert snapshot(world, A) == before
+    assert not world["sfn"].started
+
+
+@pytest.mark.parametrize("route", list(HANDLERS), ids=_id)
+def test_forged_ids_in_path_or_body_are_ignored(world, route):
+    """The caller is the token. A user_id or session_id in the path or body changes nothing."""
+    before_b = snapshot(world, B)
+    got = _call(route, A, SA, {"user_id": B, "session_id": SB}, {"user_id": B, "session_id": SB, "sub": B})
+    assert got["statusCode"] == HANDLERS[route][3], got["body"]
+    assert snapshot(world, B) == before_b
+    for call in world["sfn"].started:
+        assert call["input"].get("user_id") == A
+        assert call["input"].get("session_id", SA) == SA
+
+
+@pytest.mark.parametrize("route", SESSION_ROUTES, ids=_id)
+def test_forged_user_id_cannot_reach_another_session(world, route):
+    """B names A's user_id in the body and path. Still B's identity, so still 404."""
+    before_a = snapshot(world, A)
+    got = _call(route, B, SA, {"user_id": A}, {"user_id": A, "session_id": SA})
+    assert got["statusCode"] == 404
+    assert snapshot(world, A) == before_a
+
+
+def test_session_list_holds_only_the_callers_sessions(world):
+    body = json.loads(_call(("GET", "sessions"), A, SA)["body"])
+    assert [s["session_id"] for s in body["sessions"]] == [SA]
+    assert "bravo" not in json.dumps(body)
+
+
+def test_grades_hold_only_the_callers_rows(world):
+    body = json.loads(_call(("GET", "sessions/{id}/grades"), A, SA)["body"])
+    assert body["grades"] and all(g["session_id"] == SA for g in body["grades"])
+    assert all(p["session_id"] == SA for p in body["trend"])
+
+
+def test_delete_starts_a_run_for_the_token_user_only(world):
+    _call(("DELETE", "profile"), A, SA, extra_body={"user_id": B})
+    assert [c["input"] for c in world["sfn"].started] == [{"user_id": A}]
+
+
+def test_created_session_belongs_to_the_caller(world):
+    got = _call(("POST", "sessions"), A, SA, extra_body={"user_id": B})
+    sid = json.loads(got["body"])["session_id"]
+    table = world["ddb"].Table("SessionState")
+    assert table.get_item(Key={"user_id": A, "session_id": sid}).get("Item")
+    assert not table.get_item(Key={"user_id": B, "session_id": sid}).get("Item")
+
+
+def test_resume_lands_under_the_callers_prefix(world):
+    _call(("POST", "profile/resume"), A, SA, extra_body={"user_id": B})
+    keys = [o["Key"] for o in world["s3"].list_objects_v2(Bucket="docs-test").get("Contents", [])]
+    assert any(k.startswith(f"{A}/resume/v3/") for k in keys)
+    assert not any(k.startswith(f"{B}/resume/v3/") for k in keys)

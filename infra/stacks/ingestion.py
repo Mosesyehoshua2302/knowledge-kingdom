@@ -26,13 +26,16 @@ from constructs import Construct
 import iam_helpers
 from config import Config
 from nag import acknowledge
+from .data import SESSION_HISTORY_INDEX
 
 SERVICE_DIR = Path(__file__).resolve().parents[2] / "services" / "ingestion"
 RUNTIME = lambda_.Runtime.PYTHON_3_12
 CHUNK_PREFIX = "chunks/"
-# Upload keys that start indexing. Chunk keys use `resume-v{n}` and
-# `jd-{session_id}`, so they never match these patterns.
-UPLOAD_PATTERNS = ["*/resume/v*/*", "*/jd/*/*"]
+# The upload rule sends every new object except chunk files to the queue. A
+# wildcard pattern like `*/resume/v*/*` was rejected as too complex on deploy,
+# so the exact layout check lives in `parse_upload_key`. Leaving out `chunks/`
+# here means the indexer's own writes can never come back to it.
+UPLOAD_KEY_FILTER = [{"anything-but": {"prefix": CHUNK_PREFIX}}]
 INDEXER_TIMEOUT = cdk.Duration.minutes(5)
 MAX_RECEIVES = 5  # matches MAX_RECEIVES in services/ingestion/handlers.py
 
@@ -145,6 +148,49 @@ class IngestionApi(Construct):
             "AwsSolutions-IAM5",
             "Only log writes, which end in ':*' because Lambda names the log streams.",
         )
+        # GET /sessions: reads the history index for the caller's own user_id and nothing else.
+        self.list_role = iam_helpers.new_role(stack, "ListSessionsRole", principal, boundary)
+        list_tenant = iam_helpers.new_tenant_role(stack, "ListSessionsTenantRole", self.list_role, boundary)
+        iam_helpers.grant_tenant_table(
+            list_tenant, session_state, ["dynamodb:Query"], index_names=[SESSION_HISTORY_INDEX]
+        )
+        iam_helpers.grant_key(list_tenant, key, ["kms:Decrypt"])
+        self.list_sessions = _function(
+            stack,
+            "ListSessionsFn",
+            "list_sessions",
+            self.list_role,
+            {"SESSION_TABLE": session_state.table_name, "TENANT_ROLE_ARN": list_tenant.role_arn},
+            timeout,
+        )
+        acknowledge(
+            self.list_role,
+            "AwsSolutions-IAM5",
+            "Only log writes, which end in ':*' because Lambda names the log streams.",
+        )
+        # POST /sessions/{id}/index-refresh: reads the caller's profile and moves one of their sessions to the newest index.
+        self.refresh_role = iam_helpers.new_role(stack, "IndexRefreshRole", principal, boundary)
+        refresh_tenant = iam_helpers.new_tenant_role(stack, "IndexRefreshTenantRole", self.refresh_role, boundary)
+        iam_helpers.grant_tenant_table(refresh_tenant, user_profile, ["dynamodb:GetItem"])
+        iam_helpers.grant_tenant_table(refresh_tenant, session_state, ["dynamodb:GetItem", "dynamodb:UpdateItem"])
+        iam_helpers.grant_key(refresh_tenant, key, ["kms:Decrypt", "kms:GenerateDataKey"])
+        self.index_refresh = _function(
+            stack,
+            "IndexRefreshFn",
+            "index_refresh",
+            self.refresh_role,
+            {
+                "USER_PROFILE_TABLE": user_profile.table_name,
+                "SESSION_TABLE": session_state.table_name,
+                "TENANT_ROLE_ARN": refresh_tenant.role_arn,
+            },
+            timeout,
+        )
+        acknowledge(
+            self.refresh_role,
+            "AwsSolutions-IAM5",
+            "Only log writes, which end in ':*' because Lambda names the log streams.",
+        )
 
 
 class IngestionStack(cdk.Stack):
@@ -201,6 +247,14 @@ class IngestionStack(cdk.Stack):
         iam_helpers.grant_service_table(indexer_role, user_profile, ["dynamodb:UpdateItem"], reason)
         iam_helpers.grant_service_table(
             indexer_role, session_state, ["dynamodb:GetItem", "dynamodb:UpdateItem"], reason
+        )
+        iam_helpers.grant_service_table(
+            indexer_role,
+            session_state,
+            ["dynamodb:Query"],
+            "Flags a user's older sessions with pending_index_version when nobody was online for reindex_ready. "
+            "The query key is the user id from the uploaded object's key.",
+            index_names=[SESSION_HISTORY_INDEX],
         )
         iam_helpers.grant_service_table(
             indexer_role,
@@ -274,7 +328,7 @@ class IngestionStack(cdk.Stack):
         )
         self.indexer.add_event_source(sources.SqsEventSource(self.queue, batch_size=1))
 
-        # S3 "Object Created" for resume and JD uploads only, never audio or chunks.
+        # S3 "Object Created" for anything but chunk files. The indexer ignores keys that are not a resume or JD upload.
         self.rule = events.Rule(
             self,
             "UploadCreated",
@@ -283,7 +337,7 @@ class IngestionStack(cdk.Stack):
                 detail_type=["Object Created"],
                 detail={
                     "bucket": {"name": [bucket.bucket_name]},
-                    "object": {"key": [{"wildcard": p} for p in UPLOAD_PATTERNS]},
+                    "object": {"key": UPLOAD_KEY_FILTER},
                 },
             ),
             targets=[targets.SqsQueue(self.queue)],

@@ -20,6 +20,8 @@ ROLE_EXCEPTIONS = {
     "ProvisionRole": "Runs ProvisionSession steps for whichever user started the session. user_id and session_id come from the execution input the indexer built from the S3 key, never from a model. It also queries the Connections table by user_id.",
     "WsHandlerRole": "Stores and removes WebSocket connection rows. Connections is keyed by connection_id, and the user_id comes from the verified Cognito token in the authorizer context.",
     "VoiceRole": "Runs EvaluateAnswer steps for whichever user recorded the answer. user_id and session_id come from the audio object key and the attempt row it matches, never from a model. It reads and writes only the audio, transcripts and tts folders.",
+    "GradeRole": "Runs GradeSession steps for whichever user started grading. user_id, session_id and graded_at come from the execution input that start_grade built from the Cognito claims, never from a model. It writes and queries GradingHistory and queries the Connections table by user_id.",
+    "DeletionWorkerRole": "Deletes the data of whichever user asked to delete it. user_id comes from the execution input that start_deletion built from the Cognito claims, never from a model. Every query, key and prefix is built from it, and a user id that matches a top-level bucket folder is refused. It lists and deletes across the documents bucket because the prefix is the user id.",
     "CleanupRole": "Deletes old resume versions for the user named by the indexer. Prefixes are built from that user id.",
 }
 

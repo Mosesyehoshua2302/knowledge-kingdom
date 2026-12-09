@@ -1,6 +1,7 @@
 """Spec 08 task 1: prompt text, scoped tool, entrypoint and fixture runs for the Technical Specialist."""
 import inspect
 import json
+import logging
 import re
 from pathlib import Path
 import boto3
@@ -11,6 +12,7 @@ from agents.shared import retrieval, state
 from agents.shared.jd_tools import Context, JDTools
 from agents.shared.validate import validate
 from agents.technical import agent
+from fixtures import guardrail as guardrail_stub
 from fixtures.builders import read
 from ingestion.split import split_jd
 ROOT = Path(__file__).resolve().parents[3]
@@ -178,3 +180,63 @@ def test_grill_session_defers_feedback(session):
         model=StubModel(json.dumps(case["model_output"])),
     )
     assert result["feedback_deferred"] is True
+
+
+# Guardrail (spec 09 task 6)
+
+
+def test_guardrail_checks_every_card_against_this_users_chunks(session, monkeypatch):
+    stub = guardrail_stub.install(monkeypatch)
+    out = generate(StubModel(json.dumps(output())))
+    assert len(stub.calls) == len(out["cards"])
+    grounding = stub.grounding()[0]
+    assert grounding.strip()
+    mine = {c.text for c in split_jd(USER, SESSION, 1, read("jd_backend.txt"))}
+    assert all(t in mine or t not in grounding for t in (c.text for c in split_jd("user-b", SESSION, 1, read("jd_labeled.txt"))))
+
+
+def test_guardrail_block_regenerates_once(session, monkeypatch):
+    guardrail_stub.install(monkeypatch, block=[1])
+    model = StubModel(json.dumps(output()), json.dumps(output()))
+    assert len(generate(model)["cards"]) == 8
+    assert len(model.calls) == 2
+
+
+def test_guardrail_block_twice_fails_the_tab_without_logging_text(session, monkeypatch, caplog):
+    guardrail_stub.install(monkeypatch, block=[1, 2])
+    caplog.set_level(logging.DEBUG, logger="agents")
+    out = generate(StubModel(json.dumps(output()), json.dumps(output())))
+    assert "blocked" in out["error"]
+    assert guardrail_stub.GUARDRAIL_ID in caplog.text and "tech-0001" in caplog.text
+    assert output()["cards"][0]["prompt_content"] not in caplog.text
+
+
+def _evaluate(model):
+    fixture = golden("answers")
+    case = fixture["cases"]["partial"]
+    event = {"user_id": USER, "session_id": SESSION, "action": "evaluate", "card": fixture["card"], "transcript": case["transcript"]}
+    return agent.handler(event, model=model), case
+
+
+def test_guardrail_checks_feedback_and_follow_up(session, monkeypatch):
+    stub = guardrail_stub.install(monkeypatch)
+    case = golden("answers")["cases"]["partial"]
+    result, _ = _evaluate(StubModel(json.dumps(case["model_output"])))
+    assert result["outcome"] == "follow_up" and len(stub.calls) == 1
+    assert case["model_output"]["feedback"] in stub.guarded_texts()[0]
+    assert case["model_output"]["follow_up_card"]["prompt_content"] in stub.guarded_texts()[0]
+    assert case["transcript"] in stub.grounding()[0]
+
+
+def test_guardrail_block_on_evaluation_is_retried_then_fails_the_card(session, monkeypatch, caplog):
+    case = golden("answers")["cases"]["partial"]
+    answer = json.dumps(case["model_output"])
+    guardrail_stub.install(monkeypatch, block=[1])
+    result, _ = _evaluate(StubModel(answer, answer))
+    assert result["outcome"] == "follow_up"
+    guardrail_stub.install(monkeypatch, block=[1, 2])
+    caplog.set_level(logging.DEBUG, logger="agents")
+    result, _ = _evaluate(StubModel(answer, answer))
+    assert "blocked" in result["error"]
+    assert "tech-0003" in caplog.text and guardrail_stub.GUARDRAIL_ID in caplog.text
+    assert case["model_output"]["feedback"] not in caplog.text and case["transcript"] not in caplog.text

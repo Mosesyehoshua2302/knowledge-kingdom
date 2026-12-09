@@ -5,16 +5,21 @@ import type {
   CardView,
   CardStatus,
   EvaluationEvent,
+  Grade,
+  GradePayload,
   Mode,
   ServerEvent,
   Tab,
   TabStatus,
+  TrendPoint,
 } from "../api/types";
 import { TABS, isTab } from "../api/types";
 import {
   FIXTURE_CARDS,
+  FIXTURE_GRADES,
   FIXTURE_SESSIONS,
   FOLLOW_UP,
+  NULL_GRADE,
   type FixtureCard,
   type FixtureSession,
 } from "./fixtures";
@@ -35,6 +40,8 @@ interface StoredCard extends FixtureCard {
 interface MockSession extends FixtureSession {
   cards: StoredCard[];
   attempts: Record<string, string>;
+  index_version: number;
+  pending_index_version?: number;
 }
 
 const OPEN = ["not_started", "in_progress"];
@@ -50,6 +57,22 @@ function seedCards(status: Record<Tab, TabStatus | null>): StoredCard[] {
   );
 }
 
+const FEEDBACK_CHARS = 300;
+const GRADES_KEY = "ic.mock.grades";
+
+type StoredGrade = GradePayload & { graded_at: string };
+
+function readSavedGrades(): { stored: StoredGrade[]; trend: TrendPoint[] } {
+  try {
+    const raw = globalThis.sessionStorage?.getItem(GRADES_KEY);
+    const data = raw ? JSON.parse(raw) : null;
+    if (Array.isArray(data?.stored) && Array.isArray(data?.trend)) return data;
+  } catch {
+    // Bad or missing data: start empty.
+  }
+  return { stored: [], trend: [] };
+}
+
 export function createMockServer(scenario: string = "ready") {
   const sessions: MockSession[] =
     scenario === "empty"
@@ -59,10 +82,32 @@ export function createMockServer(scenario: string = "ready") {
           tab_status: { ...s.tab_status },
           cards: seedCards(s.tab_status),
           attempts: {},
+          index_version: 1,
         }));
+  /** The newest ready resume index, like UserProfile.indexed_version. */
+  let latestIndex = 1;
   let nextOutcome: Outcome = "cleared";
+  let nextGrade: "ok" | "fail" = "ok";
+  /** What the next retry request gets: started, "not failed any more" (409) or a server error. */
+  let nextRetry: "ok" | "conflict" | "error" = "ok";
+  /** When set, the next grade is stored but its event is never sent, like a dropped socket. */
+  let dropGradeEvent = false;
+  // The user's GradingHistory, oldest first. Kept in sessionStorage so it survives a page
+  // reload in the mock build, the way the real table does.
+  const saved = readSavedGrades();
+  const stored: StoredGrade[] = saved.stored;
+  /** Every grade this mock has given, oldest first, like the user's GradingHistory. */
+  const trend: TrendPoint[] = saved.trend;
+  const saveGrades = () => {
+    try {
+      sessionStorage.setItem(GRADES_KEY, JSON.stringify({ stored, trend }));
+    } catch {
+      // No storage (tests in Node): grades last as long as this mock does.
+    }
+  };
   let counter = 0;
   let resumeUploaded = false;
+  let profileDeleted = false;
 
   const link = ws.link(SOCKET);
   const emit = (event: ServerEvent) => link.broadcast(JSON.stringify(event));
@@ -154,6 +199,97 @@ export function createMockServer(scenario: string = "ready") {
     emit({ type: "evaluation_ready", ...event });
   }
 
+  /** Put a tab's fixture cards in place and mark it ready. */
+  function buildTab(session: MockSession, tab: Tab) {
+    session.tab_status[tab] = "ready";
+    session.cards = session.cards.filter((c) => c.tab !== tab);
+    session.cards.push(
+      ...FIXTURE_CARDS[tab].map((c) => ({
+        ...c,
+        tab,
+        status: "not_started" as const,
+        hint_used: false,
+      })),
+    );
+  }
+  function finishGrade(session: MockSession, gradedAt: string) {
+    const base = {
+      type: "grading_complete" as const,
+      session_id: session.session_id,
+      graded_at: gradedAt,
+    };
+    if (nextGrade === "fail") {
+      nextGrade = "ok";
+      emit({
+        ...base,
+        status: "failed",
+        message: "We could not build your grade this time. Please try again.",
+      });
+      return;
+    }
+    const { summary, ...fixture } = FIXTURE_GRADES[session.session_id] ?? {
+      ...NULL_GRADE,
+      mode: session.mode,
+    };
+    const previous = [...trend]
+      .reverse()
+      .find((p) => p.readiness_score !== null);
+    const delta =
+      previous &&
+      fixture.readiness_score !== null &&
+      previous.readiness_score !== null
+        ? fixture.readiness_score - previous.readiness_score
+        : null;
+    const grade: Grade = {
+      ...fixture,
+      session_id: session.session_id,
+      mode: session.mode,
+      comparison: {
+        previous_count: Math.min(5, trend.length),
+        change:
+          delta === null
+            ? "first_grade"
+            : delta > 0
+              ? "improved"
+              : delta < 0
+                ? "declined"
+                : "unchanged",
+        delta,
+        summary,
+      },
+    };
+    trend.push({
+      graded_at: gradedAt,
+      session_id: session.session_id,
+      readiness_score: grade.readiness_score,
+    });
+    // Like _event_grade: long deferred feedback is cut to 300 characters and marked.
+    const payload: GradePayload = {
+      ...grade,
+      deferred_feedback: grade.deferred_feedback.map((f) =>
+        f.feedback.length > FEEDBACK_CHARS
+          ? {
+              ...f,
+              feedback: f.feedback.slice(0, FEEDBACK_CHARS),
+              truncated: true,
+            }
+          : f,
+      ),
+    };
+    stored.push({ ...payload, graded_at: gradedAt });
+    saveGrades();
+    if (dropGradeEvent) {
+      dropGradeEvent = false;
+      return;
+    }
+    emit({
+      ...base,
+      status: "complete",
+      grade: payload,
+      trend: trend.slice(-10),
+    });
+  }
+
   const handlers = [
     link.addEventListener("connection", () => {}),
 
@@ -166,10 +302,23 @@ export function createMockServer(scenario: string = "ready") {
           last_active_at: s.last_active_at,
           mode: s.mode,
           tab_status: s.tab_status,
+          ...(s.pending_index_version
+            ? { pending_index_version: s.pending_index_version }
+            : {}),
         })),
       }),
     ),
 
+    // Like start_deletion: 202 straight away, everything goes in the background.
+    http.delete(`${API}/profile`, () => {
+      profileDeleted = true;
+      sessions.length = 0;
+      stored.length = 0;
+      trend.length = 0;
+      saveGrades();
+      resumeUploaded = false;
+      return HttpResponse.json({ status: "deleting" }, { status: 202 });
+    }),
     http.post(`${API}/profile/resume`, async ({ request }) => {
       const body = (await request.json()) as {
         filename?: string;
@@ -206,6 +355,7 @@ export function createMockServer(scenario: string = "ready") {
         company: body.company || "Example Co",
         last_active_at: new Date().toISOString(),
         mode: "learning",
+        index_version: latestIndex,
         tab_status: {
           technical: null,
           behavioral: null,
@@ -264,6 +414,9 @@ export function createMockServer(scenario: string = "ready") {
         tab,
         mode: session.mode,
         tab_status: session.tab_status[tab],
+        difficulty: "intermediate",
+        streak: 0,
+        pending_index_version: session.pending_index_version ?? null,
         cards: session.cards
           .filter((c) => c.tab === tab)
           .map((c) => cardView(c, session.mode, withAudio)),
@@ -379,10 +532,96 @@ export function createMockServer(scenario: string = "ready") {
       });
     }),
 
-    http.post(`${API}/sessions/:id/grade`, () =>
-      HttpResponse.json({ message: "not implemented" }, { status: 501 }),
-    ),
+    // Like start_grade: 202 straight away, the result later as a `grading_complete` event.
+    http.post(`${API}/sessions/:id/grade`, ({ params }) => {
+      const session = find(params.id);
+      if (!session)
+        return HttpResponse.json(
+          { error: "session not found" },
+          { status: 404 },
+        );
+      const gradedAt = new Date(Date.now() + ++counter).toISOString();
+      setTimeout(() => finishGrade(session, gradedAt), 800);
+      return HttpResponse.json(
+        {
+          session_id: session.session_id,
+          status: "grading",
+          graded_at: gradedAt,
+        },
+        { status: 202 },
+      );
+    }),
 
+    // Like list_grades: this session's grades newest first, and the user's trend.
+    http.get(`${API}/sessions/:id/grades`, ({ params }) => {
+      const session = find(params.id);
+      if (!session)
+        return HttpResponse.json(
+          { error: "session not found" },
+          { status: 404 },
+        );
+      return HttpResponse.json({
+        session_id: session.session_id,
+        grades: stored
+          .filter((g) => g.session_id === session.session_id)
+          .reverse(),
+        trend: trend.slice(-10),
+      });
+    }),
+
+    // Like index_refresh: move to the newest ready index only when it is newer. Cards stay.
+    http.post(`${API}/sessions/:id/index-refresh`, ({ params }) => {
+      const session = find(params.id);
+      if (!session)
+        return HttpResponse.json(
+          { error: "session not found" },
+          { status: 404 },
+        );
+      if (session.index_version >= latestIndex)
+        return HttpResponse.json(
+          { error: "There's no newer resume index to switch to yet." },
+          { status: 409 },
+        );
+      session.index_version = latestIndex;
+      delete session.pending_index_version;
+      return HttpResponse.json({
+        session_id: session.session_id,
+        index_version: latestIndex,
+      });
+    }),
+    // Like retry_tab_route: 202 straight away, the tab is built later and `tab_ready` says so.
+    http.post(`${API}/sessions/:id/tabs/:tab/retry`, ({ params }) => {
+      const session = find(params.id);
+      const tab = params.tab;
+      if (!session)
+        return HttpResponse.json(
+          { error: "session not found" },
+          { status: 404 },
+        );
+      if (!isTab(tab))
+        return HttpResponse.json({ error: "unknown tab" }, { status: 404 });
+      const mode = nextRetry;
+      nextRetry = "ok";
+      if (mode === "error")
+        return HttpResponse.json({ error: "internal error" }, { status: 500 });
+      if (mode === "conflict" || session.tab_status[tab] !== "failed") {
+        // Somebody else already rebuilt it.
+        if (session.tab_status[tab] === "failed") buildTab(session, tab);
+        return HttpResponse.json(
+          { error: "only a failed tab can be retried" },
+          { status: 409 },
+        );
+      }
+      session.tab_status[tab] = "provisioning";
+      setTimeout(() => {
+        buildTab(session, tab);
+        emit({ type: "tab_ready", session_id: session.session_id, tab });
+      }, 600);
+      return HttpResponse.json(
+        { session_id: session.session_id, tabs: [tab], status: "provisioning" },
+        { status: 202 },
+      );
+    }),
     http.get(`${AUDIO}/:file`, () => {
       // Half a second of silence, so an <audio> element can load it.
       const bytes = new Uint8Array(44 + 8000);
@@ -413,20 +652,25 @@ export function createMockServer(scenario: string = "ready") {
     setNextOutcome(outcome: Outcome) {
       nextOutcome = outcome;
     },
+    /** The next grading run fails and sends `grading_complete` with status `failed`. */
+    failNextGrade() {
+      nextGrade = "fail";
+    },
+    /** The next grade is stored but no `grading_complete` event is sent. */
+    dropNextGradeEvent() {
+      dropGradeEvent = true;
+    },
+    /** How many grades are stored, for waiting on a run that sends no event. */
+    storedGrades: () => stored.length,
+    /** The next retry request answers 409 ("conflict") or 500 ("error"). */
+    setNextRetry(result: "ok" | "conflict" | "error") {
+      nextRetry = result;
+    },
     /** Finish building a tab: add its cards, set it ready and send `tab_ready`. */
     markReady(sessionId: string, tab: Tab) {
       const session = find(sessionId);
       if (!session) throw new Error(`no session ${sessionId}`);
-      session.tab_status[tab] = "ready";
-      session.cards = session.cards.filter((c) => c.tab !== tab);
-      session.cards.push(
-        ...FIXTURE_CARDS[tab].map((c) => ({
-          ...c,
-          tab,
-          status: "not_started" as const,
-          hint_used: false,
-        })),
-      );
+      buildTab(session, tab);
       emit({ type: "tab_ready", session_id: sessionId, tab });
     },
     markFailed(sessionId: string, tab: Tab) {
@@ -435,8 +679,22 @@ export function createMockServer(scenario: string = "ready") {
       session.tab_status[tab] = "failed";
       emit({ type: "tab_failed", session_id: sessionId, tab });
     },
+    /**
+     * A new resume finished indexing. Like the indexer, every older session gets
+     * pending_index_version, and `reindex_ready` goes out when the user is online.
+     */
+    resumeIndexed(online: boolean) {
+      latestIndex += 1;
+      for (const s of sessions)
+        if (s.index_version < latestIndex)
+          s.pending_index_version = latestIndex;
+      if (online) emit({ type: "reindex_ready", version: latestIndex });
+      return latestIndex;
+    },
+    indexVersion: (sessionId: string) => find(sessionId)?.index_version ?? null,
     newestSessionId: () => sessions[sessions.length - 1]?.session_id ?? null,
     resumeUploaded: () => resumeUploaded,
+    profileDeleted: () => profileDeleted,
   };
 
   return { handlers, controller };

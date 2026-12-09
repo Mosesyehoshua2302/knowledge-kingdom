@@ -64,7 +64,7 @@ Source of truth for how the system is built. Agent system prompts live in `agent
 - GSI `user_id` + `last_active_at` serves as the session history list. Selecting an old session reloads its state.
 
 **GradingHistory** (PK `user_id`, SK `graded_at`)
-`session_id`, `readiness_score (0-100)`, `domain_scores{technical, behavioral, experience, company}`, `mode`, `improvement_plan`, `deferred_feedback[]`
+`session_id`, `readiness_score (0-100)`, `domain_scores{technical, behavioral, experience, company}` (a domain with no answered cards is null), `mode`, `rationale`, `improvement_plan{weaknesses[{domain, weakness, practice, retry_card_ids[]}]}`, `comparison{previous_count, change, delta, summary}`, `deferred_feedback[]`
 
 **Vector index (Knowledge Bases)**
 Chunks are split by resume or JD section. Metadata: `user_id`, `session_id` (JD only), `source_type (resume|jd)`, `version`. Every query filters on `user_id` and `version`. Retention keeps the two most recent versions.
@@ -116,12 +116,25 @@ Chunks are split by resume or JD section. Metadata: `user_id`, `session_id` (JD 
 | POST | /sessions/{id}/tabs/{tab}/retry | Rebuild a failed tab. Rejected unless the tab is `failed` |
 | POST | /sessions/{id}/index-refresh | Switch the session to the newest index version |
 | POST | /sessions/{id}/grade | Start Synthesis |
+| GET | /sessions/{id}/grades | Grades for a session, newest first, with the trend across sessions |
 | DELETE | /profile | Delete the user's profile, sessions, grades, files and embeddings |
-| WS | /notifications | Tab ready, evaluation ready, evaluation failed, and re-index ready events |
+| WS | /notifications | Tab ready, evaluation ready, evaluation failed, grading complete, and re-index ready events |
 
 **Answer upload.** `POST .../answer` takes `{content_type: "audio/webm"|"audio/wav", size_bytes, duration_seconds, attempt_id?}` (max 10 MB, 3 minutes) and returns `201 {attempt_id, upload: {method: "POST", url, fields, expires_in}, limits}`. The client posts the file as multipart form data to `upload.url` with every field in `upload.fields`, file last. The upload is the submit. The result arrives as an `evaluation_ready` or `evaluation_failed` event. Reusing an `attempt_id` after the upload has started returns 409.
 
 **Events.** `evaluation_ready` and `evaluation_failed` carry `session_id`, `card_id` and `attempt_id`. In Grill Mode the client only ever receives a neutral `received` status, never feedback. In Learning Mode `evaluation_ready` also carries `feedback_audio_url` and any follow-up card, including its `prompt_audio_url`.
+
+**Grading event.** `grading_complete` carries `{type, session_id, graded_at, status: "complete"|"failed", grade?, trend?, message?}`. `grade` is the stored GradingHistory item without `user_id`, with each deferred feedback entry cut to 300 characters. `trend` is up to 10 points `{graded_at, session_id, readiness_score}`, oldest first, including this grade. A failed run sends only a plain `message`. The event is a notification, not the source of truth: `GET /sessions/{id}/grades` returns the full stored grades.
+
+**Retry.** `POST /sessions/{id}/tabs/{tab}/retry` returns `202 {session_id, tabs, status: "provisioning"}`, 404 for an unknown tab or another user's session, and 409 when the tab is not `failed`.
+
+**Session reload.** There is no `GET /sessions/{id}`. `GET /sessions` lists summaries, and a past session reloads through the cards route, which also returns each tab's `difficulty`, `streak` and the session's `pending_index_version`.
+
+**Index refresh.** `POST /sessions/{id}/index-refresh` takes no body and returns `200 {session_id, index_version}`, 404 for an unknown or another user's session, and 409 when there is no newer ready version. Cards already generated stay as they are. Whenever a new resume version finishes indexing, `pending_index_version` is set on the user's older sessions, even if the user is online, so a declined refresh is offered again at the next session open.
+
+**Deletion.** `DELETE /profile` takes the user from the token only, starts the deletion workflow and returns `202 {status: "deleting"}`. A repeat request while it runs returns the same 202. The sign-in account in Cognito is not deleted in v1.
+
+**Guardrail.** The four card specialists and the Grading Agent run with `GUARDRAIL_ID` and `GUARDRAIL_VERSION`. Thresholds come from the CDK context keys `guardrail_grounding_threshold`, `guardrail_relevance_threshold` and `guardrail_filter_strength`.
 
 ### 2.5 UI
 

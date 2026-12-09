@@ -5,7 +5,9 @@ The model sits behind `complete(system, user) -> str`.
 Code, not the model, decides what counts as sourced. A news item is kept only if
 its source is a URL the search returned. Any other news item becomes unknown. A
 fact taken from the JD must cite a retrieved chunk id, and code stamps it with
-today's date. The brief is validated against company_brief.schema.json before
+today's date. That date is when the JD was read for this brief (the retrieval
+date), not when the company published the fact. JDs rarely carry dates, so the
+brief cannot say how old a JD fact really is. The brief is validated against company_brief.schema.json before
 the cards are made, so a brief that fails never reaches state.
 `handler(event)` has two actions, `generate` (default) and `evaluate`. Generation
 returns `{"company_brief": {...}, "cards": [...]}` and writes nothing; WriteTab

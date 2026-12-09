@@ -1,5 +1,6 @@
 """Grading Agent: prompt, schema, validator, retry and tenant scoping. moto and a stub model only."""
 import json
+import logging
 import re
 from pathlib import Path
 
@@ -11,6 +12,7 @@ from agents.grading import agent
 from agents.profiler.local import StubModel
 from agents.shared import state
 from agents.shared.validate import SchemaError, validate
+from fixtures import guardrail as guardrail_stub
 
 ROOT = Path(__file__).resolve().parents[3]
 USER, OTHER, SESSION = "user-a", "user-b", "s1"
@@ -231,3 +233,44 @@ def test_nothing_answered_gives_null_scores_and_a_valid_grade(db):
     out = run(StubModel(json.dumps(empty)))
     assert out["grade"]["readiness_score"] is None
     validate("grade", out["grade"])
+
+
+# Guardrail (spec 09 task 6)
+
+
+def test_guardrail_checks_the_written_text_against_the_session(db, monkeypatch):
+    db[0].put_item(Item=_session_row())
+    stub = guardrail_stub.install(monkeypatch)
+    out = run(StubModel(json.dumps(_grade())))
+    assert out["grade"]["readiness_score"] == 80
+    assert len(stub.calls) == 1
+    text = stub.guarded_texts()[0]
+    assert "Solid technical answers." in text and "Explain one query plan." in text and "First grade." in text
+    assert "An index speeds reads." in stub.grounding()[0]
+
+
+def test_guardrail_block_is_retried_once(db, monkeypatch):
+    db[0].put_item(Item=_session_row())
+    guardrail_stub.install(monkeypatch, block=[1])
+    model = StubModel(json.dumps(_grade(rationale="Invented praise.")), json.dumps(_grade()))
+    out = run(model)
+    assert out["grade"]["rationale"] == "Solid technical answers."
+    assert len(model.calls) == 2 and "content check blocked" in model.calls[1][1]
+
+
+def test_guardrail_block_twice_is_an_error_without_logging_text(db, monkeypatch, caplog):
+    db[0].put_item(Item=_session_row())
+    guardrail_stub.install(monkeypatch, block=[1, 2])
+    caplog.set_level(logging.DEBUG, logger="agents")
+    out = run(StubModel(json.dumps(_grade()), json.dumps(_grade())))
+    assert "grade" not in out and "blocked" in out["error"]
+    assert guardrail_stub.GUARDRAIL_ID in caplog.text
+    for secret in ("Solid technical", "query plan", "An index speeds"):
+        assert secret not in caplog.text
+
+
+def test_guardrail_scope_still_comes_from_the_invocation(db, monkeypatch):
+    db[0].put_item(Item=_session_row())
+    stub = guardrail_stub.install(monkeypatch)
+    assert run(StubModel(), {"user_id": OTHER, "session_id": SESSION}) == {"error": "session not found"}
+    assert stub.calls == []

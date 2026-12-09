@@ -1,6 +1,7 @@
 """Spec 08 tasks 4 and 4.1: prompt text, scoped tools, STAR check, entrypoint and fixture runs for the Behavioral Specialist."""
 import inspect
 import json
+import logging
 import re
 from pathlib import Path
 import boto3
@@ -11,6 +12,7 @@ from agents.behavioral.tools import BehavioralTools, Context
 from agents.profiler.local import StubKnowledgeBase, StubModel
 from agents.shared import retrieval, state
 from agents.shared.validate import validate
+from fixtures import guardrail as guardrail_stub
 from fixtures.builders import read
 from ingestion.split import split_jd
 ROOT = Path(__file__).resolve().parents[3]
@@ -210,3 +212,31 @@ def test_grill_session_defers_feedback(session):
         model=StubModel(json.dumps(case["model_output"])),
     )
     assert result["feedback_deferred"] is True
+
+
+# Guardrail (spec 09 task 6)
+
+
+def test_guardrail_checks_every_card_against_this_users_chunks(session, monkeypatch):
+    stub = guardrail_stub.install(monkeypatch)
+    out = generate(StubModel(json.dumps(output())))
+    assert len(stub.calls) == len(out["cards"])
+    grounding = stub.grounding()[0]
+    mine = {c.text for c in split_jd(USER, SESSION, 1, read("jd_backend.txt"))}
+    assert all(c.text in mine or c.text not in grounding for c in split_jd("user-b", SESSION, 1, read("jd_labeled.txt")))
+
+
+def test_guardrail_block_regenerates_once(session, monkeypatch):
+    guardrail_stub.install(monkeypatch, block=[1])
+    model = StubModel(json.dumps(output()), json.dumps(output()))
+    assert len(generate(model)["cards"]) == 8
+    assert len(model.calls) == 2
+
+
+def test_guardrail_block_twice_fails_the_tab_without_logging_text(session, monkeypatch, caplog):
+    guardrail_stub.install(monkeypatch, block=[1, 2])
+    caplog.set_level(logging.DEBUG, logger="agents")
+    out = generate(StubModel(json.dumps(output()), json.dumps(output())))
+    assert "blocked" in out["error"]
+    assert guardrail_stub.GUARDRAIL_ID in caplog.text and "beh-0001" in caplog.text
+    assert output()["cards"][0]["prompt_content"] not in caplog.text
