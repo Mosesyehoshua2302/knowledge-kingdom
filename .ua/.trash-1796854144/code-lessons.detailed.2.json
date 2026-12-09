@@ -1,0 +1,951 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-09T22:08:35.744620Z",
+  "files": {
+    "agents/behavioral/agent.py": {
+      "overview": "The Behavioral Specialist builds the behavioral tab: STAR-style questions on the competencies the Router found in the job description, and it grades answers to those cards. It follows the same fixed-sequence pattern as the other specialists (retrieve, then one model call) and inherits validation and retry behavior from the shared `Specialist` base class covered in tour step 9. The company brief is optional input, so the tab can still be built when the Company tab failed.",
+      "sections": [
+        {
+          "title": "Module contract and constants",
+          "lineRange": [
+            1,
+            23
+          ],
+          "explanation": "The docstring states the design: no tool loop, just retrieval followed by one model call, with `generate` and `evaluate` actions. Constants cap retrieval at 40 chunks, name the env var that holds the model id, and define the four STAR words used later for checking criteria. `MISSING_LINE` is the exact text sent to the model when no company brief exists."
+        },
+        {
+          "title": "STAR criteria check",
+          "lineRange": [
+            24,
+            49
+          ],
+          "explanation": "`BehavioralSpecialist` adds a card-type-specific rule on top of the shared schema check through `extra_card_errors`. Each card needs exactly five evaluation criteria: one naming Situation, Task, Action and Result each, plus one that names the competency. The check tries every assignment of four criteria to the STAR words with `permutations`, which is cheap for five items and avoids depending on criterion order. Word-boundary regex in `_has_word` stops false hits such as 'actions' inside other words.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Rendering the generation prompt",
+          "lineRange": [
+            50,
+            66
+          ],
+          "explanation": "`render_generation` builds the user message as labelled plain-text blocks: competencies, company brief (or the missing line), covered topics, difficulty, mode and the retrieved chunks. Chunks are printed with their ids in brackets and sorted by `order_key`, so the model can cite them and the output is deterministic for tests.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Gathering JD chunks",
+          "lineRange": [
+            67,
+            80
+          ],
+          "explanation": "`_competency_names` pulls clean names out of the brief, ignoring malformed entries. `_gather` runs one JD retrieval per competency plus two general queries, then keeps the first 40 chunk ids in order. The tools object accumulates results in `tools.retrieved`, so duplicate chunks across queries collapse naturally.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Generate flow",
+          "lineRange": [
+            81,
+            99
+          ],
+          "explanation": "`run_generate` turns every failure into an `{\"error\": ...}` result rather than raising, which is how the provisioning state machine detects a failed tab. The company brief is read through the tool from the Router's brief, not by a second state read. The returned `metadata` records whether the brief was used or missing, so callers can tell the cards were built from competencies alone.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Evaluate flow",
+          "lineRange": [
+            100,
+            111
+          ],
+          "explanation": "Evaluation retrieves JD context using the card's own prompt text and hands it to the shared `evaluate` method. Validation errors and model errors are mapped to error results, keeping exception text from other types out of the response.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Handler and tenant scoping",
+          "lineRange": [
+            112,
+            138
+          ],
+          "explanation": "The handler validates `user_id` and `session_id`, the action, and that `generate` is only asked to build the behavioral tab. `state.use_tenant(user_id)` switches state access to the per-user tenant role before the session is read, so a wrong user id simply reads nothing. Mode for evaluation comes from the stored session row, not from the caller.",
+          "tourOrder": 9
+        },
+        {
+          "title": "AgentCore entrypoint",
+          "lineRange": [
+            139,
+            148
+          ],
+          "explanation": "`build_app` imports the AgentCore SDK lazily so tests and local runs do not need it. The entrypoint returns `json.dumps(handler(payload))`, which is why the provisioning `_read_result` decodes a JSON string a second time."
+        }
+      ]
+    },
+    "agents/experience_auditor/agent.py": {
+      "overview": "The Experience Auditor builds the experience tab: questions that probe the claims on the candidate's own resume, and it evaluates answers to them. It is the simplest specialist, relying entirely on the shared `Specialist` base for card generation and evaluation, and it reads the resume index version from the session row. It is one of the specialists covered in tour step 9.",
+      "sections": [
+        {
+          "title": "Contract and constants",
+          "lineRange": [
+            1,
+            26
+          ],
+          "explanation": "The docstring explains the two actions and an important rule: user_id and session_id come from the invocation, while the index version and mode are read from the session row, never from the caller. Constants set two general resume queries, the 40-chunk cap and the model env var."
+        },
+        {
+          "title": "Specialist subclass",
+          "lineRange": [
+            29,
+            32
+          ],
+          "explanation": "`ExperienceAuditor` only sets the card type, id prefix and prompt. Everything else (schema validation, retry, rendering defaults) comes from the shared base class, which shows how thin a specialist can be.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Gathering resume chunks",
+          "lineRange": [
+            35,
+            44
+          ],
+          "explanation": "One retrieval per verification point claim from the Profiler's brief, then two general queries. Malformed points are skipped. The ids are sorted with `order_key` and capped, so the prompt is stable across runs.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Generate and evaluate",
+          "lineRange": [
+            47,
+            74
+          ],
+          "explanation": "Both flows wrap retrieval and model calls in try/except and return error dicts instead of raising, with only the exception type name in the message. An empty retrieval result is reported as a missing resume for this index version, which points at stale or failed ingestion.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Handler",
+          "lineRange": [
+            77,
+            106
+          ],
+          "explanation": "Validates ids and action, limits `generate` to the experience tab, assumes the tenant role and reads the session. The `Context` needs an integer `index_version`; a session without one is rejected, because resume chunks are scoped by index version.",
+          "tourOrder": 9
+        },
+        {
+          "title": "AgentCore entrypoint",
+          "lineRange": [
+            109,
+            123
+          ],
+          "explanation": "Same lazy `BedrockAgentCoreApp` wrapper as the other agents, returning the handler result as a JSON string."
+        }
+      ]
+    },
+    "agents/company_researcher/agent.py": {
+      "overview": "The Company Researcher builds the company tab in two model calls: first a company brief, then cards based on that brief. Its main idea is that code, not the model, decides what counts as sourced: news must cite a returned search URL and JD facts must cite a retrieved chunk id. The brief is schema-validated before any cards are made, and WriteTab stores both. This is one of the specialists in tour step 9.",
+      "sections": [
+        {
+          "title": "Contract, constants and reply format",
+          "lineRange": [
+            1,
+            37
+          ],
+          "explanation": "The docstring spells out the sourcing rules and notes that JD fact dates are the retrieval date, not the publication date. `FORMAT` is appended to the brief request and tells the model the exact JSON fact shape, including the explicit unknown fact. `UNKNOWN` is the canonical value code substitutes when a fact cannot be supported.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Specialist class and helpers",
+          "lineRange": [
+            38,
+            49
+          ],
+          "explanation": "`CompanyResearcher` is a thin `Specialist` subclass for card generation. `_BriefRejected` carries a list of problems so they can be fed back to the model on retry. `_unknown` returns a fresh copy so callers never share the module-level dict."
+        },
+        {
+          "title": "Rendering the brief request",
+          "lineRange": [
+            50,
+            61
+          ],
+          "explanation": "The prompt lists the company name, the JD chunks with bracketed ids, and the search results as JSON lines. With the null search provider there are no results, and the prompt says so explicitly so the model works from the JD only.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Enforcing sources in code",
+          "lineRange": [
+            62,
+            90
+          ],
+          "explanation": "`enforce_sources` walks the mission and each fact list. A fact sourced from a returned URL stays; an unsourced news item is downgraded to unknown; a JD fact citing a real chunk id gets today's date stamped by code; anything else is recorded as an error that forces a retry. Unknown facts are normalized so they carry no stray text, source or date. Shape problems are left for the JSON schema to report.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Brief generation with one retry",
+          "lineRange": [
+            91,
+            119
+          ],
+          "explanation": "`check` parses, enforces sources, then validates against the `company_brief` schema. On the first rejection, the model gets its previous output plus the list of reasons and is asked for corrected JSON. A second rejection becomes a `SpecialistError`, so a bad brief never reaches state.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Retrieval and web search",
+          "lineRange": [
+            120,
+            132
+          ],
+          "explanation": "`_gather` runs four general JD queries. `_search` runs two company queries through the search provider and de-duplicates results by URL with `setdefault`. An empty company name skips search entirely.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Generate flow",
+          "lineRange": [
+            133,
+            157
+          ],
+          "explanation": "Retrieves chunks, searches, builds the brief, and only then generates cards with the brief merged into what the specialist sees. Errors become error results. The return carries both `company_brief` and `cards`, which is why WriteTab allows a `company_brief` only for the company tab.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Evaluate, handler and entrypoint",
+          "lineRange": [
+            158,
+            206
+          ],
+          "explanation": "Evaluation retrieves JD context from the card's prompt and delegates to the shared `evaluate`. The handler mirrors the other specialists: id validation, action check, tab check, tenant role, session read. A `provider` parameter allows tests to inject a fake search provider. `build_app` wraps the handler for AgentCore Runtime."
+        }
+      ]
+    },
+    "infra/stacks/agents.py": {
+      "overview": "This CDK stack deploys every agent as its own Amazon Bedrock AgentCore Runtime, driven by a declarative `AGENTS` list. For each agent it bundles a code zip, creates a narrowly scoped execution role and a tenant role, and sets environment variables based on what the agent needs (model, knowledge base, grading history, guardrail). It is the infrastructure half of tour step 10, and its runtime ARNs feed the provisioning Lambdas.",
+      "sections": [
+        {
+          "title": "Imports and constants",
+          "lineRange": [
+            1,
+            28
+          ],
+          "explanation": "The docstring explains the choice to ship each agent as a code zip rather than a container, so a single `cdk deploy` can create it. `PROFILE_PREFIXES` lists the region prefixes AWS uses for inference profile ids, used later to derive the base model ARN."
+        },
+        {
+          "title": "AgentSpec and the AGENTS list",
+          "lineRange": [
+            31,
+            93
+          ],
+          "explanation": "`AgentSpec` is a frozen dataclass describing what each agent may touch: session table actions, optional grading table actions, and flags for model, knowledge base and guardrail use. The comments record intent, for example the specialists only `GetItem` because WriteTab stores their cards. Adding an agent means adding one entry here plus its folder under `agents/`.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Naming and asset helpers",
+          "lineRange": [
+            96,
+            107
+          ],
+          "explanation": "`runtime_name` converts hyphens to underscores because AgentCore names allow only letters, digits and underscores. `_asset_excludes` excludes every other agent folder (keeping `shared`), so each zip only contains its own agent plus shared code.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Stack constructor",
+          "lineRange": [
+            110,
+            136
+          ],
+          "explanation": "The stack takes the KMS key, tables, knowledge base id, permissions boundary and guardrail details as inputs, then loops over `AGENTS`. It keeps runtimes and roles in dicts by name and exposes `runtime_arns`, which other stacks pass to the provisioning Lambdas.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Code asset and role grants",
+          "lineRange": [
+            138,
+            166
+          ],
+          "explanation": "Each agent gets an S3 asset built by a local bundler (`agent_bundler`), with a Docker image declared only as a fallback whose command is `false`. A tenant role is created and granted the spec's table actions and KMS use, so per-user data access always goes through it. Knowledge base agents get `bedrock:Retrieve` on that single knowledge base ARN.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Environment variables",
+          "lineRange": [
+            168,
+            179
+          ],
+          "explanation": "Env vars are added only for capabilities the spec declares, which keeps each runtime's configuration minimal. Guardrail users also get `bedrock:ApplyGuardrail` on the one guardrail ARN.",
+          "tourOrder": 10
+        },
+        {
+          "title": "CfnRuntime resource",
+          "lineRange": [
+            181,
+            206
+          ],
+          "explanation": "Defines the AgentCore runtime from the S3 code location, `main.py` entry point and Python 3.12. The explicit dependency on the role ensures its policy exists before AgentCore validates the role at creation time.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Execution role",
+          "lineRange": [
+            208,
+            252
+          ],
+          "explanation": "The trust policy limits `bedrock-agentcore.amazonaws.com` with `aws:SourceAccount` and `aws:SourceArn` conditions to prevent confused-deputy use. Permissions follow the AgentCore runtime permissions examples, narrowed to this runtime's log groups and workload identity. Unavoidable wildcards (X-Ray, CloudWatch metrics limited by namespace) are documented through a cdk-nag `acknowledge`.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Model resource ARNs",
+          "lineRange": [
+            254,
+            264
+          ],
+          "explanation": "When the model id is an inference profile, both the profile ARN and the base foundation model ARN in any region are allowed, because a cross-region profile can route to several regions. A plain model id only gets the foundation model ARN.",
+          "tourOrder": 10
+        }
+      ]
+    },
+    "services/provisioning/handlers.py": {
+      "overview": "Lambda handlers that run the ProvisionSession state machine steps (plan, invoke agent, mark tab, report progress, write tab), the mode-change and tab-retry API routes, and the WebSocket connect, disconnect and authorizer functions. It is the runtime half of tour step 10. A recurring rule is that user_id and session_id always come from state-machine input or verified tokens, never from a model's output.",
+      "sections": [
+        {
+          "title": "Imports, constants and errors",
+          "lineRange": [
+            1,
+            27
+          ],
+          "explanation": "Two custom exceptions let the state machine tell 'no runtime deployed' from 'agent returned an error'. The connection TTL is three hours, one hour longer than API Gateway's two-hour WebSocket limit."
+        },
+        {
+          "title": "Scope and runtime helpers",
+          "lineRange": [
+            29,
+            51
+          ],
+          "explanation": "`_scope` validates ids from the event. `_runtime_arn` looks the agent up in the `AGENT_RUNTIME_ARNS` JSON env var. `_read_result` handles the streaming body and the double JSON encoding produced by the agent entrypoints returning `json.dumps(...)`.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Invoking an agent runtime",
+          "lineRange": [
+            54,
+            77
+          ],
+          "explanation": "`invoke_agent` calls `invoke_agent_runtime` with a runtime session id that is a SHA-256 of user, session and agent. That satisfies the 33-character minimum and guarantees two users never share a runtime session. Any `error` key in the result is raised as `AgentError` so the state machine's catch can mark the tab failed.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Marking tabs",
+          "lineRange": [
+            80,
+            101
+          ],
+          "explanation": "Sets tabs to provisioning or failed, but only changes tabs whose state actually moved; a ready tab keeps its status. Failure notifications are sent only for tabs that changed, which avoids duplicate toasts on retries.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Planning which tabs to build",
+          "lineRange": [
+            104,
+            126
+          ],
+          "explanation": "The first step of ProvisionSession. `state.begin_tab` returns false for tabs already ready, so a re-run adds no duplicate cards. The Profiler is planned only when some tab needs building and no gap analysis exists yet. Each tab that will be built gets a starting progress event.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Progress reporting",
+          "lineRange": [
+            129,
+            153
+          ],
+          "explanation": "Records a finished stage and pushes `tab_progress`. Progress is a display aid only, so the whole function catches exceptions and logs them rather than failing the execution. The `briefed` stage is skipped when Company failed and there is no brief to report.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Writing a tab",
+          "lineRange": [
+            156,
+            177
+          ],
+          "explanation": "Validates the specialist result, allows `company_brief` only on the company tab, validates it against its schema, then stores cards through `state.write_tab`. A retried step finds the tab already ready and writes nothing, so notifications fire only on the first successful write.",
+          "tourOrder": 10
+        },
+        {
+          "title": "API routes: mode change and retry",
+          "lineRange": [
+            180,
+            233
+          ],
+          "explanation": "`_guard` turns `ProvisionError` into an HTTP response and hides other exceptions behind a 500. `patch_session` accepts only known modes and checks ownership by reading under the tenant role. `retry_tab_route` maps a Step Functions `ExecutionAlreadyExists` to a 409 conflict, since two retries in the same second share an execution name.",
+          "tourOrder": 10
+        },
+        {
+          "title": "WebSocket connect and disconnect",
+          "lineRange": [
+            236,
+            253
+          ],
+          "explanation": "`ws_connect` trusts only the user_id the authorizer placed in the request context and stores a connection row with a TTL. `ws_disconnect` deletes the row by connection id.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Cognito token authorizer",
+          "lineRange": [
+            256,
+            316
+          ],
+          "explanation": "The JWKS client is cached in a module global. `_claims` verifies RS256 signature, issuer and required claims, then checks the app client: access tokens carry `client_id`, ID tokens carry `aud`. Any JWT error becomes the exact `Unauthorized` exception text that API Gateway turns into a 401. The returned policy and context pass the verified `sub` on as user_id.",
+          "tourOrder": 10
+        }
+      ]
+    },
+    "services/voice/handlers.py": {
+      "overview": "Lambda entry points for the voice answer loop. The API handlers issue presigned upload forms, hints and card lists under a per-request tenant role, and the EvaluateAnswer state machine steps parse the S3 upload event, run Amazon Transcribe, load the card, store the agent's evaluation and notify the user. It is the first part of tour step 11.",
+      "sections": [
+        {
+          "title": "Imports and error guard",
+          "lineRange": [
+            1,
+            37
+          ],
+          "explanation": "The docstring separates API handlers (tenant role per request) from state machine steps (system role). `MAX_POLLS` caps transcription polling at ten minutes. `_guard` converts `VoiceError` into HTTP responses and logs everything else as a 500."
+        },
+        {
+          "title": "Ownership lookup",
+          "lineRange": [
+            40,
+            48
+          ],
+          "explanation": "`_own_card` reads the session and finds the card. Because session keys include user_id, another user's ids just read as empty and produce a 404, never a permission leak.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Upload validation and presigned POST",
+          "lineRange": [
+            51,
+            79
+          ],
+          "explanation": "The request must state an allowed audio content type and positive size and duration within the 10 MB and 3 minute limits. `_upload_form` creates a presigned S3 POST whose conditions pin the content type, a required object tag and a content-length range, so S3 itself enforces the limits the client claimed.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Submitting an answer",
+          "lineRange": [
+            81,
+            130
+          ],
+          "explanation": "Checks the card is still open and has no pending follow-up. A repeated request with the same `attempt_id` reuses the existing attempt if it is still awaiting upload, which makes client retries idempotent. New attempts are capped per session and created with a conditional write; the response is a ticket built by the views module.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Hints",
+          "lineRange": [
+            133,
+            146
+          ],
+          "explanation": "Hints are only allowed in Learning mode and on open cards. `mark_hint_used` records the hint atomically and returning false maps to a 409, so a hint cannot be granted twice.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Listing cards",
+          "lineRange": [
+            149,
+            184
+          ],
+          "explanation": "Returns one tab's cards through the response builder plus mode, status, difficulty, streak and progress. With `include_audio=true` each prompt gets a Polly audio URL; failures there are logged and set to null so audio never breaks the card list. `pending_index_version` tells the client a newer resume index is available.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Audio deletion hook",
+          "lineRange": [
+            187,
+            192
+          ],
+          "explanation": "Deletes a user's recordings under the tenant role. It has no route of its own; profile and session deletion call it."
+        },
+        {
+          "title": "Parsing the upload event",
+          "lineRange": [
+            195,
+            233
+          ],
+          "explanation": "`_scope` validates the ids every step needs. `_fail` records a failed attempt only from in-flight statuses and notifies the user, leaving the card open for another try. `parse_upload` accepts an EventBridge object-created event only if the key parses, the bucket matches, and the attempt record expects exactly this key. `claim_attempt` deduplicates repeated events, and oversized objects are failed immediately.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Transcription steps",
+          "lineRange": [
+            236,
+            294
+          ],
+          "explanation": "Job names include a hash of the user id because Transcribe names are account-wide. A `ConflictException` on start means a retried step, so it is ignored. `check_transcription` counts polls and treats exceeding the cap as failure. `fetch_transcript` is idempotent (returns a stored transcript if present), deletes the raw output from S3, rejects empty or over-long speech, and truncates text before storing it.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Evaluation, notify and failure steps",
+          "lineRange": [
+            297,
+            357
+          ],
+          "explanation": "`load_card` maps the card's type to the owning agent for the shared `invoke_agent` step. `apply_result` stores the evaluation. `notify_result` builds the `evaluation_ready` payload from the stored record and adds feedback and follow-up audio URLs best-effort. `fail_attempt` picks a known reason from the execution state, mapping `AgentNotDeployed` to `specialist_unavailable`.",
+          "tourOrder": 11
+        }
+      ]
+    },
+    "services/grading/handlers.py": {
+      "overview": "Lambda handlers for session grading: the API routes that start a GradeSession run and list stored grades, and the state machine steps that store the Grading Agent's result and notify the user. It sits next to the Grading Agent in tour step 11. Writes are idempotent by keying on `graded_at` from the execution input.",
+      "sections": [
+        {
+          "title": "Imports and error guard",
+          "lineRange": [
+            1,
+            28
+          ],
+          "explanation": "Reuses AWS clients, notifications and request helpers from the provisioning package. `_guard` maps `ProvisionError` to its status and hides other errors behind a 500."
+        },
+        {
+          "title": "Starting a grade",
+          "lineRange": [
+            31,
+            50
+          ],
+          "explanation": "Reads no body: user_id comes from Cognito claims and session_id from the path. Ownership is checked by reading the session under the tenant role. The `graded_at` timestamp is created here and passed through the execution input, so it becomes the stable key for the whole run. Returns 202 because grading runs in the background.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Listing grades",
+          "lineRange": [
+            53,
+            88
+          ],
+          "explanation": "Queries the user's grading history with a filter on session id, newest first, paging through `LastEvaluatedKey`. Items are round-tripped through JSON with `_plain` to turn DynamoDB `Decimal` values into ints or floats, then shaped like the `grading_complete` event.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Step helpers",
+          "lineRange": [
+            91,
+            100
+          ],
+          "explanation": "`_scope` insists ids and grade time come from the execution input, never from model output. `_is_condition_failure` detects the conditional-write failure used for idempotency.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Trend and event shape",
+          "lineRange": [
+            103,
+            134
+          ],
+          "explanation": "`_trend` returns the latest grades as chart points, oldest first. `_event_grade` strips user_id and truncates long deferred feedback for the socket payload, marking truncated entries in the payload only so the stored item still matches its schema.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Writing the grade",
+          "lineRange": [
+            137,
+            171
+          ],
+          "explanation": "Validates the agent's grade against the `grade` schema and checks it is for this session. The put uses `attribute_not_exists(graded_at)`, so a retried step writes nothing. The notification is sent either way because the first attempt might have stored the grade and died before notifying.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Failure notification",
+          "lineRange": [
+            174,
+            182
+          ],
+          "explanation": "Sends a `grading_complete` event with status failed and a fixed plain message, so no error text reaches the browser.",
+          "tourOrder": 11
+        }
+      ]
+    },
+    "agents/grading/agent.py": {
+      "overview": "The Grading Agent produces the end-of-session debrief. Code computes every number (readiness score, domain scores, comparison with previous grades, deferred feedback), and the model only writes the rationale and improvement plan around those numbers. Any model output that disagrees with the computed values is rejected and retried once, and the written text passes a Bedrock guardrail check. This is the agent half of tour step 11.",
+      "sections": [
+        {
+          "title": "Contract and constants",
+          "lineRange": [
+            1,
+            27
+          ],
+          "explanation": "The docstring makes the division of labor explicit: code computes, the model writes, and the grade is written by the WriteGrade step, not here. History is limited to the last five grades.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Reply format and error type",
+          "lineRange": [
+            29,
+            42
+          ],
+          "explanation": "`REPLY_FORMAT` tells the model to copy computed values exactly, limits the plan to three weaknesses using only this session's card ids, and to return an empty deferred feedback list because code attaches it. `GradingError` signals that no acceptable grade was produced.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Text, decimal and comparison helpers",
+          "lineRange": [
+            45,
+            67
+          ],
+          "explanation": "`written_text` collects only model-written fields for the guardrail check. `_plain` converts DynamoDB `Decimal` values for JSON. `compare` derives `first_grade`, `improved`, `declined` or `unchanged` and the delta against the most recent previous grade.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Checking the model's grade",
+          "lineRange": [
+            70,
+            92
+          ],
+          "explanation": "`check_grade` compares session id, mode, readiness score, domain scores and comparison fields against the computed values, and validates the improvement plan's size and card ids. It returns a list of human-readable problems that are fed back to the model on retry.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Rendering session history",
+          "lineRange": [
+            95,
+            136
+          ],
+          "explanation": "`_history` builds one row per card with its latest applied attempt's transcript and evaluation. `_render` packages the computed values, card rows and previous grades into a JSON block after the reply format, so the model sees exactly what it must copy.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Grade loop with validation and guardrail",
+          "lineRange": [
+            139,
+            169
+          ],
+          "explanation": "Up to two model calls. Each output is parsed and schema-validated, then checked against computed values. If it matches, the guardrail checks the written text with the prompt as grounding source; a block becomes another problem to fix. On success, deferred feedback is attached from stored evaluations and the grade is validated once more.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Handler",
+          "lineRange": [
+            172,
+            193
+          ],
+          "explanation": "Takes only user_id and session_id, assumes the tenant role, reads the session and recent grades, and returns `{\"grade\": ...}` or an error. Exceptions other than `GradingError` are reported by type name only.",
+          "tourOrder": 11
+        },
+        {
+          "title": "AgentCore entrypoint",
+          "lineRange": [
+            196,
+            210
+          ],
+          "explanation": "Same lazy AgentCore wrapper as the other agents, but `json.dumps` uses `_plain` because the grade may carry Decimals from state."
+        }
+      ]
+    },
+    "infra/stacks/api.py": {
+      "overview": "The API stack defines the REST API with its route table and Cognito authorizer, the WebSocket notifications API with a Lambda token authorizer, and the Connections table. It composes per-feature constructs (ingestion, voice, grading, deletion) and wires their Lambdas into routes, which makes it the hub of tour step 12.",
+      "sections": [
+        {
+          "title": "Imports, route table and stub",
+          "lineRange": [
+            1,
+            54
+          ],
+          "explanation": "`ROUTES` lists every (method, path) from the tech spec in one place. Routes without an integration get a mock integration that returns 501, so the API shape exists before each feature lands.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Feature constructs",
+          "lineRange": [
+            57,
+            95
+          ],
+          "explanation": "The stack takes the shared key, Cognito pool, bucket, tables and permissions boundary, then builds the ingestion, voice, grading and deletion constructs. Each construct owns its Lambdas and roles.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Mode-change and retry functions",
+          "lineRange": [
+            96,
+            140
+          ],
+          "explanation": "Each function gets an execution role and a separate tenant role with only the table actions it needs. The retry function builds the ProvisionSession state machine ARN from its fixed name, because importing it from ProvisioningStack would create a dependency cycle. `DescribeExecution` is limited to that machine's executions for the stalled-tab check.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Integration map",
+          "lineRange": [
+            141,
+            154
+          ],
+          "explanation": "Maps each route to its Lambda integration. Keeping the map separate from `ROUTES` lets the loop below fall back to the 501 stub for anything unmapped.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Connections table",
+          "lineRange": [
+            156,
+            177
+          ],
+          "explanation": "One row per open WebSocket, encrypted with the customer-managed key, with TTL, point-in-time recovery and deletion protection. The keys-only `user_id-index` lets notifiers find a user's sockets and lets deletion remove them.",
+          "tourOrder": 12
+        },
+        {
+          "title": "REST API, authorizer and routes",
+          "lineRange": [
+            179,
+            227
+          ],
+          "explanation": "A regional REST API with JSON access logs that exclude caller and user fields, plus stage throttling. Every method uses the Cognito user pools authorizer and a request validator. The loop creates nested resources path segment by segment and attaches either the real integration or the stub.",
+          "tourOrder": 12
+        },
+        {
+          "title": "WebSocket API and handlers",
+          "lineRange": [
+            229,
+            256
+          ],
+          "explanation": "The WebSocket API uses `$request.body.action` route selection. One role serves the authorizer, connect and disconnect Lambdas, with put and delete on the Connections table only. The authorizer gets Cognito settings; the connect handlers get the table name.",
+          "tourOrder": 12
+        },
+        {
+          "title": "WebSocket authorizer and routes",
+          "lineRange": [
+            258,
+            311
+          ],
+          "explanation": "Low-level `CfnAuthorizer`, `CfnIntegration` and `CfnRoute` resources are used, with explicit `CfnPermission`s scoped by source ARN. `$connect` uses the custom REQUEST authorizer reading the `token` query string; `$disconnect` cannot have an authorizer, which is documented as a cdk-nag acknowledgement.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Stage and compliance notes",
+          "lineRange": [
+            312,
+            343
+          ],
+          "explanation": "The auto-deploying stage has access logging and throttling, and depends on all routes plus the REST API's account-level CloudWatch role. Remaining cdk-nag findings (no WAF in v1, AWS managed policy for the CloudWatch role) are acknowledged with reasons.",
+          "tourOrder": 12
+        }
+      ]
+    },
+    "services/deletion/handlers.py": {
+      "overview": "Handlers for DELETE /profile and the DeleteProfile state machine steps. The API entry starts the workflow using only the user id from Cognito claims; each step lists what remains for that user and removes it, so retries and second runs are safe. It deletes table rows, S3 files, knowledge base vectors and WebSocket rows, while keeping the Cognito account. This is the data deletion half of tour step 12.",
+      "sections": [
+        {
+          "title": "Scope of deletion",
+          "lineRange": [
+            1,
+            29
+          ],
+          "explanation": "The docstring lists exactly what is deleted and what stays (the Cognito user), and states that the completion record never holds the user id or profile data.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Guard and small helpers",
+          "lineRange": [
+            32,
+            51
+          ],
+          "explanation": "`_guard` maps `DeletionError` to an HTTP response. `_is` matches an AWS error code or an exception class name, which covers both botocore errors and test doubles."
+        },
+        {
+          "title": "Starting a deletion",
+          "lineRange": [
+            54,
+            78
+          ],
+          "explanation": "Starts the state machine with a deterministic execution name per user. If that name exists and is still running, the same 202 is returned. If the earlier run finished (the user came back and added data), a new run is started with a timestamp suffix.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Row deletion helpers",
+          "lineRange": [
+            81,
+            108
+          ],
+          "explanation": "`_query_keys` projects only key attributes using placeholder names and pages through results, with consistent reads on the base table. `_delete_rows` deletes each key and returns a count.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Stopping running workflows",
+          "lineRange": [
+            111,
+            135
+          ],
+          "explanation": "Before deleting, the user's running provisioning, grading and answer executions are stopped so nothing writes rows back. Ownership is found by reading each running execution's input.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Deleting rows",
+          "lineRange": [
+            138,
+            144
+          ],
+          "explanation": "Removes SessionState, GradingHistory and the UserProfile row, returning counts only.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Deleting files",
+          "lineRange": [
+            147,
+            165
+          ],
+          "explanation": "`_delete_prefix` lists and batch-deletes objects under a prefix until none are left, raising on partial errors so the state machine retries instead of looping. `delete_files` removes audio and then everything under `{user_id}/`.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Deleting vectors",
+          "lineRange": [
+            168,
+            182
+          ],
+          "explanation": "Deletes the user's chunk files, then starts a knowledge base ingestion job so their vectors are dropped. A running sync raises `ResyncBusy` so the state machine waits and retries, because a sync that started before the files were removed would keep the old vectors.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Connections and audit records",
+          "lineRange": [
+            185,
+            202
+          ],
+          "explanation": "Removes WebSocket rows via the `user_id-index`. Completion and failure records are logged as JSON with counts and timestamps only.",
+          "tourOrder": 12
+        }
+      ]
+    },
+    "frontend/src/App.tsx": {
+      "overview": "The root React component. It runs the auth state machine (loading, signed out, ready), creates the API client and the app store once per signed-in user, starts the WebSocket notifier, and lays out the shell: header, onboarding, tabbed practice and results, settings, toasts and the refresh dialog. It is the entry point for tour step 13.",
+      "sections": [
+        {
+          "title": "Imports and phase type",
+          "lineRange": [
+            1,
+            23
+          ],
+          "explanation": "`Phase` is a discriminated union of the three top-level states, which keeps rendering branches exhaustive and type-safe."
+        },
+        {
+          "title": "Auth bootstrap",
+          "lineRange": [
+            25,
+            85
+          ],
+          "explanation": "`App` calls `auth.init()` once and moves to ready or signed out. The `cancelled` flag avoids setting state after unmount. `signedOut` is memoized so the API client can call it on a 401 without recreating dependencies.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Signed-in wiring",
+          "lineRange": [
+            87,
+            134
+          ],
+          "explanation": "`Signed` memoizes the API client and store so they live as long as the user's session. On mount it loads sessions and opens the most recent one, then starts the notifier. On reconnect it refetches sessions and all tabs because a dropped socket may have missed events. The store is provided through `StoreProvider`.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Shell state selection",
+          "lineRange": [
+            136,
+            170
+          ],
+          "explanation": "`Shell` subscribes to individual store fields with `useApp` selectors, which limits re-renders. Whether a resume is on file is remembered in localStorage keyed by the user's `sub`. Onboarding shows when explicitly requested or when the user has no sessions.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Header",
+          "lineRange": [
+            172,
+            216
+          ],
+          "explanation": "Contains a skip link, the session picker, the mode toggle (disabled without a session), the signed-in email, a settings toggle and sign out. Actions call store methods directly through `store.getState()`.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Main content and overlays",
+          "lineRange": [
+            218,
+            287
+          ],
+          "explanation": "Renders, in order of priority: settings, a loading skeleton, onboarding, or the tab bar with an accessible tabpanel. The panel's `key` combines session and tab so state resets when either changes. Toasts and the refresh dialog render outside main.",
+          "tourOrder": 13
+        }
+      ]
+    },
+    "frontend/src/state/store.ts": {
+      "overview": "The app's Zustand vanilla store. The server is the source of truth: events and submits trigger refetches of a tab's cards, and the store keeps only what the cards route cannot return, such as fresh feedback, hint text and in-flight answers. It also manages grading with a fallback poll, tab retries, resume refresh offers and toasts. It is the state half of tour step 13.",
+      "sections": [
+        {
+          "title": "Purpose and imports",
+          "lineRange": [
+            1,
+            22
+          ],
+          "explanation": "The header comment states the main design rule: server-owned data is refetched rather than patched locally."
+        },
+        {
+          "title": "State types",
+          "lineRange": [
+            24,
+            121
+          ],
+          "explanation": "Defines per-tab data, toasts, recordings, grading state and the full `AppState`. Many fields are maps keyed by card id or tab (pending, results, failures, hints, retrying). `DEFAULT_GRADE_TIMING` waits 90 seconds for the event, then polls six times every 10 seconds.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Action interface",
+          "lineRange": [
+            123,
+            157
+          ],
+          "explanation": "`AppActions` lists everything components can call. `AppStore` is the vanilla `StoreApi`, which lets the store be created outside React and tested without rendering.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Initial state and pure helpers",
+          "lineRange": [
+            159,
+            222
+          ],
+          "explanation": "`perTab` builds a record for every tab. `initial` is reused when switching sessions. `isStalled` treats a building tab whose progress has not moved for six minutes as stalled, matching the backend's stall constant. `messageOf` turns errors into user-facing text.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Store closure and grade merging",
+          "lineRange": [
+            224,
+            266
+          ],
+          "explanation": "Closure variables hold the grade timer, attempt ids to reuse after a failed upload, and declined refresh versions, none of which belong in rendered state. `applyGrades` avoids replacing a newer in-flight run with an older stored grade.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Grade watching and events",
+          "lineRange": [
+            267,
+            349
+          ],
+          "explanation": "`watchGrade` polls the grades route after the wait in case the event was missed, stopping when the run lands, the session changes or another run starts, and marking the run stalled after the poll cap. `onGradingComplete` ignores late older runs, toasts for other sessions, and reloads stored grades since the event is only a notification. `offerRefresh` suppresses versions already declined or offered.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Sessions and tab loading",
+          "lineRange": [
+            351,
+            447
+          ],
+          "explanation": "`selectSession` resets state to initial but keeps the session list and toasts, clears any decline for that session, then loads all tabs and grades. `refreshTab` drops responses that arrive after the user switched sessions, using `sessionIs`.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Mode, hints and answers",
+          "lineRange": [
+            449,
+            547
+          ],
+          "explanation": "`submitAnswer` pins the card on screen, requests an upload ticket (reusing a previous attempt id after a failed upload), uploads the recording and tracks it as pending until an event settles it. A 409 triggers a refetch. In Grill mode nothing comes back about the answer, so the store marks it recorded and moves on.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Grading, retry and resume refresh",
+          "lineRange": [
+            549,
+            708
+          ],
+          "explanation": "`startGrading` records the server's `graded_at` and starts watching. `retryTab` marks every tab the server restarted as provisioning, and a 409 refreshes the tab with an explanatory toast. `retryCard` navigates to and focuses a card from Results. `acceptRefresh` and `declineRefresh` handle the switch to a newer resume index.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Server events and toasts",
+          "lineRange": [
+            710,
+            818
+          ],
+          "explanation": "`handleEvent` switches on the event type. Events for other sessions only produce toasts. `tab_progress` ignores late events for finished tabs and never moves the bar backwards. Evaluation events clear pending state, store the result or failure and refetch the tab. Toasts are capped at the last four.",
+          "tourOrder": 13
+        }
+      ]
+    }
+  }
+}
