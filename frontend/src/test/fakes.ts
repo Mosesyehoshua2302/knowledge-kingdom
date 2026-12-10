@@ -109,6 +109,14 @@ export function fakeApi(
         session_id: id,
         title: title.trim(),
       })),
+    submitTab: vi.fn().mockImplementation(async (id: string, tab: Tab) => ({
+      session_id: id,
+      tab,
+      score: 70,
+      answered: 1,
+      skipped: 1,
+      feedback: [],
+    })),
     deleteSession: vi.fn().mockImplementation(async (id: string) => ({
       session_id: id,
       status: "deleting",

@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createApi, type Api } from "./api/client";
-import { TAB_LABELS } from "./api/types";
+import { TAB_LABELS, type Tab } from "./api/types";
 import type { AuthClient, AuthUser } from "./auth/auth";
-import { ModeToggle } from "./components/ModeToggle";
 import { RefreshDialog } from "./components/RefreshDialog";
 import { SessionPicker } from "./components/SessionPicker";
-import { TabBar, panelId, tabId } from "./components/TabBar";
+import { SideNav, panelId, tabId, tabMarker } from "./components/SideNav";
 import { Toasts } from "./components/Toasts";
 import type { AppConfig } from "./config";
 import { Onboarding } from "./pages/Onboarding";
@@ -172,54 +171,37 @@ function Shell({
   const act = store.getState();
 
   return (
-    <div className="app">
+    <div className="app app-shell">
       <a href="#main" className="skip-link">
         Skip to the main content
       </a>
-      <header className="app-header">
-        <div className="hdr-cell hdr-brand">
-          <h1 className="brand">Interview Coach</h1>
-        </div>
-        <div className="hdr-cell hdr-nav">
+      <SideNav
+        email={user.email}
+        mode={mode}
+        hasSession={!!sessionId && !showOnboarding && loaded}
+        view={view}
+        onMode={(m) => void act.changeMode(m)}
+        onSettings={() => setView(view === "settings" ? "practice" : "settings")}
+        onSignOut={() => auth.signOut()}
+        onTab={() => setView("practice")}
+      />
+      <main id="main" tabIndex={-1} className="app-main shell-main">
+        <div className="session-bar">
           <SessionPicker
             sessions={sessions}
             value={sessionId}
-            onSelect={(id) => void act.selectSession(id)}
-            onNew={() => act.startOnboarding()}
+            onSelect={(id) => {
+              setView("practice");
+              void act.selectSession(id);
+            }}
+            onNew={() => {
+              setView("practice");
+              act.startOnboarding();
+            }}
             onRename={(id, title) => act.renameSession(id, title)}
             onDelete={(id) => act.deleteSession(id)}
           />
-          <ModeToggle
-            mode={mode}
-            onChange={(m) => void act.changeMode(m)}
-            disabled={!sessionId}
-          />
         </div>
-        <div className="hdr-cell hdr-account">
-          <span className="mono-note" title="Signed in as">
-            {user.email}
-          </span>
-          <button
-            type="button"
-            className="btn btn-quiet"
-            aria-current={view === "settings" ? "page" : undefined}
-            onClick={() =>
-              setView(view === "settings" ? "practice" : "settings")
-            }
-          >
-            {view === "settings" ? "Back to practice" : "Settings"}
-          </button>
-          <button
-            type="button"
-            className="btn btn-quiet"
-            onClick={() => auth.signOut()}
-          >
-            Sign out
-          </button>
-        </div>
-      </header>
-
-      <main id="main" tabIndex={-1} className="app-main">
         {loadError ? (
           <p className="error-text" role="alert">
             {loadError}
@@ -256,7 +238,6 @@ function Shell({
           />
         ) : sessionId ? (
           <>
-            <TabBar />
             <div
               role="tabpanel"
               id={panelId}
@@ -269,7 +250,10 @@ function Shell({
                 <Results />
               ) : (
                 <>
-                  <h2 className="page-title">{TAB_LABELS[active]}</h2>
+                  <div className="tab-head">
+                    <h2 className="page-title">{TAB_LABELS[active]}</h2>
+                    <TabStatusLine tab={active} />
+                  </div>
                   <Practice tab={active} />
                 </>
               )}
@@ -287,5 +271,17 @@ function Shell({
         />
       ) : null}
     </div>
+  );
+}
+
+/** The selected tab's status in words, under its title. */
+function TabStatusLine({ tab }: { tab: Tab }) {
+  const data = useApp((s) => s.tabs[tab]);
+  const marker = tabMarker(data);
+  if (!marker.text) return null;
+  return (
+    <p className="tab-status">
+      {marker.kind === "progress" ? `In progress · ${marker.text} answered` : marker.text}
+    </p>
   );
 }

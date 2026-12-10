@@ -49,6 +49,16 @@
   /* Button shadows (ink at low opacity): a quiet resting lift, stronger on hover. */
   --shadow-btn: 0 1px 2px rgba(33, 15, 55, 0.14);
   --shadow-btn-hover: 0 6px 14px rgba(33, 15, 55, 0.22);
+  /* The open card's lift: layered ink shadows, built like the button ones. Rows preview a smaller lift. */
+  --shadow-card-lift:
+    0 1px 2px rgba(33, 15, 55, 0.08), 0 8px 20px rgba(33, 15, 55, 0.1),
+    0 22px 44px rgba(33, 15, 55, 0.08);
+  --shadow-row-lift: 0 4px 12px rgba(33, 15, 55, 0.14);
+  /* How far the open card rises, and how much the rest of the centre steps back (see tokens.ts). */
+  --card-lift: -4px;
+  --recede: 0.88;
+  /* Layout */
+  --nav-width: 17rem;
   /* Motion */
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --fast: 140ms;

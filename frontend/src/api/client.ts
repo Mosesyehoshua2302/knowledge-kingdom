@@ -12,6 +12,7 @@ import type {
   Mode,
   ResumeResponse,
   RetryTabResponse,
+  SubmitTabResponse,
   SessionModeResponse,
   SessionRenameResponse,
   SessionSummary,
@@ -70,6 +71,8 @@ export interface Api {
   deleteSession(sessionId: string): Promise<DeleteSessionResponse>;
   /** Rebuilds one failed tab. The tab_ready or tab_failed event finishes it. */
   retryTab(sessionId: string, tab: Tab): Promise<RetryTabResponse>;
+  /** Locks a tab and returns its score. Repeating it returns the same result. 409 with no answered card. */
+  submitTab(sessionId: string, tab: Tab): Promise<SubmitTabResponse>;
   /** Moves the session to the newest ready resume index. 409 when there is none newer. */
   refreshIndex(sessionId: string): Promise<IndexRefreshResponse>;
   /** Starts grading. The result arrives as a `grading_complete` event. */
@@ -229,6 +232,13 @@ export function createApi(opts: ApiOptions): Api {
       return request(
         "POST",
         `/sessions/${enc(sessionId)}/tabs/${enc(tab)}/retry`,
+      );
+    },
+    submitTab(sessionId, tab) {
+      // The route reads no body.
+      return request(
+        "POST",
+        `/sessions/${enc(sessionId)}/tabs/${enc(tab)}/submit`,
       );
     },
     refreshIndex(sessionId) {

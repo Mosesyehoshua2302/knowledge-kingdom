@@ -1,5 +1,5 @@
 /* Layout and components. Every colour comes from theme/tokens.css; rules are in frontend/DESIGN.md.
-   Flat and light: structure is drawn with 1px hairlines, never shadows. */
+   Flat and light: structure is drawn with 1px hairlines. Shadows only on buttons and the open card. */
 @import "./theme/tokens.css";
 *,
 *::before,
@@ -1074,10 +1074,11 @@ fieldset.mode-toggle:disabled {
   stroke-width: 1.5;
 }
 /* Notifications */
+/* Top right, so they never cover the Submit bar at the bottom right of a tab. */
 .toasts {
   position: fixed;
   right: var(--space-4);
-  bottom: var(--space-4);
+  top: var(--space-4);
   z-index: 25;
   display: grid;
   gap: var(--space-2);
@@ -1358,6 +1359,399 @@ fieldset.mode-toggle:disabled {
   .recorder,
   .feedback,
   .panel {
+    padding: var(--space-4);
+  }
+}
+
+/* App shell: a fixed left panel with the session's tabs, and an open centre area for the selected tab. */
+.app-shell {
+  display: grid;
+  grid-template-columns: var(--nav-width) minmax(0, 1fr);
+  min-height: 100dvh;
+}
+.sidenav {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  height: 100dvh;
+  overflow-y: auto;
+  padding: var(--space-5) var(--space-4) var(--space-4);
+  background: var(--paper);
+  border-right: 1px solid var(--line);
+}
+.nav-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 0 var(--space-2) var(--space-5);
+}
+.nav-group {
+  margin: var(--space-4) var(--space-2) var(--space-2);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.nav-tabs {
+  display: grid;
+  gap: var(--space-1);
+}
+.nav-tab {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: 0.55rem var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-m);
+  text-align: left;
+}
+.nav-tab-active {
+  border-color: var(--plum);
+  background: var(--plum);
+  color: var(--white);
+}
+.nav-icon {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: square;
+}
+.nav-label {
+  flex: 1;
+  min-width: 0;
+}
+/* Status markers: a word or number in a small tag. Colour never carries the meaning alone. */
+.nav-marker {
+  flex: none;
+  padding: 0.05rem 0.4rem;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-s);
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+}
+.nav-marker-submitted {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--white);
+}
+.nav-marker-failed {
+  border-color: var(--clay);
+  background: var(--clay);
+  color: var(--white);
+}
+.nav-tab-active .nav-marker {
+  border-color: var(--white);
+  background: transparent;
+  color: var(--white);
+}
+.nav-mode {
+  margin-top: var(--space-3);
+}
+.nav-mode fieldset.mode-toggle {
+  margin: 0 var(--space-2);
+}
+.nav-account {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: auto;
+  padding: var(--space-4) var(--space-2) 0;
+  border-top: 1px solid var(--line);
+}
+.nav-account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-left: calc(var(--space-3) * -1);
+}
+.shell-main {
+  width: 100%;
+  max-width: 64rem;
+  padding: var(--space-5) var(--space-6) calc(var(--space-7) + 4rem);
+}
+.session-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+  margin-bottom: var(--space-5);
+  border-bottom: 1px solid var(--line);
+}
+.tab-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-4);
+}
+.tab-head .page-title {
+  margin: 0;
+}
+.tab-status {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--mono-s);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* The open card lifts off the page: white surface, a soft layered ink shadow and a small rise.
+   The shadow sits on a pseudo-element layer so only opacity and transform ever animate. */
+.stage {
+  position: relative;
+}
+.card-raised {
+  background: var(--white);
+  box-shadow: var(--shadow-card-lift);
+  transform: translateY(var(--card-lift));
+}
+/* Everything else in the centre steps back a little while a card is open. Opacity stays at 0.88,
+   and the token test checks the text it dims still meets AA on the page. */
+.recede {
+  opacity: var(--recede);
+}
+.recede:hover,
+.recede:focus-within {
+  opacity: 1;
+}
+.chip-again {
+  background: var(--panel);
+  color: var(--ink);
+}
+
+/* Submit sits at the bottom right of the centre area and stays in view while the tab scrolls. */
+.submit-bar {
+  position: sticky;
+  bottom: var(--space-4);
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  width: max-content;
+  max-width: 100%;
+  margin: var(--space-6) 0 0 auto;
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-m);
+}
+.submit-note {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--mono-s);
+}
+
+/* A submitted tab: the score as a big number, then each card's feedback in a detection box. */
+.tab-summary {
+  margin: var(--space-5) 0 var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-m);
+}
+.summary-score {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.summary-number {
+  font-family: var(--font-display);
+  font-size: var(--step-3);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+.summary-of {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--mono-s);
+}
+.summary-heading {
+  margin-top: var(--space-5);
+}
+.summary-list {
+  display: grid;
+  gap: var(--space-6);
+  margin: var(--space-6) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.summary-item {
+  position: relative;
+  padding: var(--space-4);
+  border: 1px solid var(--plum);
+}
+.summary-item::before {
+  content: attr(data-tag);
+  position: absolute;
+  bottom: 100%;
+  left: -1px;
+  padding: 0.2rem 0.55rem;
+  background: var(--plum);
+  color: var(--white);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.summary-prompt {
+  font-weight: 600;
+}
+.readiness-offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  margin: var(--space-4) 0;
+  padding: var(--space-4);
+  background: var(--panel);
+  border-left: 6px solid var(--plum);
+  border-radius: var(--radius-s);
+}
+.readiness-offer p {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* Phone top bar and drawer. Hidden on wider screens, where the panel is always there. */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+.topbar .brand {
+  font-size: var(--step-0);
+}
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 29;
+  background: rgba(33, 15, 55, 0.55);
+}
+.drawer-backdrop[hidden],
+.sidenav[hidden] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* A new card lifts in; transform and opacity only. */
+  @keyframes card-lift-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px) scale(0.99);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(var(--card-lift));
+    }
+  }
+  .card-raised {
+    animation: card-lift-in var(--base) var(--ease) both;
+  }
+  .recede {
+    transition: opacity var(--base) var(--ease);
+  }
+  .sidenav-drawer:not([hidden]) {
+    animation: drawer-in var(--base) var(--ease) both;
+  }
+  @keyframes drawer-in {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: none;
+    }
+  }
+  .row-lift {
+    transition: transform var(--fast) var(--ease);
+  }
+}
+/* On a real pointer, other cards in the list lift a little as a preview. */
+@media (hover: hover) and (pointer: fine) {
+  .nav-tab:hover:not(.nav-tab-active) {
+    background: var(--plum-tint);
+  }
+  /* Beats the generic button hover fill, so white text never lands on plum-tint. */
+  .nav-tab.nav-tab-active:hover:not(:disabled) {
+    background-color: var(--plum);
+  }
+  .row-lift {
+    position: relative;
+  }
+  .row-lift::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    box-shadow: var(--shadow-row-lift);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .row-lift:hover::after {
+    opacity: 1;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .row-lift:hover {
+    transform: translateY(-2px);
+  }
+  .row-lift::after {
+    transition: opacity var(--fast) var(--ease);
+  }
+}
+/* Reduced motion: the card is shown raised with its shadow only, and nothing moves. */
+@media (prefers-reduced-motion: reduce) {
+  .card-raised {
+    transform: none;
+  }
+}
+
+/* Tablet: a narrower panel. */
+@media (max-width: 64rem) {
+  .app-shell {
+    --nav-width: 14.5rem;
+  }
+  .shell-main {
+    padding-inline: var(--space-5);
+  }
+}
+/* Phone: the panel becomes a drawer opened from the top bar. */
+@media (max-width: 48rem) {
+  .app-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sidenav-drawer {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 30;
+    width: min(19rem, 86vw);
+    height: 100dvh;
+    border-right: 1px solid var(--ink);
+  }
+  .shell-main {
+    padding: var(--space-4) var(--space-4) calc(var(--space-7) + 5rem);
+  }
+  .submit-bar {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .tab-summary {
     padding: var(--space-4);
   }
 }

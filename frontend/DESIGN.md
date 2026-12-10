@@ -2,13 +2,15 @@
 
 ## Direction
 
-**Annotated paper.** A light, flat, warm off-white page with structure drawn in 1px hairlines. The only shadows are on buttons. The layout, type and "detection box" motif are inspired by computer-vision product sites (a reference screenshot is kept locally in `frontend/docs/`, gitignored). We take the feel only: no logos, copy, photos or artwork from the reference. The wordmark is plain text, "Interview Coach", with a small box-and-tag mark drawn in CSS.
+**Annotated paper.** A light, flat, warm off-white page with structure drawn in 1px hairlines. The only shadows are on buttons and on the open question card, which lifts off the page. The layout, type and "detection box" motif are inspired by computer-vision product sites (a reference screenshot is kept locally in `frontend/docs/`, gitignored). We take the feel only: no logos, copy, photos or artwork from the reference. The wordmark is plain text, "Interview Coach", with a small box-and-tag mark drawn in CSS.
 
 Why this fits: practice is stressful. A quiet light page with dark text keeps the question easy to read, and the detection-box frame and mono label tags make it obvious what you are looking at (which tab, which level, which mode) without extra words.
 
 Patterns:
 
-- **Grid header.** Three cells split by vertical hairlines with a hairline under the bar: wordmark on the left, session picker and mode toggle in the middle, account and Settings on the right. On a phone (48rem and below) the cells stack into rows, each separated by a hairline.
+- **Grid header.** Sign-in only. Three cells split by vertical hairlines with a hairline under the bar: wordmark, an empty middle cell, and the account cell. On a phone (48rem and below) the cells stack into rows, each separated by a hairline.
+- **Left panel (signed in).** A fixed-width column (17rem, 14.5rem on tablets), full height, with a hairline on its right edge. From the top: the wordmark, a quiet mono group label ("Practice areas"), the session's tabs as a vertical tab list (Technical, Behavioral, Experience, Company, then Results), the mode toggle under its own label, and the account cell at the bottom (email, Settings, Sign out) above a hairline. Each tab has a small stroked icon, its label and a status marker: the build percent, Ready, answered/total while in progress, Submitted (ink tag) or Failed (clay tag). The selected tab is solid plum with `aria-selected`; arrow keys (up/down and left/right), Home and End move between tabs. On a phone the panel becomes a top bar with the wordmark and a Menu button; the menu opens the same panel as a drawer (a modal dialog: focus stays inside, Escape or picking a tab closes it, focus goes back to Menu).
+- **Centre area.** Open and calm: the session picker on a hairline row at the top, then the tab's title and status in mono, the raised card, the card list, and the Submit bar fixed to the bottom right of the area while it scrolls. Up to 64rem wide, generous padding.
 - **Display headline.** Very large, semi-bold, tight. Used on sign-in and on the first-run onboarding page only. Inside the app, sizes stay calm so cards stay readable.
 - **Detection box.** A 1px rectangle with a small filled tag on its top edge in uppercase mono. Used for the practice card, the sign-in card, and the plan and deferred-feedback items on Results.
 - **Rows.** Round outlined icon, a primary line, a secondary mono line and a status line, separated by hairlines (session picker, card list, sign-in). The last row of the session picker is "New job description" with a plus.
@@ -49,6 +51,9 @@ One light theme. There is no dark theme for now. All values live in `src/theme/t
 | plum on white / paper / plum-tint / panel | 13.0 / 12.0 / 9.1 / 10.3  | Learning marker, links, Intermediate tag, status lines |
 | danger on paper / panel                   | 7.5 / 6.7                 | errors                                                 |
 | plum on paper / panel (UI)                | 12.0 / 10.3               | focus ring, card frame, progress, trend                |
+| ink / muted / danger on white             | 17.9 / 7.5 / 8.4          | text on the raised card                                |
+| plum / ink on white (UI)                  | 13.0 / 17.9               | raised card frame, button borders on it                |
+| ink / muted / plum at 88% on paper        | 11.6 / 5.0 / 8.4          | the receded card list                                  |
 | muted on paper / panel / white (UI)       | 6.7 / 5.9 / 7.5           | input and disabled borders                             |
 | clay on paper / panel (UI)                | 4.5 / 4.0                 | recording dot, failed and delete rules                 |
 
@@ -101,7 +106,9 @@ The first-run onboarding title uses a smaller display size (2.5 to 5rem). Body c
 
 ## Space and shape
 
-Spacing steps `--space-1` to `--space-7`: 0.25, 0.5, 0.75, 1, 1.5, 2.25, 3.5rem. Radii are 2px (tags, notes) and 4px (buttons, inputs, wells). Round shapes are only the row icons and the recording dot. Shadows appear on buttons only. Every control is at least 44px tall.
+Spacing steps `--space-1` to `--space-7`: 0.25, 0.5, 0.75, 1, 1.5, 2.25, 3.5rem. Radii are 2px (tags, notes) and 4px (buttons, inputs, wells). Round shapes are only the row icons and the recording dot. Shadows appear on buttons, on the open card's lift and on the row hover preview. Every control is at least 44px tall.
+
+**The open card's lift.** The card on screen sits raised above the centre area: a white surface (so it separates from the paper page), the plum detection-box frame and its tab tag as before, a soft layered ink shadow (`--shadow-card-lift`, three `rgba(33, 15, 55, a)` layers built like the button shadows) and a 4px rise (`--card-lift`). The card list and the rest of the centre step back to 88% opacity (`--recede`), and come back to full when hovered or focused; the token test checks ink, muted and plum text at that opacity still meet AA on paper. When the user moves to another card, the new one lifts in over `--base` (260ms) with `--ease`, using transform and opacity only. With a real pointer (`(hover: hover) and (pointer: fine)`), other rows in the card list lift 2px with a small shadow (`--shadow-row-lift`) on a pseudo-element that fades with opacity, as a preview. With reduced motion nothing animates and the card is shown raised with its shadow only, without the rise.
 
 
 **Button shadows and pop.** Filled buttons (`btn-primary`, `btn-dark`, `btn-record`, `btn-danger`) rest with a quiet ink shadow (`--shadow-btn`). On hover with a real pointer, any `.btn` except quiet text buttons lifts 2px and gains a deeper shadow (`--shadow-btn-hover`). The lift is a transform, and the deeper shadow sits on a pseudo-element that fades with opacity, so nothing repaints a box-shadow. With reduced motion the lift is off and only the shadow change remains. Pressed buttons drop back and scale to 0.97. Disabled buttons have no shadow. Rows, tabs and quiet buttons keep their flat hover fill.
@@ -127,11 +134,12 @@ Spacing steps `--space-1` to `--space-7`: 0.25, 0.5, 0.75, 1, 1.5, 2.25, 3.5rem.
 
 - **Sign-in.** Grid header, display headline with dot art either side, then a sign-in detection box (tag "SIGN IN") with a short subtitle and one "Continue to sign in" row.
 - **Onboarding.** Display-size title on first run, then two outlined steps (resume, job description) with mono labels and white inputs.
-- **Practice.** Hairline segmented tab bar (active tab solid plum), then the card detection box: level tag and progress, the prompt as text, play button, hint (Learning only), recorder well, feedback well. The card list follows as hairline rows.
+- **Practice.** The raised card detection box: level tag (and "Answered N times" once a card has more than one answer) and progress, the prompt as text, play button, hint (Learning only), recorder well, feedback well. The card list follows as hairline rows; every card can be opened, and a re-answered card says "Answered N times".
+- **Record again and Submit.** A card with an answer shows "Record again" (outlined) until the tab is submitted; the recorder opens and the newest result replaces the shown one. A card whose follow-up is waiting says to answer the follow-up instead. The Submit bar is a paper box with an ink frame, sticky at the bottom right, holding a mono note ("2 of 6 answered") and the plum primary "Submit <Tab>" button, enabled once one card is answered and while no answer is still being checked. It opens a confirmation dialog (focus on Cancel) that states the answered and skipped counts and that the tab cannot be reopened. A submitted tab shows a summary box with the score as a large number, "N answered · M skipped · Submitted" in mono, and each answered card's feedback as a plum detection box tagged with its outcome. In Grill mode this is where the held feedback appears, for that tab only. Recording and hints are gone, and the left panel marks the tab Submitted. Once all four card tabs are submitted, a panel well with a plum rule offers "Get your readiness report", which opens Results and starts the grade.
 - **Recorder.** Mono clock; a pulsing clay dot while recording; record is the solid dark button, submit is the solid plum one. Every state is also written in words.
 - **Building a tab.** A plum percent tag and the server's step in uppercase mono ink, then a plum bar on a panel track (`scaleX`, eased only when motion is allowed), then a muted note. When the progress has not moved for 6 minutes the note becomes "Taking longer than usual" in ink beside a sand rule, and a Retry button appears. The step is announced once per stage in a polite live region. No new colour pairs: white on plum, ink and muted on paper, plum on panel.
 - **Hint and feedback.** The hint sits in a panel well with a sand rule. Feedback is a panel well; in Grill mode it only says feedback is held.
-- **Toasts.** Paper with an ink frame and a plum left rule; errors use a clay rule and an alert role.
+- **Toasts.** Top right, so they never cover the Submit bar. Paper with an ink frame and a plum left rule; errors use a clay rule and an alert role.
 - **Results.** Hairline sections: score dial (plum on plum-tint), By area with the four domain tags and plum bars, the improvement plan and deferred feedback as detection boxes in each domain's colour, and the trend line in plum.
 - **Settings.** The delete section is a panel well with a 6px clay rule; "Delete everything" is white on clay.
 - **Index-refresh dialog.** A paper card with an ink frame over ink at 55%.
@@ -177,4 +185,5 @@ This is a practice tool, not a landing page. Apart from the landing intro above,
 - Every control has a visible label or an accessible name. The mode toggle is a radio group.
 - The prompt is always shown as text next to its play button.
 - Recording, processing, failed and "answer recorded" states are written in words and announced through live regions.
-- Grill mode never shows feedback or hints and never asks for evaluation criteria.
+- Grill mode never shows feedback or hints and never asks for evaluation criteria, until the user submits a tab: then that tab, and only that tab, shows its feedback.
+- The left panel is a vertical tab list with `aria-orientation="vertical"`; each tab's status marker is read out in words ("in progress, 2 of 6 answered").

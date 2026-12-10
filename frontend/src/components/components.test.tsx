@@ -64,7 +64,7 @@ describe("FeedbackPanel", () => {
       />,
     );
     expect(screen.queryByText("You missed the main idea.")).toBeNull();
-    expect(screen.getByText(/held until the end/)).toBeInTheDocument();
+    expect(screen.getByText(/held until you submit this tab/)).toBeInTheDocument();
   });
 });
 

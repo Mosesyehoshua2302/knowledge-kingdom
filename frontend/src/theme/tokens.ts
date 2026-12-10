@@ -27,6 +27,25 @@ export const COLORS = {
   chassisEdge: "#6B5A7E",
 } as const;
 export type ColorName = keyof typeof COLORS;
+
+/** Opacity of the centre content behind the open card (--recede in tokens.css). */
+export const RECEDE_OPACITY = 0.88;
+
+/** Text colours that sit in the receded card list, on the page background. */
+export const RECEDED_TEXT: ColorName[] = ["ink", "muted", "plum"];
+
+/** The colour `fg` shows as at `alpha` over `bg`. */
+export function blend(fg: string, bg: string, alpha: number): string {
+  const parse = (hex: string) => [0, 2, 4].map((i) => parseInt(hex.replace("#", "").slice(i, i + 2), 16));
+  const [f, b] = [parse(fg), parse(bg)];
+  return (
+    "#" +
+    f
+      .map((c, i) => Math.round(c * alpha + (b[i] as number) * (1 - alpha)))
+      .map((c) => c.toString(16).padStart(2, "0"))
+      .join("")
+  );
+}
 export interface Pair {
   fg: ColorName;
   bg: ColorName;
@@ -100,7 +119,11 @@ export const PAIRS: Pair[] = [
     use: "text",
     where: "status line on the open row",
   },
-  { fg: "ink", bg: "white", use: "text", where: "text typed into inputs" },
+  { fg: "ink", bg: "white", use: "text", where: "text typed into inputs, and text on the raised card" },
+  { fg: "muted", bg: "white", use: "text", where: "secondary text and progress label on the raised card" },
+  { fg: "danger", bg: "white", use: "text", where: "error text on the raised card" },
+  { fg: "plum", bg: "white", use: "ui", where: "raised card frame and focus ring on it" },
+  { fg: "ink", bg: "white", use: "ui", where: "outlined button border on the raised card" },
   { fg: "muted", bg: "white", use: "ui", where: "input borders" },
   { fg: "danger", bg: "paper", use: "text", where: "error text on the page" },
   { fg: "danger", bg: "panel", use: "text", where: "error text in wells" },
