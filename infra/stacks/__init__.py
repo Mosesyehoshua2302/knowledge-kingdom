@@ -44,6 +44,8 @@ def build_app(app: cdk.App, env: cdk.Environment | None = None, nag: bool = True
         guardrail_arn=security.guardrail.attr_guardrail_arn,
         guardrail_id=security.guardrail.attr_guardrail_id,
         guardrail_version=security.guardrail_version.attr_version,
+        gateway_arn=tools.gateway_arn,
+        gateway_url=tools.gateway_url,
         env=env,
     )
     api = ApiStack(

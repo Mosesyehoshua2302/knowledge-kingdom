@@ -9,6 +9,7 @@ import pytest
 
 import tenancy
 from config import Config
+from stacks import build_app
 from stacks.agents import AGENTS, ENTRY_POINT, RUNTIME, _asset_excludes, _pascal, runtime_name
 from stacks.security import BOUNDARY_ACTIONS
 
@@ -221,3 +222,53 @@ def test_asset_leaves_out_the_other_agents():
     excludes = _asset_excludes(router)
     assert "profiler" in excludes and "experience_auditor" in excludes
     assert "router" not in excludes and "shared" not in excludes
+
+
+def _gateway_actions(templates, name):
+    return {
+        a
+        for _, owner, stmt in _policies(templates)
+        if owner.startswith(f"{_pascal(name)}RuntimeRole")
+        for a in _as_list(stmt["Action"])
+        if a == "bedrock-agentcore:InvokeGateway"
+    }
+
+
+def test_only_technical_can_invoke_the_gateway(templates):
+    for name in NAMES:
+        env = _runtime(templates, name)["Properties"]["EnvironmentVariables"]
+        has_env = any(k.startswith(("TOOL_GATEWAY", "VALIDATION_")) or k == "TECHNICAL_VALIDATION" for k in env)
+        has_action = bool(_gateway_actions(templates, name))
+        assert has_action == has_env == (name == "technical"), name
+    env = _runtime(templates, "technical")["Properties"]["EnvironmentVariables"]
+    assert "TOOL_GATEWAY_URL" in env
+    assert env["TOOL_GATEWAY_TOOLS"] == "web_search"
+    assert {k: env[k] for k in env if k.startswith("VALIDATION_")} == {
+        "VALIDATION_MAX_RESULTS": "5",
+        "VALIDATION_MAX_SEARCHES_PER_CARD": "3",
+        "VALIDATION_CONCURRENCY": "4",
+        "VALIDATION_MAX_ATTEMPTS": "2",
+    }
+
+
+def test_invoke_gateway_is_limited_to_the_gateway_arn(templates):
+    stmts = [s for _, _, s in _policies(templates) if "bedrock-agentcore:InvokeGateway" in _as_list(s["Action"])]
+    assert len(stmts) == 1
+    assert _as_list(stmts[0]["Action"]) == ["bedrock-agentcore:InvokeGateway"]
+    assert stmts[0]["Resource"] != "*"
+    assert "Fn::ImportValue" in json.dumps(stmts[0]["Resource"])
+
+
+def test_validation_flag_is_off_with_committed_context(templates):
+    env = _runtime(templates, "technical")["Properties"]["EnvironmentVariables"]
+    assert env["TECHNICAL_VALIDATION"] == "off"
+
+
+@pytest.mark.parametrize("value,expected", [(True, "on"), ("true", "on"), (False, "off")])
+def test_validation_flag_follows_the_context_key(value, expected):
+    from aws_cdk.assertions import Template
+    from conftest import ENV, make_app
+    stacks = build_app(make_app(technical_validation=value), env=ENV, nag=False)
+    runtimes = Template.from_stack(stacks["agents"]).find_resources("AWS::BedrockAgentCore::Runtime")
+    props = next(r["Properties"] for r in runtimes.values() if r["Properties"]["AgentRuntimeName"].endswith("_technical"))
+    assert props["EnvironmentVariables"]["TECHNICAL_VALIDATION"] == expected

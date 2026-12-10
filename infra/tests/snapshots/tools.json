@@ -1,5 +1,27 @@
 {
   "Outputs": {
+    "ExportsOutputFnGetAttGatewayGatewayArnED6C4A59": {
+      "Export": {
+        "Name": "interview-coach-dev-tools:ExportsOutputFnGetAttGatewayGatewayArnED6C4A59"
+      },
+      "Value": {
+        "Fn::GetAtt": [
+          "Gateway",
+          "GatewayArn"
+        ]
+      }
+    },
+    "ExportsOutputFnGetAttGatewayGatewayUrl79A4577E": {
+      "Export": {
+        "Name": "interview-coach-dev-tools:ExportsOutputFnGetAttGatewayGatewayUrl79A4577E"
+      },
+      "Value": {
+        "Fn::GetAtt": [
+          "Gateway",
+          "GatewayUrl"
+        ]
+      }
+    },
     "GatewayArn": {
       "Value": {
         "Fn::GetAtt": [

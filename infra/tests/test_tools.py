@@ -126,7 +126,10 @@ def test_secret_is_readable_only_by_the_function_role(templates):
 
 def test_outputs_and_exposed_attributes(built):
     _, stacks, templates = built
-    assert set(templates["tools"].to_json()["Outputs"]) == {"GatewayArn", "GatewayIdentifier", "GatewayUrl", "TavilySecretArn"}
+    outputs = set(templates["tools"].to_json()["Outputs"])
+    assert {"GatewayArn", "GatewayIdentifier", "GatewayUrl", "TavilySecretArn"} <= outputs
+    # The agents stack reads the gateway ARN and URL, so CDK adds two cross-stack exports.
+    assert all(o.startswith("ExportsOutput") for o in outputs - {"GatewayArn", "GatewayIdentifier", "GatewayUrl", "TavilySecretArn"})
     assert stacks["tools"].gateway_arn and stacks["tools"].gateway_id and stacks["tools"].gateway_url
 
 
