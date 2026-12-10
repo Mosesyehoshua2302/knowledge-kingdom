@@ -249,6 +249,10 @@ def test_grill_feedback_shows_only_for_a_submitted_tab(cloud):
     assert shown["status"] == "cleared" and shown["evaluation"]["feedback"].startswith("Good detail")
     assert all(not c["hint_available"] for c in cards()["cards"])
 
+    # Grill reveals the held score and feedback, never the criteria (the answer key).
+    assert shown["evaluation"]["criteria_met"] == [] and shown["evaluation"]["criteria_missed"] == []
+    assert body["feedback"][0]["criteria_met"] == [] and body["feedback"][0]["criteria_missed"] == []
+
     tech = json.loads(handlers.list_cards(api_event(U, {"id": S, "tab": "technical"}), None)["body"])
     assert tech["cards"][0]["status"] == "answered" and "evaluation" not in tech["cards"][0]
     assert "Good detail" not in json.dumps(tech)

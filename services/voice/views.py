@@ -97,9 +97,12 @@ def _answer_counts(session: dict) -> dict[str, int]:
         if attempt.get("status") == "applied":
             counts[attempt.get("card_id")] = counts.get(attempt.get("card_id"), 0) + 1
     return counts
-def revealed_evaluation(session_id: str, attempt: dict) -> dict:
-    """The evaluation of an answer on a submitted tab. Only called for a submitted tab, in either mode."""
+def revealed_evaluation(session_id: str, attempt: dict, mode: str) -> dict:
+    """The evaluation of an answer on a submitted tab. Only called for a submitted tab, in either mode.
+    Grill shows the held score and feedback but never the criteria, which are the answer key.
+    """
     evaluation = attempt["evaluation"]
+    grill = mode != "learning"
     return {
         "session_id": session_id,
         "card_id": attempt.get("card_id"),
@@ -108,8 +111,8 @@ def revealed_evaluation(session_id: str, attempt: dict) -> dict:
         "outcome": evaluation["outcome"],
         "score": int(evaluation["score"]),
         "feedback": evaluation["feedback"],
-        "criteria_met": evaluation["criteria_met"],
-        "criteria_missed": evaluation["criteria_missed"],
+        "criteria_met": [] if grill else evaluation["criteria_met"],
+        "criteria_missed": [] if grill else evaluation["criteria_missed"],
         "follow_up_card": None,
     }
 def cards_view(session: dict, tab: str) -> list[dict]:
@@ -129,7 +132,7 @@ def cards_view(session: dict, tab: str) -> list[dict]:
         attempt = newest.get(card.get("card_id"))
         if attempt and isinstance(attempt.get("evaluation"), dict):
             if submitted:
-                view["evaluation"] = revealed_evaluation(session.get("session_id"), attempt)
+                view["evaluation"] = revealed_evaluation(session.get("session_id"), attempt, mode)
             elif feedback_visible(mode, attempt.get("evaluation")):
                 view["evaluation"] = evaluation_event(mode, session.get("session_id"), attempt)
         out.append(view)
@@ -143,7 +146,7 @@ def submit_view(session: dict, tab: str, score: int | None, answered: int, skipp
         attempt = newest.get(card.get("card_id"))
         if card.get("tab") != tab or not attempt or not isinstance(attempt.get("evaluation"), dict):
             continue
-        entry = revealed_evaluation(session_id, attempt)
+        entry = revealed_evaluation(session_id, attempt, session.get("mode", "learning"))
         feedback.append(
             {
                 "card_id": entry["card_id"],

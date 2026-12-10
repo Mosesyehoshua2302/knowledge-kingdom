@@ -1522,6 +1522,11 @@ fieldset.mode-toggle:disabled {
 .recede:focus-within {
   opacity: 1;
 }
+.card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
 .chip-again {
   background: var(--panel);
   color: var(--ink);
@@ -1753,5 +1758,9 @@ fieldset.mode-toggle:disabled {
   }
   .tab-summary {
     padding: var(--space-4);
+  }
+  /* Below the top bar, so a toast never covers the Menu button. */
+  .toasts {
+    top: 4.5rem;
   }
 }

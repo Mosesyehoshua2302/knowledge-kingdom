@@ -52,7 +52,12 @@ export function CardView({
 
   const waiting = card.card_id in pendingMap;
   // Once a new answer is on its way, the old outcome is no longer the one that counts.
-  const result = waiting ? undefined : (latest ?? card.evaluation);
+  // A Grill acknowledgement ("received") never hides an evaluation the server has since revealed.
+  const result = waiting
+    ? undefined
+    : latest?.status === "evaluated"
+      ? latest
+      : (card.evaluation ?? latest);
   // The API refuses an answer to a card whose follow-up exists: the user answers the follow-up.
   const hasFollowUp = cards.some((c) => c.parent_card_id === card.card_id);
   const answered = isAnswered(card) || result?.status === "evaluated";
@@ -76,12 +81,16 @@ export function CardView({
       data-card-id={card.card_id}
     >
       <header className="card-head">
-        <span className={`chip chip-${card.difficulty}`}>
-          {DIFFICULTY[card.difficulty]}
+        <span className="card-tags">
+          <span className={`chip chip-${card.difficulty}`}>
+            {DIFFICULTY[card.difficulty]}
+          </span>
+          {(card.answers ?? 0) > 1 ? (
+            <span className="chip chip-again">
+              Answered {card.answers} times
+            </span>
+          ) : null}
         </span>
-        {(card.answers ?? 0) > 1 ? (
-          <span className="chip chip-again">Answered {card.answers} times</span>
-        ) : null}
         <ProgressBar
           done={progress.done}
           total={progress.total}

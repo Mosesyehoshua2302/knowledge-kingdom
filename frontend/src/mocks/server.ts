@@ -203,8 +203,9 @@ export function createMockServer(scenario: string = "ready") {
           outcome: newest.outcome,
           score: newest.score,
           feedback: newest.feedback,
-          criteria_met: newest.criteria_met,
-          criteria_missed: newest.criteria_missed,
+          // Grill never sees the criteria, even once the tab is submitted.
+          criteria_met: mode === "learning" ? newest.criteria_met : [],
+          criteria_missed: mode === "learning" ? newest.criteria_missed : [],
           follow_up_card: null,
         };
     }
@@ -226,8 +227,9 @@ export function createMockServer(scenario: string = "ready") {
           outcome: newest.outcome,
           score: newest.score,
           feedback: newest.feedback,
-          criteria_met: newest.criteria_met,
-          criteria_missed: newest.criteria_missed,
+          criteria_met: session.mode === "learning" ? newest.criteria_met : [],
+          criteria_missed:
+            session.mode === "learning" ? newest.criteria_missed : [],
         },
       ];
     });
@@ -850,7 +852,11 @@ export function createMockServer(scenario: string = "ready") {
         );
       const status = session.tab_status[tab];
       if (status !== "submitted") {
-        if (status !== "ready" && status !== "in_progress" && status !== "complete")
+        if (
+          status !== "ready" &&
+          status !== "in_progress" &&
+          status !== "complete"
+        )
           return HttpResponse.json(
             { error: "this tab is not ready to submit" },
             { status: 409 },
