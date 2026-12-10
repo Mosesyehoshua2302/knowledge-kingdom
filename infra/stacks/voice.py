@@ -93,7 +93,7 @@ def voice_function(scope, fn_id: str, handler: str, role: iam.Role, env: dict, t
 
 
 class VoiceApi(Construct):
-    """submit_answer, request_hint, list_cards and delete_audio.
+    """submit_answer, request_hint, submit_tab, list_cards and delete_audio.
 
     Each function has its own handler role and tenant role. A request assumes the tenant role
     with the caller's Cognito `sub` as the `user_id` tag, so IAM limits S3 and DynamoDB to
@@ -147,6 +147,11 @@ class VoiceApi(Construct):
         iam_helpers.grant_key(tenant, key, ["kms:GenerateDataKey", "kms:Decrypt"])
         self.request_hint = make("Hint", "request_hint", role, tenant, 15)
 
+        # POST /sessions/{id}/tabs/{tab}/submit: locks one tab of the user's own session and scores it in code.
+        role, tenant = pair("SubmitTab")
+        iam_helpers.grant_tenant_table(tenant, session_state, ["dynamodb:GetItem", "dynamodb:UpdateItem"])
+        iam_helpers.grant_key(tenant, key, ["kms:GenerateDataKey", "kms:Decrypt"])
+        self.submit_tab = make("SubmitTab", "submit_tab", role, tenant, 15)
         # GET /sessions/{id}/tabs/{tab}/cards (with optional Polly prompt audio)
         role, tenant = pair("Cards")
         iam_helpers.grant_tenant_table(tenant, session_state, ["dynamodb:GetItem"])

@@ -113,12 +113,12 @@ def test_audio_tag_matches_the_service():
 
 def test_answer_hint_and_cards_routes_call_lambda_and_no_route_was_added(templates):
     # the ten from the first build plus the approved tab retry and grades list routes (tech.md 2.4)
-    assert len(ROUTES) == 13
+    assert len(ROUTES) == 14
     methods = templates["api"].find_resources("AWS::ApiGateway::Method")
     proxied = [m for m in methods.values() if m["Properties"]["Integration"]["Type"] == "AWS_PROXY"]
     # the grade route joined in spec 08, then tab retry, then the session list, grades list and index refresh in spec 09,
-    # then DELETE /profile
-    assert len(proxied) == 13
+    # then DELETE /profile, then tab submit
+    assert len(proxied) == 14
     assert sum(1 for m in methods.values() if m["Properties"]["HttpMethod"] != "OPTIONS") == len(ROUTES)
 
 
@@ -129,6 +129,22 @@ def test_answer_tenant_role_writes_only_the_callers_audio(templates):
     assert "${aws:PrincipalTag/user_id}/audio/*" in json.dumps(puts[0]["Resource"])
     assert "s3:PutObjectTagging" in _as_list(puts[0]["Action"])
     assert not any("s3:GetObject" in _as_list(s["Action"]) for s in stmts)
+
+
+def test_submit_tab_tenant_role_reads_and_updates_only_the_callers_rows(templates):
+    stmts = _statements(templates["api"], "SubmitTabTenantRole")
+    actions = sorted(a for s in stmts for a in _as_list(s["Action"]))
+    assert actions == ["dynamodb:GetItem", "dynamodb:UpdateItem", "kms:Decrypt", "kms:GenerateDataKey"]
+    table = [s for s in stmts if any(a.startswith("dynamodb:") for a in _as_list(s["Action"]))]
+    assert table and all(
+        s["Condition"] == {"ForAllValues:StringEquals": {"dynamodb:LeadingKeys": ["${aws:PrincipalTag/user_id}"]}} for s in table
+    )
+
+
+def test_submit_route_calls_its_own_function(templates):
+    methods = templates["api"].find_resources("AWS::ApiGateway::Method")
+    uris = [json.dumps(m["Properties"]["Integration"].get("Uri")) for m in methods.values() if m["Properties"]["HttpMethod"] == "POST"]
+    assert any("SubmitTabFn" in u for u in uris)
 
 
 def test_hint_tenant_role_has_no_s3(templates):
