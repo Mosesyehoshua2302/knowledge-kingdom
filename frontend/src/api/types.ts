@@ -131,6 +131,22 @@ export interface SessionModeResponse {
   mode: Mode;
 }
 
+/** Longest session title the API accepts, in characters. */
+export const MAX_TITLE_CHARS = 80;
+
+/** 200 from PATCH /sessions/{id} with a title. A mode sent in the same request comes back too. */
+export interface SessionRenameResponse {
+  session_id: string;
+  title: string;
+  mode?: Mode;
+}
+
+/** 202 from DELETE /sessions/{id}. The session's data is removed in the background. */
+export interface DeleteSessionResponse {
+  session_id: string;
+  status: "deleting";
+}
+
 /**
  * One row of GET /sessions, newest first. Summary fields only: a past session reloads
  * through the cards route, one tab at a time.
@@ -139,6 +155,8 @@ export interface SessionSummary {
   session_id: string;
   job_title: string;
   company: string;
+  /** A name the user gave the session. The picker falls back to "job title at company". */
+  title?: string;
   last_active_at: string;
   mode?: Mode;
   /** Shown in the picker when the route sends it. */

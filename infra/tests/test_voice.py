@@ -113,12 +113,12 @@ def test_audio_tag_matches_the_service():
 
 def test_answer_hint_and_cards_routes_call_lambda_and_no_route_was_added(templates):
     # the ten from the first build plus the approved tab retry and grades list routes (tech.md 2.4)
-    assert len(ROUTES) == 12
+    assert len(ROUTES) == 13
     methods = templates["api"].find_resources("AWS::ApiGateway::Method")
     proxied = [m for m in methods.values() if m["Properties"]["Integration"]["Type"] == "AWS_PROXY"]
     # the grade route joined in spec 08, then tab retry, then the session list, grades list and index refresh in spec 09,
     # then DELETE /profile
-    assert len(proxied) == 12
+    assert len(proxied) == 13
     assert sum(1 for m in methods.values() if m["Properties"]["HttpMethod"] != "OPTIONS") == len(ROUTES)
 
 

@@ -16,7 +16,7 @@ NEW_STATUS = {"cleared": "cleared", "failed": "failed", "follow_up": "in_progres
 MAX_TOPICS = 10
 MAX_TOPIC_CHARS = 80
 _TRIES = 5
-_ROW = "attribute_exists(user_id) AND attribute_exists(session_id)"
+_ROW = state._ROW_EXISTS
 
 
 def now() -> str:

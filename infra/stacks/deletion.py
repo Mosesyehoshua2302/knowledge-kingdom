@@ -38,11 +38,18 @@ STOPPED_MACHINES = ("ProvisionSession", "GradeSession", "EvaluateAnswer")
 # A step that fails for any reason is tried again, because every step only removes what is left.
 STEP_RETRY = dict(errors=["States.ALL"], max_attempts=3, backoff_rate=2, interval=cdk.Duration.seconds(5))
 STEP_TIMEOUT = cdk.Duration.seconds(330)
+# EvaluateAnswer polls Transcribe for up to ten minutes (120 polls, 5 seconds apart). One more minute covers a
+# StartTranscription call that was mid-flight when the run was stopped.
+TRANSCRIBE_WAIT = cdk.Duration.minutes(11)
 LAMBDA_TIMEOUT = cdk.Duration.seconds(300)
 
 
 def state_machine_name(cfg: Config) -> str:
     return f"{cfg.prefix}-DeleteProfile"
+
+
+def session_state_machine_name(cfg: Config) -> str:
+    return f"{cfg.prefix}-DeleteSession"
 
 
 def _source_hash() -> str:
@@ -100,7 +107,16 @@ def deletion_function(scope, fn_id: str, handler: str, role: iam.Role, env: dict
 class DeletionApi(Construct):
     """DELETE /profile. Starts the DeleteProfile run for the caller. No data access of its own."""
 
-    def __init__(self, scope: Construct, construct_id: str, *, cfg: Config, boundary: iam.IManagedPolicy) -> None:
+    def __init__(
+        self,
+        scope: Construct,
+        construct_id: str,
+        *,
+        cfg: Config,
+        key: kms.IKey,
+        session_state: dynamodb.ITable,
+        boundary: iam.IManagedPolicy,
+    ) -> None:
         super().__init__(scope, construct_id)
         stack = cdk.Stack.of(self)
         role = iam_helpers.new_role(stack, "DeleteStartRole", iam.ServicePrincipal("lambda.amazonaws.com"), boundary)
@@ -117,6 +133,38 @@ class DeletionApi(Construct):
         )
         self.start_deletion = deletion_function(
             stack, "StartDeletionFn", "start_deletion", role, {"DELETE_STATE_MACHINE_ARN": machine}, cdk.Duration.seconds(30)
+        )
+
+        # DELETE /sessions/{id}: flags the caller's own session row under a tenant role, then starts DeleteSession.
+        session_role = iam_helpers.new_role(stack, "DeleteSessionStartRole", iam.ServicePrincipal("lambda.amazonaws.com"), boundary)
+        session_tenant = iam_helpers.new_tenant_role(stack, "DeleteSessionStartTenantRole", session_role, boundary)
+        iam_helpers.grant_tenant_table(session_tenant, session_state, ["dynamodb:UpdateItem"])
+        iam_helpers.grant_key(session_tenant, key, ["kms:Decrypt", "kms:GenerateDataKey"])
+        session_machine = (
+            f"arn:{stack.partition}:states:{stack.region}:{stack.account}:stateMachine:{session_state_machine_name(cfg)}"
+        )
+        session_runs = (
+            f"arn:{stack.partition}:states:{stack.region}:{stack.account}:execution:{session_state_machine_name(cfg)}:*"
+        )
+        session_role.add_to_principal_policy(iam.PolicyStatement(actions=["states:StartExecution"], resources=[session_machine]))
+        session_role.add_to_principal_policy(iam.PolicyStatement(actions=["states:DescribeExecution"], resources=[session_runs]))
+        acknowledge(
+            session_role,
+            "AwsSolutions-IAM5",
+            "Log writes end in ':*' because Lambda names the log streams. The execution grant covers runs of the one "
+            "DeleteSession machine, whose names are a hash of the user id and session id.",
+        )
+        self.start_session_deletion = deletion_function(
+            stack,
+            "StartSessionDeletionFn",
+            "start_session_deletion",
+            session_role,
+            {
+                "DELETE_SESSION_STATE_MACHINE_ARN": session_machine,
+                "SESSION_TABLE": session_state.table_name,
+                "TENANT_ROLE_ARN": session_tenant.role_arn,
+            },
+            cdk.Duration.seconds(30),
         )
 
 
@@ -196,6 +244,7 @@ class DeletionStack(cdk.Stack):
             )
         }
         self._build_state_machine(cfg, key, boundary)
+        self._build_session_machine(cfg, key, boundary)
 
     def _task(self, state_id: str, name: str, payload: dict, result_path) -> tasks.LambdaInvoke:
         task = tasks.LambdaInvoke(
@@ -264,6 +313,89 @@ class DeletionStack(cdk.Stack):
             timeout=cdk.Duration.minutes(30),
             tracing_enabled=True,
             # The input holds the user id, so execution data stays out of the logs.
+            logs=sfn.LogOptions(destination=log_group, level=sfn.LogLevel.ALL, include_execution_data=False),
+        )
+        acknowledge(
+            sm_role,
+            "AwsSolutions-IAM5",
+            "Invoke grants cover each function's versions (':*'). Log delivery and X-Ray actions do not support resource-level ARNs.",
+        )
+
+    def _build_session_machine(self, cfg: Config, key: kms.IKey, boundary) -> None:
+        """DeleteSession: the same step functions as DeleteProfile, scoped to one session.
+
+        Every step gets user_id and session_id. The rows go last, so the session row with its deleting flag
+        lasts until everything else is gone and a repeat request still finds the run. No sockets or profile row.
+        """
+        J = sfn.JsonPath
+        who = {"user_id": J.string_at("$.user_id"), "session_id": J.string_at("$.session_id")}
+        stop, files, sweep, vectors, rows = steps = [
+            self._task("SessionStopExecutions", "stop_executions", who, "$.stop"),
+            self._task("SessionDeleteFiles", "delete_files", who, "$.files"),
+            # Same step again after the wait, for transcripts a stopped answer run's Transcribe job wrote late.
+            self._task("SessionSweepFiles", "delete_files", who, "$.sweep"),
+            self._task("SessionDeleteVectors", "delete_vectors", who, "$.vectors"),
+            self._task("SessionDeleteRows", "delete_rows", who, "$.rows"),
+        ]
+        # The failure record carries no input, so no user data reaches it.
+        failed = self._task("SessionRecordFailure", "record_failure", {"kind": "session"}, J.DISCARD)
+        failed.next(sfn.Fail(self, "SessionDeletionFailed", error="DeletionFailed", cause="A deletion step did not finish"))
+        done = self._task(
+            "SessionRecordCompletion",
+            "record_completion",
+            {
+                "kind": "session",
+                "counts": {
+                    "stopped": J.number_at("$.stop.stopped"),
+                    "sessions": J.number_at("$.rows.sessions"),
+                    "grades": J.number_at("$.rows.grades"),
+                    "files": J.number_at("$.files.files"),
+                    "late_files": J.number_at("$.sweep.files"),
+                    "chunks": J.number_at("$.vectors.chunks"),
+                },
+            },
+            J.DISCARD,
+        )
+        done.add_retry(**STEP_RETRY)
+        done.add_catch(failed, errors=["States.ALL"], result_path=J.DISCARD)
+        for step in steps:
+            if step.id == "SessionDeleteVectors":
+                step.add_retry(errors=["ResyncBusy"], max_attempts=8, backoff_rate=1.5, interval=cdk.Duration.seconds(30))
+            step.add_retry(**STEP_RETRY)
+            step.add_catch(failed, errors=["States.ALL"], result_path=J.DISCARD)
+        # Stopping an answer run does not stop its Transcribe job, which can still write a transcript after
+        # SessionDeleteFiles. Wait until that job can no longer write, then clear the session's files again.
+        # The row keeps its deleting flag through the wait, so the session stays hidden and a repeat is a 202.
+        wait = sfn.Wait(self, "SessionWaitForTranscribe", time=sfn.WaitTime.duration(TRANSCRIBE_WAIT))
+        no_late = sfn.Pass(self, "SessionNoLateFiles", result=sfn.Result.from_object({"files": 0}), result_path="$.sweep")
+        wait.next(sweep)
+        sweep.next(vectors)
+        no_late.next(vectors)
+        answered = (
+            sfn.Choice(self, "SessionAnswerStopped")
+            .when(sfn.Condition.boolean_equals("$.stop.answers", True), wait)
+            .otherwise(no_late)
+        )
+        stop.next(files).next(answered)
+        vectors.next(rows).next(done).next(sfn.Succeed(self, "SessionDone"))
+        chain = sfn.Chain.start(stop)
+        failed.add_catch(
+            sfn.Fail(self, "SessionDeletionFailedUnrecorded", error="DeletionFailed", cause="A deletion step did not finish"),
+            errors=["States.ALL"],
+            result_path=J.DISCARD,
+        )
+        log_group = logs.LogGroup(self, "SessionMachineLogs", retention=logs.RetentionDays.ONE_MONTH, encryption_key=key)
+        sm_role = iam_helpers.new_role(self, "DeleteSessionMachineRole", iam.ServicePrincipal("states.amazonaws.com"), boundary)
+        self.session_state_machine = sfn.StateMachine(
+            self,
+            "DeleteSession",
+            state_machine_name=session_state_machine_name(cfg),
+            definition_body=sfn.DefinitionBody.from_chainable(chain),
+            role=sm_role,
+            # Room for the Transcribe wait plus the sync retries.
+            timeout=cdk.Duration.minutes(45),
+            tracing_enabled=True,
+            # The input holds the user and session ids, so execution data stays out of the logs.
             logs=sfn.LogOptions(destination=log_group, level=sfn.LogLevel.ALL, include_execution_data=False),
         )
         acknowledge(

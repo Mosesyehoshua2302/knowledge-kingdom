@@ -58,6 +58,27 @@ def user_id_from_event(event: dict) -> str:
     return sub
 
 
+_SESSION_ID = re.compile(r"^[A-Za-z0-9._-]{1,100}$")
+
+
+def valid_session_id(value) -> bool:
+    # A name made only of dots is refused, so no prefix built from it can look like a parent folder.
+    return isinstance(value, str) and bool(_SESSION_ID.match(value)) and value.strip(".") != ""
+
+
+def require_session_id(value) -> str:
+    """The session id from the execution input or the path, checked before any key or prefix is built from it."""
+    if not valid_session_id(value):
+        raise ValueError("invalid session_id")
+    return value
+
+
+def session_execution_name(user_id: str, session_id: str, attempt: str = "") -> str:
+    """Like execution_name, for one session. The hash covers both ids, so neither appears in the name."""
+    digest = "sdel-" + hashlib.sha256(f"{user_id}\n{session_id}".encode()).hexdigest()[:48]
+    return f"{digest}-{attempt}" if attempt else digest
+
+
 def execution_name(user_id: str, attempt: str = "") -> str:
     """Stable name from a hash of the user id, so a repeat request finds the same run and no
     execution name or history entry carries the id itself. `attempt` is added only when an

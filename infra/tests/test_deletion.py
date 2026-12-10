@@ -75,9 +75,11 @@ def test_machine_name_and_logs_keep_the_input_out(templates):
 def test_delete_profile_route_calls_the_start_lambda_not_a_stub(templates):
     methods = templates["api"].find_resources("AWS::ApiGateway::Method")
     delete = [m for m in methods.values() if m["Properties"]["HttpMethod"] == "DELETE"]
-    assert len(delete) == 1
-    assert delete[0]["Properties"]["Integration"]["Type"] == "AWS_PROXY"
-    assert delete[0]["Properties"]["AuthorizationType"] == "COGNITO_USER_POOLS"
+    # DELETE /profile and DELETE /sessions/{id}
+    assert len(delete) == 2
+    for m in delete:
+        assert m["Properties"]["Integration"]["Type"] == "AWS_PROXY"
+        assert m["Properties"]["AuthorizationType"] == "COGNITO_USER_POOLS"
 
 
 def test_start_role_can_only_start_and_describe_the_delete_machine(templates):

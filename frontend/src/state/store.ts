@@ -3,6 +3,7 @@
 // the user just received, hint text, answers on their way).
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { ApiError, type Api, type JdInput } from "../api/client";
+import { sessionLabel } from "./sessionLabel";
 import {
   TAB_LABELS,
   TABS,
@@ -130,6 +131,13 @@ export interface AppActions {
   refreshTab(tab: Tab): Promise<void>;
   refreshAll(): Promise<void>;
   changeMode(mode: Mode): Promise<void>;
+  /** Names a session. Throws the server's message when the title is refused, so the dialog can show it. */
+  renameSession(id: string, title: string): Promise<void>;
+  /**
+   * Deletes a session. Resolves when the server has accepted it (202). If it was the open one, the next
+   * most recent session opens, or the onboarding page shows when none is left.
+   */
+  deleteSession(id: string): Promise<void>;
   requestHint(card: CardView): Promise<void>;
   submitAnswer(card: CardView, recording: Recording): Promise<void>;
   nextCard(tab: Tab, to?: string | null): void;
@@ -461,6 +469,47 @@ export function createAppStore(
         }
       },
 
+      async renameSession(id, title) {
+        const out = await api.renameSession(id, title);
+        const stamp = new Date().toISOString();
+        set((s) => ({
+          sessions: s.sessions
+            .map((row) =>
+              row.session_id === id
+                ? { ...row, title: out.title, last_active_at: stamp }
+                : row,
+            )
+            .sort((a, b) => b.last_active_at.localeCompare(a.last_active_at)),
+        }));
+      },
+      async deleteSession(id) {
+        const gone = get().sessions.find((s) => s.session_id === id);
+        try {
+          await api.deleteSession(id);
+        } catch (e) {
+          // 404: it is already gone, which is what was asked for.
+          if (!(e instanceof ApiError && e.status === 404)) throw e;
+        }
+        const left = get().sessions.filter((s) => s.session_id !== id);
+        if (get().sessionId === id) {
+          // Close only the deleted session's view. Everything else the user has stays.
+          stopWatching();
+          set({
+            ...initial(),
+            sessions: left,
+            sessionsLoaded: true,
+            toasts: get().toasts,
+          });
+          const next = left[0];
+          if (next) await get().selectSession(next.session_id);
+        } else {
+          set({ sessions: left });
+        }
+        get().pushToast(
+          "info",
+          `Deleted ${gone ? sessionLabel(gone) : "the session"}.`,
+        );
+      },
       async requestHint(card) {
         const id = get().sessionId;
         if (!id) return;

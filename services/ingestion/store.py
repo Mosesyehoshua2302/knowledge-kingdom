@@ -6,7 +6,7 @@ from .common import env
 
 
 SESSION_HISTORY_INDEX = "user_id-last_active_at-index"
-SUMMARY_FIELDS = ("session_id", "job_title", "company", "mode", "last_active_at", "tab_status", "pending_index_version")
+SUMMARY_FIELDS = ("session_id", "job_title", "company", "title", "mode", "last_active_at", "tab_status", "pending_index_version")
 
 
 def now() -> str:
@@ -101,7 +101,8 @@ def put_session(user_id: str, session_id: str, item: dict) -> None:
 
 def get_session(user_id: str, session_id: str) -> dict:
     _check(user_id, session_id)
-    return _sessions().get_item(Key={"user_id": user_id, "session_id": session_id}).get("Item", {})
+    row = _sessions().get_item(Key={"user_id": user_id, "session_id": session_id}).get("Item", {})
+    return {} if row.get("deleting") else row
 
 
 def list_sessions(user_id: str) -> list[dict]:
@@ -124,6 +125,8 @@ def list_sessions(user_id: str) -> list[dict]:
             break
     out = []
     for item in items:
+        if item.get("deleting"):
+            continue
         row = {k: item[k] for k in SUMMARY_FIELDS if k in item}
         if "pending_index_version" in row:
             row["pending_index_version"] = int(row["pending_index_version"])
@@ -144,7 +147,7 @@ def sessions_waiting_for_provisioning(user_id: str) -> list[dict]:
         if start:
             kwargs["ExclusiveStartKey"] = start
         page = sessions.query(**kwargs)
-        out.extend(i for i in page.get("Items", []) if i.get("index_status") == "ready" and not i.get("tab_status"))
+        out.extend(i for i in page.get("Items", []) if i.get("index_status") == "ready" and not i.get("tab_status") and not i.get("deleting"))
         start = page.get("LastEvaluatedKey")
         if not start:
             return out
@@ -161,7 +164,7 @@ def set_index_version_if_unset(user_id: str, session_id: str, version: int) -> i
         sessions.update_item(
             Key={"user_id": user_id, "session_id": session_id},
             UpdateExpression="SET index_version = :v",
-            ConditionExpression="attribute_exists(session_id) AND (attribute_not_exists(index_version) OR index_version < :one)",
+            ConditionExpression="attribute_exists(session_id) AND attribute_not_exists(deleting) AND (attribute_not_exists(index_version) OR index_version < :one)",
             ExpressionAttributeValues={":v": version, ":one": 1},
         )
         return version
@@ -200,7 +203,7 @@ def set_pending_index_version(user_id: str, version: int) -> int:
                 Key={"user_id": user_id, "session_id": item["session_id"]},
                 UpdateExpression="SET pending_index_version = :v",
                 ConditionExpression=(
-                    "attribute_exists(session_id) AND index_version < :v "
+                    "attribute_exists(session_id) AND attribute_not_exists(deleting) AND index_version < :v "
                     "AND (attribute_not_exists(pending_index_version) OR pending_index_version < :v)"
                 ),
                 ExpressionAttributeValues={":v": version},
@@ -228,7 +231,7 @@ def refresh_index_version(user_id: str, session_id: str) -> int:
         sessions.update_item(
             Key={"user_id": user_id, "session_id": session_id},
             UpdateExpression="SET index_version = :v REMOVE pending_index_version",
-            ConditionExpression="attribute_exists(session_id) AND index_version < :v",
+            ConditionExpression="attribute_exists(session_id) AND attribute_not_exists(deleting) AND index_version < :v",
             ExpressionAttributeValues={":v": newest},
         )
     except sessions.meta.client.exceptions.ConditionalCheckFailedException:
@@ -246,6 +249,6 @@ def set_session_status(user_id: str, session_id: str, status: str, reason: str =
     _sessions().update_item(
         Key={"user_id": user_id, "session_id": session_id},
         UpdateExpression=expr,
-        ConditionExpression="attribute_exists(session_id)",
+        ConditionExpression="attribute_exists(session_id) AND attribute_not_exists(deleting)",
         ExpressionAttributeValues=values,
     )

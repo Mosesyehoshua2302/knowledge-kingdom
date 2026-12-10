@@ -25,6 +25,33 @@ describe("api client", () => {
     expect(init.headers.Authorization).toBe("tok");
   });
 
+  it("renames with PATCH {title} and deletes with DELETE and no body, both on the session path", async () => {
+    const fetchImpl = fetchReturning(200, { session_id: "s 1", title: "Acme" });
+    const api = createApi({
+      baseUrl: "https://api.test/v1",
+      getToken: async () => "tok",
+      fetchImpl,
+    });
+    await api.renameSession("s 1", "Acme");
+    const [url, init] = fetchImpl.mock.calls[0]!;
+    expect(url).toBe("https://api.test/v1/sessions/s%201");
+    expect(init.method).toBe("PATCH");
+    expect(JSON.parse(init.body)).toEqual({ title: "Acme" });
+    const gone = fetchReturning(202, { session_id: "s 1", status: "deleting" });
+    const del = createApi({
+      baseUrl: "https://api.test/v1",
+      getToken: async () => "tok",
+      fetchImpl: gone,
+    });
+    expect(await del.deleteSession("s 1")).toEqual({
+      session_id: "s 1",
+      status: "deleting",
+    });
+    const [delUrl, delInit] = gone.mock.calls[0]!;
+    expect(delUrl).toBe("https://api.test/v1/sessions/s%201");
+    expect(delInit.method).toBe("DELETE");
+    expect(delInit.body).toBeUndefined();
+  });
   it("creates a session from pasted text or from a file", async () => {
     const fetchImpl = fetchReturning(202, { session_id: "s" });
     const api = createApi({

@@ -5,7 +5,7 @@ import os
 import time
 
 from . import aws, notify, retention, store
-from .common import JD_VERSION, IngestionError, chunk_key, env, parse_upload_key
+from .common import JD_VERSION, IngestionError, chunk_key, chunk_root, env, parse_upload_key
 from .extract import extract_text
 from .split import Chunk, split_jd, split_resume
 
@@ -83,12 +83,18 @@ def finish(user_id: str, target: dict, ok: bool, reason: str = "") -> None:
             notify.push(user_id, "index_failed", {"source_type": "resume", "version": v})
     else:
         sid = target["session_id"]
-        if ok:
-            store.set_session_status(user_id, sid, "ready")
-            _start_provisioning(user_id, sid)
-        else:
-            store.set_session_status(user_id, sid, "failed", reason)
-            notify.push(user_id, "index_failed", {"source_type": "jd", "session_id": sid})
+        try:
+            if ok:
+                store.set_session_status(user_id, sid, "ready")
+                _start_provisioning(user_id, sid)
+            else:
+                store.set_session_status(user_id, sid, "failed", reason)
+                notify.push(user_id, "index_failed", {"source_type": "jd", "session_id": sid})
+        except Exception as exc:
+            if getattr(exc, "response", {}).get("Error", {}).get("Code") != "ConditionalCheckFailedException":
+                raise
+            # The session was deleted while it was being indexed. Nothing to record, and no orphan files stay.
+            _drop_session_chunks(user_id, sid)
 
 
 def _remember_refresh(user_id: str, version: int) -> None:
@@ -165,6 +171,20 @@ def _start_cleanup(user_id: str) -> None:
     )
 
 
+def _drop_session_chunks(user_id: str, session_id: str) -> None:
+    """Remove a session's chunk files and start a sync so the Knowledge Base drops their vectors."""
+    s3, bucket, prefix = aws.s3(), env("DOCS_BUCKET"), chunk_root(user_id, "jd", session_id)
+    while True:
+        keys = [{"Key": o["Key"]} for o in s3.list_objects_v2(Bucket=bucket, Prefix=prefix).get("Contents", [])]
+        if not keys:
+            break
+        s3.delete_objects(Bucket=bucket, Delete={"Objects": keys, "Quiet": True})
+    try:
+        aws.bedrock_agent().start_ingestion_job(knowledgeBaseId=env("KNOWLEDGE_BASE_ID"), dataSourceId=env("DATA_SOURCE_ID"))
+    except Exception:
+        log.info("could not start a sync after dropping chunks of a deleted session")
+
+
 def process_object(key: str, remaining_ms, last_attempt: bool = False) -> str:
     """Index one uploaded document. Returns what happened, for logs and tests."""
     target = parse_upload_key(key)
@@ -185,6 +205,10 @@ def process_object(key: str, remaining_ms, last_attempt: bool = False) -> str:
         if not chunks:
             raise IngestionError(422, "no sections found to index")
         write_chunks(user_id, chunks)
+        if target["kind"] == "jd" and not store.get_session(user_id, target["session_id"]):
+            # The session was deleted while its JD was being split. Take the chunk files back so none are orphaned.
+            _drop_session_chunks(user_id, target["session_id"])
+            return "ignored"
         ok, reason = run_ingestion(remaining_ms)
     except Retry as exc:
         if not last_attempt:

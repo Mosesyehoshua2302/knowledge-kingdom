@@ -595,6 +595,316 @@
       "Type": "AWS::Logs::LogGroup",
       "UpdateReplacePolicy": "Retain"
     },
+    "DeleteSession3E69A151": {
+      "DeletionPolicy": "Delete",
+      "DependsOn": [
+        "DeleteSessionMachineRoleDefaultPolicyEE3783ED",
+        "DeleteSessionMachineRoleA9C26219"
+      ],
+      "Properties": {
+        "DefinitionString": {
+          "Fn::Join": [
+            "",
+            [
+              "{\"StartAt\":\"SessionStopExecutions\",\"States\":{\"SessionStopExecutions\":{\"Next\":\"SessionDeleteFiles\",\"Retry\":[{\"ErrorEquals\":[\"States.ALL\"],\"IntervalSeconds\":5,\"MaxAttempts\":3,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"SessionRecordFailure\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":\"$.stop\",\"Resource\":\"",
+              {
+                "Fn::GetAtt": [
+                  "StopExecutionsFn0DC9B411",
+                  "Arn"
+                ]
+              },
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\"}},\"SessionDeleteFiles\":{\"Next\":\"SessionAnswerStopped\",\"Retry\":[{\"ErrorEquals\":[\"States.ALL\"],\"IntervalSeconds\":5,\"MaxAttempts\":3,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"SessionRecordFailure\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":\"$.files\",\"Resource\":\"",
+              {
+                "Fn::GetAtt": [
+                  "DeleteFilesFnF2A7E999",
+                  "Arn"
+                ]
+              },
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\"}},\"SessionAnswerStopped\":{\"Type\":\"Choice\",\"Choices\":[{\"Variable\":\"$.stop.answers\",\"BooleanEquals\":true,\"Next\":\"SessionWaitForTranscribe\"}],\"Default\":\"SessionNoLateFiles\"},\"SessionNoLateFiles\":{\"Type\":\"Pass\",\"Result\":{\"files\":0},\"ResultPath\":\"$.sweep\",\"Next\":\"SessionDeleteVectors\"},\"SessionDeleteVectors\":{\"Next\":\"SessionDeleteRows\",\"Retry\":[{\"ErrorEquals\":[\"ResyncBusy\"],\"IntervalSeconds\":30,\"MaxAttempts\":8,\"BackoffRate\":1.5},{\"ErrorEquals\":[\"States.ALL\"],\"IntervalSeconds\":5,\"MaxAttempts\":3,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"SessionRecordFailure\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":\"$.vectors\",\"Resource\":\"",
+              {
+                "Fn::GetAtt": [
+                  "DeleteVectorsFnDBD6DB37",
+                  "Arn"
+                ]
+              },
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\"}},\"SessionSweepFiles\":{\"Next\":\"SessionDeleteVectors\",\"Retry\":[{\"ErrorEquals\":[\"States.ALL\"],\"IntervalSeconds\":5,\"MaxAttempts\":3,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"SessionRecordFailure\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":\"$.sweep\",\"Resource\":\"",
+              {
+                "Fn::GetAtt": [
+                  "DeleteFilesFnF2A7E999",
+                  "Arn"
+                ]
+              },
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\"}},\"SessionWaitForTranscribe\":{\"Type\":\"Wait\",\"Seconds\":660,\"Next\":\"SessionSweepFiles\"},\"SessionRecordFailure\":{\"Next\":\"SessionDeletionFailed\",\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"SessionDeletionFailedUnrecorded\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":null,\"Resource\":\"",
+              {
+                "Fn::GetAtt": [
+                  "RecordFailureFnBF765F90",
+                  "Arn"
+                ]
+              },
+              "\",\"Parameters\":{\"kind\":\"session\"}},\"SessionRecordCompletion\":{\"Next\":\"SessionDone\",\"Retry\":[{\"ErrorEquals\":[\"States.ALL\"],\"IntervalSeconds\":5,\"MaxAttempts\":3,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"SessionRecordFailure\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":null,\"Resource\":\"",
+              {
+                "Fn::GetAtt": [
+                  "RecordCompletionFn24E24F61",
+                  "Arn"
+                ]
+              },
+              "\",\"Parameters\":{\"kind\":\"session\",\"counts\":{\"stopped.$\":\"$.stop.stopped\",\"sessions.$\":\"$.rows.sessions\",\"grades.$\":\"$.rows.grades\",\"files.$\":\"$.files.files\",\"late_files.$\":\"$.sweep.files\",\"chunks.$\":\"$.vectors.chunks\"}}},\"SessionDeleteRows\":{\"Next\":\"SessionRecordCompletion\",\"Retry\":[{\"ErrorEquals\":[\"States.ALL\"],\"IntervalSeconds\":5,\"MaxAttempts\":3,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"SessionRecordFailure\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":\"$.rows\",\"Resource\":\"",
+              {
+                "Fn::GetAtt": [
+                  "DeleteRowsFnFE69965D",
+                  "Arn"
+                ]
+              },
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\"}},\"SessionDone\":{\"Type\":\"Succeed\"},\"SessionDeletionFailed\":{\"Type\":\"Fail\",\"Error\":\"DeletionFailed\",\"Cause\":\"A deletion step did not finish\"},\"SessionDeletionFailedUnrecorded\":{\"Type\":\"Fail\",\"Error\":\"DeletionFailed\",\"Cause\":\"A deletion step did not finish\"}},\"TimeoutSeconds\":2700}"
+            ]
+          ]
+        },
+        "LoggingConfiguration": {
+          "Destinations": [
+            {
+              "CloudWatchLogsLogGroup": {
+                "LogGroupArn": {
+                  "Fn::GetAtt": [
+                    "SessionMachineLogs64199E06",
+                    "Arn"
+                  ]
+                }
+              }
+            }
+          ],
+          "IncludeExecutionData": false,
+          "Level": "ALL"
+        },
+        "RoleArn": {
+          "Fn::GetAtt": [
+            "DeleteSessionMachineRoleA9C26219",
+            "Arn"
+          ]
+        },
+        "StateMachineName": "interview-coach-dev-DeleteSession",
+        "TracingConfiguration": {
+          "Enabled": true
+        }
+      },
+      "Type": "AWS::StepFunctions::StateMachine",
+      "UpdateReplacePolicy": "Delete"
+    },
+    "DeleteSessionMachineRoleA9C26219": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "states.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PermissionsBoundary": {
+          "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputRefRoleBoundary507E8DE008147A7C"
+        }
+      },
+      "Type": "AWS::IAM::Role"
+    },
+    "DeleteSessionMachineRoleDefaultPolicyEE3783ED": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "StopExecutionsFn0DC9B411",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "StopExecutionsFn0DC9B411",
+                          "Arn"
+                        ]
+                      },
+                      ":*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "DeleteFilesFnF2A7E999",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "DeleteFilesFnF2A7E999",
+                          "Arn"
+                        ]
+                      },
+                      ":*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "DeleteVectorsFnDBD6DB37",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "DeleteVectorsFnDBD6DB37",
+                          "Arn"
+                        ]
+                      },
+                      ":*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "RecordFailureFnBF765F90",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "RecordFailureFnBF765F90",
+                          "Arn"
+                        ]
+                      },
+                      ":*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "RecordCompletionFn24E24F61",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "RecordCompletionFn24E24F61",
+                          "Arn"
+                        ]
+                      },
+                      ":*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "DeleteRowsFnFE69965D",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "DeleteRowsFnFE69965D",
+                          "Arn"
+                        ]
+                      },
+                      ":*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": [
+                "logs:CreateLogDelivery",
+                "logs:GetLogDelivery",
+                "logs:UpdateLogDelivery",
+                "logs:DeleteLogDelivery",
+                "logs:ListLogDeliveries",
+                "logs:PutResourcePolicy",
+                "logs:DescribeResourcePolicies",
+                "logs:DescribeLogGroups"
+              ],
+              "Effect": "Allow",
+              "Resource": "*"
+            },
+            {
+              "Action": [
+                "xray:PutTraceSegments",
+                "xray:PutTelemetryRecords",
+                "xray:GetSamplingRules",
+                "xray:GetSamplingTargets"
+              ],
+              "Effect": "Allow",
+              "Resource": "*"
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "DeleteSessionMachineRoleDefaultPolicyEE3783ED",
+        "Roles": [
+          {
+            "Ref": "DeleteSessionMachineRoleA9C26219"
+          }
+        ]
+      },
+      "Type": "AWS::IAM::Policy"
+    },
     "DeleteVectorsFnDBD6DB37": {
       "DependsOn": [
         "DeletionWorkerRoleDefaultPolicy64A4DE74",
@@ -1164,6 +1474,17 @@
     "RecordFailureFnLogs60AFE537": {
       "DeletionPolicy": "Retain",
       "Properties": {
+        "RetentionInDays": 30
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "SessionMachineLogs64199E06": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "KmsKeyId": {
+          "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttDataKey17AFBB84ArnCE2A1BC6"
+        },
         "RetentionInDays": 30
       },
       "Type": "AWS::Logs::LogGroup",

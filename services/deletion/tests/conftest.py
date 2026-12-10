@@ -13,6 +13,7 @@ KB, DS = "kb-1", "ds-1"
 REGION, ACCOUNT = "us-east-1", "111111111111"
 MACHINES = [f"arn:aws:states:{REGION}:{ACCOUNT}:stateMachine:ic-{n}" for n in ("ProvisionSession", "GradeSession", "EvaluateAnswer")]
 DELETE_MACHINE = f"arn:aws:states:{REGION}:{ACCOUNT}:stateMachine:ic-DeleteProfile"
+DELETE_SESSION_MACHINE = f"arn:aws:states:{REGION}:{ACCOUNT}:stateMachine:ic-DeleteSession"
 
 ENV = {
     "AWS_DEFAULT_REGION": REGION,
@@ -28,6 +29,7 @@ ENV = {
     "DATA_SOURCE_ID": DS,
     "WORKFLOW_ARNS": ",".join(MACHINES),
     "DELETE_STATE_MACHINE_ARN": DELETE_MACHINE,
+    "DELETE_SESSION_STATE_MACHINE_ARN": DELETE_SESSION_MACHINE,
 }
 
 # What each user owns. Keys cover every folder the product writes.
@@ -80,9 +82,9 @@ class FakeSteps:
         self.status = {}  # execution arn -> status, for the delete machine's own runs
         self.names = set()
 
-    def add_run(self, machine, user_id, name):
+    def add_run(self, machine, user_id, name, session_id="s1"):
         arn = machine.replace(":stateMachine:", ":execution:") + ":" + name
-        self.running[machine].append({"executionArn": arn, "input": json.dumps({"user_id": user_id, "session_id": "s1"})})
+        self.running[machine].append({"executionArn": arn, "input": json.dumps({"user_id": user_id, "session_id": session_id})})
 
     def list_executions(self, stateMachineArn, statusFilter, nextToken=None):
         assert statusFilter == "RUNNING"

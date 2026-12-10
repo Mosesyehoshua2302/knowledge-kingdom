@@ -156,6 +156,8 @@ export interface FixtureSession {
   session_id: string;
   job_title: string;
   company: string;
+  /** A name the user gave the session. */
+  title?: string;
   last_active_at: string;
   mode: Mode;
   tab_status: Record<Tab, TabStatus | null>;

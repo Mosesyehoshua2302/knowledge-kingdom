@@ -103,6 +103,16 @@ export function fakeApi(
       trend: [],
     })),
     deleteProfile: vi.fn().mockResolvedValue({ status: "deleting" }),
+    renameSession: vi
+      .fn()
+      .mockImplementation(async (id: string, title: string) => ({
+        session_id: id,
+        title: title.trim(),
+      })),
+    deleteSession: vi.fn().mockImplementation(async (id: string) => ({
+      session_id: id,
+      status: "deleting",
+    })),
     ...over,
   };
   return api as never;

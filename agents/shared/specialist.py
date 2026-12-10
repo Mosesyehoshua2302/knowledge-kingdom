@@ -20,6 +20,31 @@ MAX_TRANSCRIPT_CHARS = 10000
 # Card fields that code owns. The model's values for these are always replaced.
 CODE_CARD_FIELDS = {"status": "not_started", "hint_used": False, "parent_card_id": None}
 
+# The contract only says "Flashcard Object", so without these the model invents its own keys
+# (id, topic, subtopic) and drops difficulty. They go in the user message; the prompts are unchanged.
+CARDS_FORMAT = """REPLY FORMAT
+Return one JSON object: {{"cards": [ ... ]}} with 8 to 12 cards.
+Each card has exactly these keys and no others:
+  "card_type": "{card_type}"
+  "difficulty": "{difficulty}"
+  "prompt_content": one speakable question, under 40 words
+  "evaluation_criteria": a list of 3 to 5 short strings
+  "hint": one string that points to the concept, never the answer
+  "context_pointer": the id of the chunk the card comes from, exactly as shown in square brackets
+Do not add ids, status, topics or any other key. Code sets those."""
+
+EVALUATION_FORMAT = """REPLY FORMAT
+Return one JSON object with exactly these keys and no others:
+  "criteria_met": the card's evaluation_criteria the answer covered, copied exactly
+  "criteria_missed": the rest of the card's evaluation_criteria, copied exactly
+  "outcome": "cleared", "failed" or "follow_up"
+  "score": a whole number from 0 to 100
+  "feedback": a string
+  "follow_up_card": null, or when outcome is "follow_up" one card with exactly the keys
+    card_type, difficulty, prompt_content, evaluation_criteria, hint and context_pointer
+  "topics_covered": a list of short topic names
+Do not add card_id or feedback_deferred. Code sets those."""
+
 
 class SpecialistError(Exception):
     """The model's output failed validation twice."""
@@ -100,15 +125,26 @@ class Specialist:
 
     # Only missing fields are filled. A value the model did send still goes through the schema
     # and the post-checks (for example a wrong parent_card_id), and code replaces it afterwards.
-    def _fill_generated(self, payload: dict) -> dict:
-        cards = payload.get("cards")
-        if not isinstance(cards, list):
-            return payload
-        filled = [
-            {"card_id": f"{self.id_prefix}-{n:04d}", **CODE_CARD_FIELDS, **card} if isinstance(card, dict) else card
-            for n, card in enumerate(cards, start=1)
-        ]
-        return {**payload, "cards": filled}
+    def _fill_generated(self, difficulty):
+        def fill(payload: dict) -> dict:
+            cards = payload.get("cards")
+            if not isinstance(cards, list):
+                return payload
+            filled = []
+            for n, card in enumerate(cards, start=1):
+                if isinstance(card, dict):
+                    defaults = {
+                        "card_id": f"{self.id_prefix}-{n:04d}",
+                        "card_type": self.card_type,
+                        **CODE_CARD_FIELDS,
+                    }
+                    if difficulty:
+                        defaults["difficulty"] = difficulty
+                    card = {**defaults, **card}
+                filled.append(card)
+            return {**payload, "cards": filled}
+
+        return fill
 
     @staticmethod
     def _fill_evaluation(card: dict, mode: str):
@@ -116,7 +152,13 @@ class Specialist:
             out = {"card_id": card["card_id"], "feedback_deferred": mode == "grill", **payload}
             follow = out.get("follow_up_card")
             if isinstance(follow, dict):
-                defaults = {"card_id": f"{card['card_id']}-f1", **CODE_CARD_FIELDS, "parent_card_id": card["card_id"]}
+                defaults = {
+                    "card_id": f"{card['card_id']}-f1",
+                    "card_type": card.get("card_type"),
+                    "difficulty": card.get("difficulty"),
+                    **CODE_CARD_FIELDS,
+                    "parent_card_id": card["card_id"],
+                }
                 out["follow_up_card"] = {**defaults, **follow}
             return out
 
@@ -156,7 +198,7 @@ class Specialist:
         difficulty = brief.get("difficulty")
 
         def check(raw: str) -> list[dict]:
-            payload = self._parse(raw, "cards", fill=self._fill_generated)
+            payload = self._parse(raw, "cards", fill=self._fill_generated(difficulty))
             errors = postchecks.check_cards(
                 payload["cards"],
                 card_type=self.card_type,
@@ -171,6 +213,7 @@ class Specialist:
             return payload["cards"]
 
         user = self.render_generation(brief, chunks)
+        user += "\n\n" + CARDS_FORMAT.format(card_type=self.card_type, difficulty=difficulty or "intermediate")
         cards = self._ask(user, check)
         if self._blocked(cards, chunks):
             # One fresh try. The blocked draft is not shown to the model again.
@@ -211,7 +254,7 @@ class Specialist:
                 raise _Rejected(errors)
             return result
 
-        user = self.render_evaluation(card, transcript, mode, chunks)
+        user = self.render_evaluation(card, transcript, mode, chunks) + "\n\n" + EVALUATION_FORMAT
         result = self._ask(user, check)
         if self._evaluation_blocked(result, card, transcript, chunks):
             result = self._ask(user + "\n\nA content check blocked an earlier evaluation. Write it again.", check)

@@ -30,6 +30,7 @@ HANDLERS = {
     ("POST", "sessions"): (ingestion.create_session, {}, JD, 202),
     ("GET", "sessions"): (ingestion.list_sessions, {}, None, 200),
     ("PATCH", "sessions/{id}"): (provisioning.patch_session, {"id": "{sid}"}, {"mode": "grill"}, 200),
+    ("DELETE", "sessions/{id}"): (deletion.start_session_deletion, {"id": "{sid}"}, None, 202),
     ("GET", "sessions/{id}/tabs/{tab}/cards"): (voice.list_cards, {"id": "{sid}", "tab": "experience"}, None, 200),
     ("POST", "sessions/{id}/cards/{card_id}/answer"): (voice.submit_answer, {"id": "{sid}", "card_id": "tech-0001"}, AUDIO, 201),
     ("POST", "sessions/{id}/cards/{card_id}/hint"): (voice.request_hint, {"id": "{sid}", "card_id": "tech-0001"}, None, 200),
@@ -196,3 +197,44 @@ def test_cards_route_progress_is_the_callers_own(world):
     mine = json.loads(_call(("GET", "sessions/{id}/tabs/{tab}/cards"), A, SA, {"tab": "company"})["body"])
     assert mine["progress"]["percent"] == 0
     assert _call(("GET", "sessions/{id}/tabs/{tab}/cards"), A, SB, {"tab": "company"})["statusCode"] == 404
+
+
+# Rename and delete a session
+
+
+def test_rename_own_session_other_users_is_404_and_no_sign_in_is_401(world):
+    before_a, before_b = snapshot(world, A), snapshot(world, B)
+    got = _call(("PATCH", "sessions/{id}"), A, SA, extra_body={"mode": None, "title": "Acme loop"})
+    assert got["statusCode"] == 200 and json.loads(got["body"])["title"] == "Acme loop"
+    stored = world["ddb"].Table("SessionState").get_item(Key={"user_id": A, "session_id": SA})["Item"]
+    assert stored["title"] == "Acme loop" and stored["mode"] == "learning"
+    after_a = snapshot(world, A)
+    other = _call(("PATCH", "sessions/{id}"), B, SA, extra_body={"mode": None, "title": "Mine now", "user_id": A})
+    assert other["statusCode"] == 404 and "alpha" not in other["body"]
+    assert snapshot(world, A) == after_a
+    assert snapshot(world, B) == before_b
+    ev = event(None, {"id": SA}, {"title": "x"}, claims=False)
+    assert provisioning.patch_session(ev, None)["statusCode"] == 401
+    assert snapshot(world, A) == after_a
+
+
+def test_delete_session_flags_only_the_callers_session_and_starts_one_run(world):
+    got = _call(("DELETE", "sessions/{id}"), A, SA, extra_body={"user_id": B, "session_id": SB})
+    assert got["statusCode"] == 202 and json.loads(got["body"]) == {"session_id": SA, "status": "deleting"}
+    assert [c["input"] for c in world["sfn"].started] == [{"user_id": A, "session_id": SA}]
+    table = world["ddb"].Table("SessionState")
+    assert table.get_item(Key={"user_id": A, "session_id": SA})["Item"]["deleting"]
+    assert "deleting" not in table.get_item(Key={"user_id": B, "session_id": SB})["Item"]
+
+
+def test_a_deleting_session_is_404_on_every_session_route_and_missing_from_the_list(world):
+    assert _call(("DELETE", "sessions/{id}"), A, SA)["statusCode"] == 202
+    for route in SESSION_ROUTES:
+        if route == ("DELETE", "sessions/{id}"):
+            continue
+        extra = None
+        got = _call(route, A, SA, extra)
+        assert got["statusCode"] == 404, (route, got["body"])
+    assert json.loads(_call(("GET", "sessions"), A, SA)["body"]) == {"sessions": []}
+    # The repeat is the same 202, not a 404.
+    assert _call(("DELETE", "sessions/{id}"), A, SA)["statusCode"] == 202
