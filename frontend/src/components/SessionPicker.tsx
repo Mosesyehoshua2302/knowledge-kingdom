@@ -26,7 +26,7 @@ export function lastActive(iso: string, now: Date = new Date()): string {
 export function tabSummary(s: SessionSummary): string {
   if (!s.tab_status) return "";
   const ready = TABS.filter((t) =>
-    ["ready", "in_progress", "complete"].includes(s.tab_status?.[t] ?? ""),
+    ["ready", "in_progress", "complete", "submitted"].includes(s.tab_status?.[t] ?? ""),
   ).length;
   return `${ready} of ${TABS.length} tabs ready`;
 }

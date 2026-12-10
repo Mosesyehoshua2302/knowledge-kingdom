@@ -10,7 +10,7 @@ import json
 import logging
 import uuid
 
-from agents.shared import state
+from agents.shared import scoring, state
 from provisioning import notify
 
 from . import aws, audio, common, store, tts, views
@@ -95,8 +95,8 @@ def submit_answer(event, context):
         raise VoiceError(400, "attempt_id is not valid")
     aws.use_tenant(user_id)
     session, _i, card = _own_card(user_id, session_id, card_id)
-    if card.get("status") not in store.OPEN_CARD:
-        raise VoiceError(409, "this card is already answered")
+    if common.tab_submitted(session, common.card_tab(card)):
+        raise VoiceError(409, "this tab is submitted, so it takes no new answers")
     if store.has_follow_up(session, card_id):
         raise VoiceError(409, "answer the follow-up card instead")
     attempts = session.get("attempts") or {}
@@ -137,6 +137,8 @@ def request_hint(event, context):
     session_id, card_id = common.path_ids(event, "id", "card_id")
     aws.use_tenant(user_id)
     session, _i, card = _own_card(user_id, session_id, card_id)
+    if common.tab_submitted(session, common.card_tab(card)):
+        raise VoiceError(409, "this tab is submitted, so it takes no hints")
     if session.get("mode", "learning") != "learning":
         raise VoiceError(409, "hints are not available in Grill mode")
     if card.get("status") not in store.OPEN_CARD:
@@ -146,6 +148,34 @@ def request_hint(event, context):
     return response(200, views.hint_view(card))
 
 
+# POST /sessions/{id}/tabs/{tab}/submit
+@_guard
+def submit_tab(event, context):
+    """Lock a tab and return its score. No body: the user, session and tab come from the token and the path.
+    Needs at least one answered card (409 otherwise). The score is computed here from the stored evaluations
+    with the grading weights, so no model is called. A repeat request returns the same result.
+    """
+    user_id = common.user_id_from_event(event)
+    (session_id,) = common.path_ids(event, "id")
+    tab = (event.get("pathParameters") or {}).get("tab")
+    if tab not in state.TABS:
+        raise VoiceError(404, "tab not found")
+    aws.use_tenant(user_id)
+    session = state.read_session(user_id, session_id)
+    if not session:
+        raise VoiceError(404, "session not found")
+    ids = {c["card_id"] for c in session.get("flashcards") or [] if common.card_tab(c) == tab}
+    mine = [c for c in scoring.answered_cards(session) if c["card_id"] in ids]
+    if not mine:
+        raise VoiceError(409, "answer at least one card before you submit this tab")
+    if not common.tab_submitted(session, tab):
+        if not store.mark_tab_submitted(user_id, session_id, tab):
+            raise VoiceError(409, "this tab is not ready to submit")
+        session = state.read_session(user_id, session_id)
+        if not session:
+            raise VoiceError(404, "session not found")
+    score = scoring.compute_scores(mine)["domain_scores"].get(tab)
+    return response(200, views.submit_view(session, tab, score, len(mine), len(ids) - len(mine)))
 # GET /sessions/{id}/tabs/{tab}/cards
 @_guard
 def list_cards(event, context):

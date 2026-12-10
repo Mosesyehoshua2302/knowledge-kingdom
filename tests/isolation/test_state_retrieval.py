@@ -55,6 +55,7 @@ SESSION_CALLS = {
     "voice.mark_card_in_progress": lambda u, s: voice_store.mark_card_in_progress(u, s, "tech-0001"),
     "voice.mark_hint_used": lambda u, s: voice_store.mark_hint_used(u, s, "tech-0001"),
     "voice.apply_result": lambda u, s: voice_store.apply_result(u, s, "att1", EVAL, "technical"),
+    "voice.mark_tab_submitted": lambda u, s: voice_store.mark_tab_submitted(u, s, "technical"),
 }
 # name -> call as (user). These read or write only the profile or the user's own list.
 USER_CALLS = {

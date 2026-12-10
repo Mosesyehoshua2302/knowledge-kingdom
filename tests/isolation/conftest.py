@@ -157,7 +157,16 @@ def world(monkeypatch):
                 "user_id": user, "session_id": sid, "job_title": f"Role {secret}", "company": "Acme",
                 "mode": "learning", "index_version": 1, "last_active_at": "2026-01-01T00:00:00Z",
                 "tab_status": {"technical": "failed", "experience": "ready"},
-                "flashcards": [card("tech-0001", tab="experience"), card("tech-0002", tab="experience")],
+                "flashcards": [card("tech-0001", tab="experience"), card("tech-0002", tab="experience", status="cleared")],
+                # One answered card, so the owner can submit the Experience tab.
+                "attempts": {"att-0002": {
+                    "card_id": "tech-0002", "status": "applied", "applied_at": "2026-01-01T00:00:00Z",
+                    "evaluation": {
+                        "card_id": "tech-0002", "criteria_met": ["a"], "criteria_missed": [], "outcome": "cleared",
+                        "score": 80, "feedback": f"Feedback for {secret}", "feedback_deferred": False,
+                        "follow_up_card": None, "topics_covered": [],
+                    },
+                }},
             })
             ddb.Table("GradingHistory").put_item(Item={
                 "user_id": user, "graded_at": "2026-01-02T00:00:00Z", "session_id": sid, "readiness_score": 70,

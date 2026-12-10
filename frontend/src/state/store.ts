@@ -16,6 +16,7 @@ import {
   type Mode,
   type ServerEvent,
   type SessionSummary,
+  type SubmitTabResponse,
   type Tab,
   type TabProgress,
   type TabStatus,
@@ -119,6 +120,12 @@ export interface AppState {
   refreshOffer: number | null;
   refreshBusy: boolean;
   refreshError: string | null;
+  /** The score and feedback of each submitted tab, from POST .../submit. */
+  submitted: Record<Tab, SubmitTabResponse | null>;
+  /** Tabs whose submit request is in flight. */
+  submitting: Record<Tab, boolean>;
+  /** Why the last submit did not go through, per tab. */
+  submitError: Record<Tab, string | null>;
 }
 
 export interface AppActions {
@@ -146,6 +153,8 @@ export interface AppActions {
   loadGrades(): Promise<void>;
   /** Rebuild a failed tab. The tab_ready or tab_failed event finishes it. */
   retryTab(tab: Tab): Promise<void>;
+  /** Lock a tab and show its score. It cannot be reopened. */
+  submitTab(tab: Tab): Promise<void>;
   /** Open the tab that holds this card and put the card on screen. */
   retryCard(cardId: string, domain: Tab): void;
   clearFocus(): void;
@@ -200,8 +209,22 @@ function initial(): AppState {
     refreshOffer: null,
     refreshBusy: false,
     refreshError: null,
+    submitted: perTab(() => null),
+    submitting: perTab(() => false),
+    submitError: perTab(() => null),
   };
 }
+
+/** A tab the user can practise in: built, and not submitted. */
+export const isPractising = (status: TabStatus | null) =>
+  status === "ready" || status === "in_progress" || status === "complete";
+
+/** A card has an answer once the server has settled one (cleared, failed, or answered in Grill). */
+export const isAnswered = (card: CardView) =>
+  card.status === "cleared" ||
+  card.status === "failed" ||
+  card.status === "answered" ||
+  (card.answers ?? 0) > 0;
 
 /**
  * A tab whose progress has not moved for this long is stalled: the page says so and offers
@@ -435,6 +458,16 @@ export function createAppStore(
             },
           }));
           offerRefresh(data.pending_index_version);
+          // A submitted tab shows its score. Submit is safe to repeat, so a reload reads it from there.
+          if (data.tab_status === "submitted" && !get().submitted[tab]) {
+            try {
+              const out = await api.submitTab(id, tab);
+              if (sessionIs(id))
+                set((s) => ({ submitted: { ...s.submitted, [tab]: out } }));
+            } catch {
+              // The cards still show their feedback. The score comes back on the next load.
+            }
+          }
         } catch (e) {
           if (!sessionIs(id)) return;
           set((s) => ({
@@ -538,6 +571,11 @@ export function createAppStore(
             };
           });
         clearFailure();
+        // A new answer replaces the shown outcome. The newest evaluated attempt is the one that counts.
+        set((s) => {
+          const { [card.card_id]: _old, ...rest } = s.results;
+          return { results: rest };
+        });
         // Keep this card on screen while it is evaluated, even if a refetch reorders what is open.
         set((s) => ({ viewing: { ...s.viewing, [card.tab]: card.card_id } }));
         const fail = (text: string) =>
@@ -690,6 +728,36 @@ export function createAppStore(
         }
       },
 
+      async submitTab(tab) {
+        const id = get().sessionId;
+        if (!id || get().submitting[tab]) return;
+        set((s) => ({
+          submitting: { ...s.submitting, [tab]: true },
+          submitError: { ...s.submitError, [tab]: null },
+        }));
+        try {
+          const out = await api.submitTab(id, tab);
+          if (!sessionIs(id)) return;
+          set((s) => ({
+            submitted: { ...s.submitted, [tab]: out },
+            submitting: { ...s.submitting, [tab]: false },
+            viewing: { ...s.viewing, [tab]: null },
+            recorded: { ...s.recorded, [tab]: false },
+          }));
+          get().pushToast("info", `Your ${TAB_LABELS[tab]} tab is submitted.`);
+          await get().refreshTab(tab);
+        } catch (e) {
+          if (!sessionIs(id)) return;
+          set((s) => ({
+            submitting: { ...s.submitting, [tab]: false },
+            submitError: {
+              ...s.submitError,
+              [tab]: messageOf(e, "The tab could not be submitted. Please try again."),
+            },
+          }));
+          if (e instanceof ApiError && e.status === 409) await get().refreshTab(tab);
+        }
+      },
       retryCard(cardId, domain) {
         const tab = findTab(cardId);
         if (!tab) {

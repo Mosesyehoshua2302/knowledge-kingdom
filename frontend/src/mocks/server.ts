@@ -9,6 +9,7 @@ import type {
   GradePayload,
   Mode,
   ServerEvent,
+  SubmitTabResponse,
   Tab,
   TabProgress,
   TabStatus,
@@ -38,11 +39,25 @@ interface StoredCard extends FixtureCard {
   hint_used: boolean;
 }
 
+/** An evaluated answer, like an applied attempt. The newest one per card counts. */
+interface StoredEvaluation {
+  attempt_id: string;
+  outcome: "cleared" | "failed" | "follow_up";
+  score: number;
+  feedback: string;
+  criteria_met: string[];
+  criteria_missed: string[];
+}
+
+const WEIGHTS = { basic: 1, intermediate: 2, advanced: 3 } as const;
+
 interface MockSession extends FixtureSession {
   /** Like SessionState.tab_progress: only for tabs being built. */
   progress: Partial<Record<Tab, TabProgress>>;
   cards: StoredCard[];
   attempts: Record<string, string>;
+  /** card_id -> evaluated answers, oldest first. */
+  evaluations: Record<string, StoredEvaluation[]>;
   index_version: number;
   pending_index_version?: number;
 }
@@ -108,6 +123,7 @@ export function createMockServer(scenario: string = "ready") {
           ),
           cards: seedCards(s.tab_status),
           attempts: {},
+          evaluations: {},
           index_version: 1,
         }));
   /** The newest ready resume index, like UserProfile.indexed_version. */
@@ -150,9 +166,15 @@ export function createMockServer(scenario: string = "ready") {
     card: StoredCard,
     mode: Mode,
     withAudio: boolean,
+    session?: MockSession,
   ): CardView & { prompt_audio_url?: string } {
+    const submitted = session?.tab_status[card.tab] === "submitted";
     let status: CardStatus = card.status;
-    if (mode !== "learning" && (status === "cleared" || status === "failed"))
+    if (
+      mode !== "learning" &&
+      !submitted &&
+      (status === "cleared" || status === "failed")
+    )
       status = "answered";
     const view: CardView & { prompt_audio_url?: string } = {
       card_id: card.card_id,
@@ -163,10 +185,69 @@ export function createMockServer(scenario: string = "ready") {
       hint_used: card.hint_used,
       parent_card_id: card.parent_card_id,
       status,
-      hint_available: mode === "learning" && OPEN.includes(card.status),
+      hint_available:
+        mode === "learning" && OPEN.includes(card.status) && !submitted,
     };
     if (withAudio) view.prompt_audio_url = `${AUDIO}/${card.card_id}.wav`;
+    if (session) {
+      const answers = session.evaluations[card.card_id] ?? [];
+      view.answers = answers.length;
+      const newest = answers[answers.length - 1];
+      // Like views.cards_view: Learning shows the newest result, Grill only once the tab is submitted.
+      if (newest && (mode === "learning" || submitted))
+        view.evaluation = {
+          session_id: session.session_id,
+          card_id: card.card_id,
+          attempt_id: newest.attempt_id,
+          status: "evaluated",
+          outcome: newest.outcome,
+          score: newest.score,
+          feedback: newest.feedback,
+          // Grill never sees the criteria, even once the tab is submitted.
+          criteria_met: mode === "learning" ? newest.criteria_met : [],
+          criteria_missed: mode === "learning" ? newest.criteria_missed : [],
+          follow_up_card: null,
+        };
+    }
     return view;
+  }
+
+  /** POST .../submit: the tab's score with the grading weights, newest answer per card, skipped cards left out. */
+  function submitView(session: MockSession, tab: Tab): SubmitTabResponse {
+    const cards = session.cards.filter((c) => c.tab === tab);
+    const feedback = cards.flatMap((c) => {
+      const answers = session.evaluations[c.card_id] ?? [];
+      const newest = answers[answers.length - 1];
+      if (!newest) return [];
+      return [
+        {
+          card_id: c.card_id,
+          difficulty: c.difficulty,
+          hint_used: c.hint_used,
+          outcome: newest.outcome,
+          score: newest.score,
+          feedback: newest.feedback,
+          criteria_met: session.mode === "learning" ? newest.criteria_met : [],
+          criteria_missed:
+            session.mode === "learning" ? newest.criteria_missed : [],
+        },
+      ];
+    });
+    let total = 0;
+    let weight = 0;
+    for (const f of feedback) {
+      const w = WEIGHTS[f.difficulty];
+      total += f.score * (f.hint_used ? 0.9 : 1) * w;
+      weight += w;
+    }
+    return {
+      session_id: session.session_id,
+      tab,
+      score: weight ? Math.round(total / weight) : null,
+      answered: feedback.length,
+      skipped: cards.length - feedback.length,
+      feedback,
+    };
   }
 
   function evaluate(session: MockSession, card: StoredCard, attemptId: string) {
@@ -177,6 +258,9 @@ export function createMockServer(scenario: string = "ready") {
     };
     const outcome = nextOutcome;
     nextOutcome = "cleared";
+    // Like ApplyResult: an answer that lands after the tab was submitted changes nothing.
+    if (session.tab_status[card.tab] === "submitted") return;
+    const reanswer = (session.evaluations[card.card_id] ?? []).length > 0;
     if (outcome === "error") {
       emit({
         type: "evaluation_failed",
@@ -187,7 +271,10 @@ export function createMockServer(scenario: string = "ready") {
       return;
     }
     let followUp: StoredCard | null = null;
-    if (outcome === "follow_up") {
+    if (outcome === "follow_up" && reanswer) {
+      // A re-answer never adds a follow-up. It counts as not cleared.
+      card.status = "failed";
+    } else if (outcome === "follow_up") {
       followUp = {
         ...FOLLOW_UP,
         tab: card.tab,
@@ -201,27 +288,36 @@ export function createMockServer(scenario: string = "ready") {
     } else {
       card.status = outcome;
     }
+    const met =
+      outcome === "cleared"
+        ? card.evaluation_criteria.slice(0, 2)
+        : card.evaluation_criteria.slice(0, 1);
+    const answer: StoredEvaluation = {
+      attempt_id: attemptId,
+      outcome,
+      score: outcome === "cleared" ? 85 : 40,
+      feedback:
+        outcome === "cleared"
+          ? "Clear and well structured. You covered the main points."
+          : "You touched on the topic but left out the main ideas.",
+      criteria_met: met,
+      criteria_missed: card.evaluation_criteria.filter((c) => !met.includes(c)),
+    };
+    (session.evaluations[card.card_id] ??= []).push(answer);
+    if (session.tab_status[card.tab] === "ready")
+      session.tab_status[card.tab] = "in_progress";
     let event: EvaluationEvent;
     if (session.mode !== "learning") {
       event = { ...base, status: "received" };
     } else {
-      const met =
-        outcome === "cleared"
-          ? card.evaluation_criteria.slice(0, 2)
-          : card.evaluation_criteria.slice(0, 1);
       event = {
         ...base,
         status: "evaluated",
         outcome,
-        score: outcome === "cleared" ? 85 : 40,
-        feedback:
-          outcome === "cleared"
-            ? "Clear and well structured. You covered the main points."
-            : "You touched on the topic but left out the main ideas.",
-        criteria_met: met,
-        criteria_missed: card.evaluation_criteria.filter(
-          (c) => !met.includes(c),
-        ),
+        score: answer.score,
+        feedback: answer.feedback,
+        criteria_met: answer.criteria_met,
+        criteria_missed: answer.criteria_missed,
         follow_up_card: followUp
           ? cardView(followUp, session.mode, true)
           : null,
@@ -441,6 +537,7 @@ export function createMockServer(scenario: string = "ready") {
         progress: {},
         cards: [],
         attempts: {},
+        evaluations: {},
       };
       sessions.push(created);
       // Like ProvisionSession once the JD is indexed: every tab moves through the first stages.
@@ -561,7 +658,7 @@ export function createMockServer(scenario: string = "ready") {
         pending_index_version: session.pending_index_version ?? null,
         cards: session.cards
           .filter((c) => c.tab === tab)
-          .map((c) => cardView(c, session.mode, withAudio)),
+          .map((c) => cardView(c, session.mode, withAudio, session)),
       });
     }),
 
@@ -602,9 +699,14 @@ export function createMockServer(scenario: string = "ready") {
             { error: "recording is longer than 3 minutes" },
             { status: 413 },
           );
-        if (!OPEN.includes(card.status))
+        if (session.tab_status[card.tab] === "submitted")
           return HttpResponse.json(
-            { error: "this card is already answered" },
+            { error: "this tab is submitted, so it takes no new answers" },
+            { status: 409 },
+          );
+        if (session.cards.some((c) => c.parent_card_id === card.card_id))
+          return HttpResponse.json(
+            { error: "answer the follow-up card instead" },
             { status: 409 },
           );
         const attemptId = body.attempt_id ?? `att-${++counter}`;
@@ -646,7 +748,7 @@ export function createMockServer(scenario: string = "ready") {
       const card = session?.cards.find((c) => c.card_id === cardId);
       if (!session || !card) return new HttpResponse(null, { status: 403 });
       const attemptId = String(rest).replace(/\.webm$|\.wav$/, "");
-      card.status = "in_progress";
+      if (card.status === "not_started") card.status = "in_progress";
       setTimeout(() => evaluate(session, card, attemptId), 150);
       return new HttpResponse(null, { status: 204 });
     }),
@@ -656,6 +758,11 @@ export function createMockServer(scenario: string = "ready") {
       const card = session?.cards.find((c) => c.card_id === params.cardId);
       if (!session || !card)
         return HttpResponse.json({ error: "card not found" }, { status: 404 });
+      if (session.tab_status[card.tab] === "submitted")
+        return HttpResponse.json(
+          { error: "this tab is submitted, so it takes no hints" },
+          { status: 409 },
+        );
       if (session.mode !== "learning")
         return HttpResponse.json(
           { error: "hints are not available in Grill mode" },
@@ -730,6 +837,33 @@ export function createMockServer(scenario: string = "ready") {
         session_id: session.session_id,
         index_version: latestIndex,
       });
+    }),
+    // Like submit_tab: needs one answered card, locks the tab, and a repeat returns the same.
+    http.post(`${API}/sessions/:id/tabs/:tab/submit`, ({ params }) => {
+      const session = find(params.id);
+      const tab = params.tab;
+      if (!session || !isTab(tab))
+        return HttpResponse.json({ error: "not found" }, { status: 404 });
+      const out = submitView(session, tab);
+      if (out.answered === 0)
+        return HttpResponse.json(
+          { error: "answer at least one card before you submit this tab" },
+          { status: 409 },
+        );
+      const status = session.tab_status[tab];
+      if (status !== "submitted") {
+        if (
+          status !== "ready" &&
+          status !== "in_progress" &&
+          status !== "complete"
+        )
+          return HttpResponse.json(
+            { error: "this tab is not ready to submit" },
+            { status: 409 },
+          );
+        session.tab_status[tab] = "submitted";
+      }
+      return HttpResponse.json(out);
     }),
     // Like retry_tab_route: 202 straight away, the tab is built later and `tab_ready` says so.
     http.post(`${API}/sessions/:id/tabs/:tab/retry`, ({ params }) => {

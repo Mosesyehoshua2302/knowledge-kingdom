@@ -123,14 +123,14 @@ def test_attempt_keeps_transcript_beside_the_evaluation(cloud):
     validate.validate("evaluation_result", {**attempt["evaluation"], "score": int(attempt["evaluation"]["score"])})
 
 
-def test_second_attempt_on_a_settled_card_is_superseded_and_counts_nothing(cloud):
+def test_second_attempt_on_a_settled_card_applies_but_moves_no_streak(cloud):
     seed_attempt(cloud, "a1", "exp-0001")
     seed_attempt(cloud, "a2", "exp-0001")
     assert store.apply_result(U, S, "a1", evaluation("exp-0001", "cleared"), "x")["applied"] is True
     out = store.apply_result(U, S, "a2", evaluation("exp-0001", "cleared"), "x")
-    assert out == {"applied": False, "reason": "superseded"}
+    assert out["applied"] is True and out["reanswer"] is True
     item = row(cloud)
-    assert item["attempts"]["a2"]["status"] == "superseded" and item["streak"]["experience"] == 1
+    assert item["attempts"]["a2"]["status"] == "applied" and item["streak"]["experience"] == 1
 
 
 def test_tabs_keep_separate_streaks(cloud):

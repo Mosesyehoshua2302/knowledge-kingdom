@@ -13,6 +13,7 @@ One spec per build step from `.kiro/steering/structure.md`. Each folder has `req
 | 07  | `07-frontend`                    | 04, 06 (API contract) | Tabbed flashcard UI, mode toggle, hint button, notifications                                            |
 | 08  | `08-specialists-and-grading`     | 05, 06                | Technical, Behavioral, Company Researcher, Grading Agent, Results view                                  |
 | 09  | `09-history-reindex-isolation`   | 02, 08                | Session history, re-index refresh prompt, deletion, tenant-isolation tests, guardrails                  |
+| 10  | `10-focus-topics-and-card-count` | 03, 04, 05, 08 | Planned. Pick focus topics per tab from the Profiler output and a card count per tab (4 to 24) before Technical, Behavioral and Experience build |
 
 Step 07 can start once the API paths in `tech.md` section 2.4 are stubbed; it does not need 05 or 06 finished.
 

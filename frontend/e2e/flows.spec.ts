@@ -258,7 +258,7 @@ test("Grill mode: no hint, no feedback, a neutral recorded state, then the next 
   ).toHaveCount(0);
   await expect(page.getByText(SECRET)).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Feedback" })).toContainText(
-    "held until the end",
+    "held until you submit this tab",
   );
 });
 

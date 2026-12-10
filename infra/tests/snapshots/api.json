@@ -2286,7 +2286,7 @@
       "Type": "AWS::IAM::Role",
       "UpdateReplacePolicy": "Retain"
     },
-    "RestApiDeployment180EC503e3d06d3bedd2b1e9139060c8a56872b9": {
+    "RestApiDeployment180EC50384430b7b7aaf05f1bd579db7c2a8c9c0": {
       "DependsOn": [
         "RestApiprofileDELETED7017E23",
         "RestApiprofile3FCEAD9F",
@@ -2312,6 +2312,8 @@
         "RestApisessionsidtabstabEA99A054",
         "RestApisessionsidtabstabretryPOSTDFC4C439",
         "RestApisessionsidtabstabretry6AC7EA34",
+        "RestApisessionsidtabstabsubmitPOSTC0FA1D2E",
+        "RestApisessionsidtabstabsubmitE923C5EC",
         "RestApisessionsidtabs892535ED",
         "RestApisessionsGET5A9AA92F",
         "RestApisessionsPOSTB5226650",
@@ -2344,7 +2346,7 @@
           "Format": "{\"requestId\":\"$context.requestId\",\"ip\":\"$context.identity.sourceIp\",\"requestTime\":\"$context.requestTime\",\"httpMethod\":\"$context.httpMethod\",\"resourcePath\":\"$context.resourcePath\",\"status\":\"$context.status\",\"protocol\":\"$context.protocol\",\"responseLength\":\"$context.responseLength\"}"
         },
         "DeploymentId": {
-          "Ref": "RestApiDeployment180EC503e3d06d3bedd2b1e9139060c8a56872b9"
+          "Ref": "RestApiDeployment180EC50384430b7b7aaf05f1bd579db7c2a8c9c0"
         },
         "MethodSettings": [
           {
@@ -3911,6 +3913,122 @@
       },
       "Type": "AWS::ApiGateway::Method"
     },
+    "RestApisessionsidtabstabsubmitE923C5EC": {
+      "Properties": {
+        "ParentId": {
+          "Ref": "RestApisessionsidtabstabEA99A054"
+        },
+        "PathPart": "submit",
+        "RestApiId": {
+          "Ref": "RestApi0C43BF4B"
+        }
+      },
+      "Type": "AWS::ApiGateway::Resource"
+    },
+    "RestApisessionsidtabstabsubmitPOSTApiPermissionTestinterviewcoachdevapiRestApiCB3C5CD5POSTsessionsidtabstabsubmit2FCA95AE": {
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "SubmitTabFn3FBEA91A",
+            "Arn"
+          ]
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition"
+              },
+              ":execute-api:us-east-1:111111111111:",
+              {
+                "Ref": "RestApi0C43BF4B"
+              },
+              "/test-invoke-stage/POST/sessions/*/tabs/*/submit"
+            ]
+          ]
+        }
+      },
+      "Type": "AWS::Lambda::Permission"
+    },
+    "RestApisessionsidtabstabsubmitPOSTApiPermissioninterviewcoachdevapiRestApiCB3C5CD5POSTsessionsidtabstabsubmit265022DE": {
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "SubmitTabFn3FBEA91A",
+            "Arn"
+          ]
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition"
+              },
+              ":execute-api:us-east-1:111111111111:",
+              {
+                "Ref": "RestApi0C43BF4B"
+              },
+              "/",
+              {
+                "Ref": "RestApiDeploymentStagev1FE0EB7F7"
+              },
+              "/POST/sessions/*/tabs/*/submit"
+            ]
+          ]
+        }
+      },
+      "Type": "AWS::Lambda::Permission"
+    },
+    "RestApisessionsidtabstabsubmitPOSTC0FA1D2E": {
+      "Properties": {
+        "AuthorizationType": "COGNITO_USER_POOLS",
+        "AuthorizerId": {
+          "Ref": "AuthorizerBD825682"
+        },
+        "HttpMethod": "POST",
+        "Integration": {
+          "IntegrationHttpMethod": "POST",
+          "Type": "AWS_PROXY",
+          "Uri": {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition"
+                },
+                ":apigateway:us-east-1:lambda:path/2015-03-31/functions/",
+                {
+                  "Fn::GetAtt": [
+                    "SubmitTabFn3FBEA91A",
+                    "Arn"
+                  ]
+                },
+                "/invocations"
+              ]
+            ]
+          }
+        },
+        "RequestValidatorId": {
+          "Ref": "RestApiValidator91FA1047"
+        },
+        "ResourceId": {
+          "Ref": "RestApisessionsidtabstabsubmitE923C5EC"
+        },
+        "RestApiId": {
+          "Ref": "RestApi0C43BF4B"
+        }
+      },
+      "Type": "AWS::ApiGateway::Method"
+    },
     "ResumeUploadFn55F65F26": {
       "DependsOn": [
         "UploadHandlerRoleDefaultPolicyF3CF625C",
@@ -4527,6 +4645,207 @@
       },
       "Type": "AWS::Logs::LogGroup",
       "UpdateReplacePolicy": "Retain"
+    },
+    "SubmitTabFn3FBEA91A": {
+      "DependsOn": [
+        "SubmitTabRoleDefaultPolicy3E6696AE",
+        "SubmitTabRole2EF5A3E6"
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64"
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-111111111111-us-east-1",
+          "S3Key": "ASSET.zip"
+        },
+        "Environment": {
+          "Variables": {
+            "DOCS_BUCKET": {
+              "Fn::ImportValue": "interview-coach-dev-storage:ExportsOutputRefDocuments7E5B297854D21EB8"
+            },
+            "SESSION_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefSessionState49CFAFDDAE48C4F7"
+            },
+            "TENANT_ROLE_ARN": {
+              "Fn::GetAtt": [
+                "SubmitTabTenantRoleA0E29113",
+                "Arn"
+              ]
+            },
+            "USER_PROFILE_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefUserProfile6AC1DA0B92E48EB1"
+            }
+          }
+        },
+        "Handler": "voice.handlers.submit_tab",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "SubmitTabFnLogs508E873B"
+          }
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "SubmitTabRole2EF5A3E6",
+            "Arn"
+          ]
+        },
+        "Runtime": "python3.12",
+        "Timeout": 15
+      },
+      "Type": "AWS::Lambda::Function"
+    },
+    "SubmitTabFnLogs508E873B": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "RetentionInDays": 30
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "SubmitTabRole2EF5A3E6": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PermissionsBoundary": {
+          "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputRefRoleBoundary507E8DE008147A7C"
+        }
+      },
+      "Type": "AWS::IAM::Role"
+    },
+    "SubmitTabRoleDefaultPolicy3E6696AE": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "sts:AssumeRole",
+                "sts:TagSession"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "SubmitTabTenantRoleA0E29113",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "SubmitTabFnLogs508E873B",
+                  "Arn"
+                ]
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "SubmitTabRoleDefaultPolicy3E6696AE",
+        "Roles": [
+          {
+            "Ref": "SubmitTabRole2EF5A3E6"
+          }
+        ]
+      },
+      "Type": "AWS::IAM::Policy"
+    },
+    "SubmitTabTenantRoleA0E29113": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "sts:AssumeRole",
+                "sts:TagSession"
+              ],
+              "Condition": {
+                "ForAllValues:StringEquals": {
+                  "aws:TagKeys": [
+                    "user_id"
+                  ]
+                },
+                "StringLike": {
+                  "aws:RequestTag/user_id": "?*"
+                }
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::GetAtt": [
+                    "SubmitTabRole2EF5A3E6",
+                    "Arn"
+                  ]
+                }
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PermissionsBoundary": {
+          "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputRefRoleBoundary507E8DE008147A7C"
+        }
+      },
+      "Type": "AWS::IAM::Role"
+    },
+    "SubmitTabTenantRoleDefaultPolicy176D0ED5": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "dynamodb:GetItem",
+                "dynamodb:UpdateItem"
+              ],
+              "Condition": {
+                "ForAllValues:StringEquals": {
+                  "dynamodb:LeadingKeys": [
+                    "${aws:PrincipalTag/user_id}"
+                  ]
+                }
+              },
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputFnGetAttSessionState49CFAFDDArnC71739A2"
+              }
+            },
+            {
+              "Action": [
+                "kms:GenerateDataKey",
+                "kms:Decrypt"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttDataKey17AFBB84ArnCE2A1BC6"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "SubmitTabTenantRoleDefaultPolicy176D0ED5",
+        "Roles": [
+          {
+            "Ref": "SubmitTabTenantRoleA0E29113"
+          }
+        ]
+      },
+      "Type": "AWS::IAM::Policy"
     },
     "UploadHandlerRole52E7C436": {
       "Properties": {

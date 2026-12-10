@@ -136,7 +136,7 @@ def test_identity_comes_from_the_token_not_the_body(cloud):
     assert handlers.submit_answer({"pathParameters": PATH, "body": json.dumps(GOOD)}, None)["statusCode"] == 401
 
 
-def test_a_settled_card_or_a_pending_follow_up_blocks_a_new_answer(cloud):
+def test_a_settled_card_takes_a_new_answer_but_a_pending_follow_up_blocks_one(cloud):
     cards = row(cloud)["flashcards"]
     cards[0]["status"] = "cleared"
     cards[1]["status"] = "in_progress"
@@ -144,7 +144,7 @@ def test_a_settled_card_or_a_pending_follow_up_blocks_a_new_answer(cloud):
     cloud["sessions"].update_item(
         Key={"user_id": "user-a", "session_id": "s1"}, UpdateExpression="SET flashcards = :c", ExpressionAttributeValues={":c": cards}
     )
-    assert answer()["statusCode"] == 409
+    assert answer()["statusCode"] == 201  # cleared, and the tab is not submitted: the user may record again
     assert answer(path={"id": "s1", "card_id": "exp-0002"})["statusCode"] == 409
     assert answer(path={"id": "s1", "card_id": "exp-0003"})["statusCode"] == 201
 

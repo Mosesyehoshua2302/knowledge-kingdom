@@ -1,7 +1,16 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { BRAND, COLORS, PAIRS, REQUIRED, contrast } from "./tokens";
+import {
+  BRAND,
+  COLORS,
+  PAIRS,
+  RECEDED_TEXT,
+  RECEDE_OPACITY,
+  REQUIRED,
+  blend,
+  contrast,
+} from "./tokens";
 const css = readFileSync(resolve(__dirname, "tokens.css"), "utf8");
 const kebab = (name: string) =>
   name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
@@ -57,6 +66,15 @@ describe("colour tokens", () => {
       ).toBe(true);
     },
   );
+  it("keeps --recede in tokens.css equal to RECEDE_OPACITY", () => {
+    expect(css).toMatch(new RegExp(`--recede:\\s*${RECEDE_OPACITY}\\s*;`));
+  });
+
+  it.each(RECEDED_TEXT)("%s text stays AA on the page when the card list recedes", (fg) => {
+    const shown = blend(COLORS[fg], COLORS.paper, RECEDE_OPACITY);
+    expect(contrast(shown, COLORS.paper)).toBeGreaterThanOrEqual(REQUIRED.text);
+  });
+
   it("has one light theme and no dark theme", () => {
     expect(css).not.toMatch(/prefers-color-scheme/);
     expect(css).toMatch(/color-scheme:\s*light/);

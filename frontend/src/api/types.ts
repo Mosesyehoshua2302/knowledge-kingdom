@@ -9,9 +9,17 @@ export type Tab = Flashcard["card_type"];
 export type Difficulty = Flashcard["difficulty"];
 export type Outcome = EvaluationResult["outcome"];
 export type Mode = "learning" | "grill";
-/** `failed` is set by the provisioning flow when a specialist cannot build its tab. */
+/**
+ * `failed` is set by the provisioning flow when a specialist cannot build its tab.
+ * `submitted` is set when the user submits the tab: it is locked and shows its score.
+ */
 export type TabStatus =
-  "provisioning" | "ready" | "in_progress" | "complete" | "failed";
+  | "provisioning"
+  | "ready"
+  | "in_progress"
+  | "complete"
+  | "submitted"
+  | "failed";
 /**
  * How far a tab being built has got. `percent` only goes up and is 100 only once the tab
  * is ready. `step` is a short fixed label. `updated_at` is when it last moved (UTC ISO).
@@ -51,8 +59,13 @@ export interface CardView {
   hint_available: boolean;
   /** Only when the request asked for `include_audio=true`. Null when Polly could not make it. */
   prompt_audio_url?: string | null;
-  /** Learning mode only: the stored result of a settled card. */
+  /**
+   * The newest stored result of a settled card. Learning mode, or any mode once the tab is
+   * submitted (Grill shows its deferred feedback then).
+   */
   evaluation?: EvaluationEvent;
+  /** How many evaluated answers this card has. More than one means it was answered again. */
+  answers?: number;
 }
 
 export interface CardsResponse {
@@ -113,6 +126,29 @@ export interface RetryTabResponse {
   session_id: string;
   tabs: Tab[];
   status: "provisioning";
+}
+
+/** One answered card in a submitted tab: the newest evaluated answer. */
+export interface SubmittedCardFeedback {
+  card_id: string;
+  difficulty: Difficulty;
+  hint_used: boolean;
+  outcome: Outcome;
+  score: number;
+  feedback: string;
+  criteria_met: string[];
+  criteria_missed: string[];
+}
+
+/** 200 from POST /sessions/{id}/tabs/{tab}/submit. A repeat request returns the same. */
+export interface SubmitTabResponse {
+  session_id: string;
+  tab: Tab;
+  /** Weighted like the readiness grade, over answered cards only. */
+  score: number | null;
+  answered: number;
+  skipped: number;
+  feedback: SubmittedCardFeedback[];
 }
 
 /** 202 from DELETE /profile. The data is removed in the background. */

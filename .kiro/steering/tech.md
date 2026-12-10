@@ -60,7 +60,7 @@ Source of truth for how the system is built. Agent system prompts live in `agent
 `identity_provider`, `resume_s3_key`, `resume_version`, `verified_skills[]`, `preferences{default_mode, voice}`, `created_at`, `updated_at`
 
 **SessionState** (PK `user_id`, SK `session_id`)
-`job_title`, `company`, `title` (optional, user-set name), `jd_s3_key`, `index_version`, `gap_analysis{}`, `company_brief{}`, `topic_coverage{topic: {status, agent}}`, `flashcards[]`, `difficulty{tab: level}`, `streak{tab: int}`, `mode (learning|grill)`, `tab_status{tab: provisioning|ready|in_progress|complete}`, `last_active_at`
+`job_title`, `company`, `title` (optional, user-set name), `jd_s3_key`, `index_version`, `gap_analysis{}`, `company_brief{}`, `topic_coverage{topic: {status, agent}}`, `flashcards[]`, `difficulty{tab: level}`, `streak{tab: int}`, `mode (learning|grill)`, `tab_status{tab: provisioning|ready|in_progress|submitted}`, `last_active_at`
 - GSI `user_id` + `last_active_at` serves as the session history list. Selecting an old session reloads its state.
 
 **GradingHistory** (PK `user_id`, SK `graded_at`)
@@ -115,6 +115,7 @@ Chunks are split by resume or JD section. Metadata: `user_id`, `session_id` (JD 
 | PATCH | /sessions/{id} | Change the mode and/or rename the session (`title`) |
 | DELETE | /sessions/{id} | Delete one session, its grades, files and embeddings |
 | POST | /sessions/{id}/tabs/{tab}/retry | Rebuild a failed or stalled tab. Rejected unless the tab is `failed` or stalled |
+| POST | /sessions/{id}/tabs/{tab}/submit | Submit a tab when the user chooses: locks it and returns its score |
 | POST | /sessions/{id}/index-refresh | Switch the session to the newest index version |
 | POST | /sessions/{id}/grade | Start Synthesis |
 | GET | /sessions/{id}/grades | Grades for a session, newest first, with the trend across sessions |
@@ -136,6 +137,8 @@ Chunks are split by resume or JD section. Metadata: `user_id`, `session_id` (JD 
 **Index refresh.** `POST /sessions/{id}/index-refresh` takes no body and returns `200 {session_id, index_version}`, 404 for an unknown or another user's session, and 409 when there is no newer ready version. Cards already generated stay as they are. Whenever a new resume version finishes indexing, `pending_index_version` is set on the user's older sessions, even if the user is online, so a declined refresh is offered again at the next session open.
 
 **Deletion.** `DELETE /profile` takes the user from the token only, starts the deletion workflow and returns `202 {status: "deleting"}`. A repeat request while it runs returns the same 202. The sign-in account in Cognito is not deleted in v1.
+
+**Re-recording and tab submit.** Until a tab is submitted, the user can record a new answer to any card in it, including one that is already cleared or failed. The newest evaluated attempt is the one that counts for the card; earlier attempts stay in the history. A re-answer updates the card status and topic coverage but does not move the tab's streak or difficulty again. `POST /sessions/{id}/tabs/{tab}/submit` takes no body and is the user's choice: it is not gated on every card being answered, but needs at least one answered card (409 otherwise). It sets the tab to `submitted`, rejects new answers and hints on that tab (409), and returns `200 {session_id, tab, score, answered, skipped, feedback[]}`. The score is computed in code with the grading weights; unanswered cards are listed as skipped and excluded. In Grill Mode the response and the tab view now include that tab's deferred feedback. A submitted tab cannot be reopened. A repeat submit returns the same 200. When all four tabs are submitted, the UI offers the full grade (`POST /sessions/{id}/grade`), which stays available at any time.
 
 **Session rename and delete.** `PATCH /sessions/{id}` takes `{mode?, title?}` with at least one of them. `title` is plain text, trimmed, 1 to 80 characters; the session picker shows it and falls back to "job title at company". `DELETE /sessions/{id}` takes the user from the token only and returns `202 {session_id, status: "deleting"}`; a repeat request while it runs returns the same 202, and another user's or an unknown session returns 404. It stops the session's running provisioning, answer and grading runs, then deletes the SessionState row, the session's GradingHistory rows, its JD, audio, transcript and TTS files, and its JD chunks in the Knowledge Base. The resume and other sessions are untouched.
 

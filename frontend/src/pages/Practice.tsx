@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
-import { TAB_LABELS, type Tab } from "../api/types";
+import { TABS, TAB_LABELS, type Tab } from "../api/types";
 import { BuildProgress } from "../components/BuildProgress";
 import { CardList } from "../components/CardList";
 import { CardView } from "../components/CardView";
+import { SubmitBar } from "../components/SubmitTab";
+import { TabSummary } from "../components/TabSummary";
 import type { RecorderDeps } from "../audio/useRecorder";
 import { pickCard } from "../state/cards";
 import { useApp } from "../state/StoreContext";
-import { isBuilding, isStalled } from "../state/store";
+import { isAnswered, isBuilding, isPractising, isStalled } from "../state/store";
 
 /** The current time, updated every `ms` while `active`, so a stall shows without new data. */
 function useNow(active: boolean, ms = 15_000) {
@@ -37,6 +39,10 @@ export function Practice({
   const retry = useApp((s) => s.retryTab);
   const retrying = useApp((s) => s.retrying[tab]);
   const retryError = useApp((s) => s.retryError[tab]);
+  const submitted = useApp((s) => s.submitted[tab]);
+  const submitting = useApp((s) => s.submitting[tab]);
+  const submitError = useApp((s) => s.submitError[tab]);
+  const submitTab = useApp((s) => s.submitTab);
   const building = data.loaded && !data.error && isBuilding(data.status);
   const now = useNow(building);
 
@@ -105,10 +111,21 @@ export function Practice({
   }
 
   const pendingIds = new Set(Object.keys(pending));
-  const card = pickCard(data.cards, viewing, pendingIds, mode);
+  const locked = data.status === "submitted";
+  const card = locked
+    ? (data.cards.find((c) => c.card_id === viewing) ?? data.cards[0] ?? null)
+    : pickCard(data.cards, viewing, pendingIds, mode);
+  const answered = data.cards.filter(isAnswered).length;
+  const pendingHere = data.cards.filter((c) => pendingIds.has(c.card_id)).length;
   return (
-    <div>
-      {recorded ? (
+    <div className="practice">
+      {locked ? (
+        <>
+          <TabSummary tab={tab} mode={mode} result={submitted} cards={data.cards} />
+          <ReadinessOffer />
+        </>
+      ) : null}
+      {recorded && !locked ? (
         <p className="notice" role="status">
           Answer recorded.
           {card
@@ -116,30 +133,69 @@ export function Practice({
             : " That was the last card in this tab."}
         </p>
       ) : null}
-      {card ? (
-        <CardView
-          key={card.card_id}
+      <div className="stage">
+        {card ? (
+          <CardView
+            key={card.card_id}
+            tab={tab}
+            card={card}
+            locked={locked}
+            recorderDeps={recorderDeps}
+          />
+        ) : (
+          <div className="state">
+            <p>
+              {data.cards.length === 0
+                ? "There are no cards in this tab yet."
+                : "You have answered every card in this tab. Pick any card below to record it again, or submit the tab."}
+            </p>
+          </div>
+        )}
+      </div>
+      <div className="recede">
+        <CardList
           tab={tab}
-          card={card}
-          recorderDeps={recorderDeps}
+          cards={data.cards}
+          currentId={card?.card_id ?? null}
+          pendingIds={pendingIds}
+          mode={mode}
+          onPick={(id) => next(tab, id)}
         />
-      ) : (
-        <div className="state">
-          <p>
-            {data.cards.length === 0
-              ? "There are no cards in this tab yet."
-              : "You have answered every card in this tab."}
-          </p>
-        </div>
-      )}
-      <CardList
-        tab={tab}
-        cards={data.cards}
-        currentId={card?.card_id ?? null}
-        pendingIds={pendingIds}
-        mode={mode}
-        onPick={(id) => next(tab, id)}
-      />
+      </div>
+      {isPractising(data.status) && data.cards.length > 0 ? (
+        <SubmitBar
+          tab={tab}
+          answered={answered}
+          total={data.cards.length}
+          pending={pendingHere}
+          busy={submitting}
+          error={submitError}
+          onSubmit={() => void submitTab(tab)}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+/** Offered once all four card tabs are submitted. The full grade is available at any time on Results. */
+export function ReadinessOffer() {
+  const tabs = useApp((s) => s.tabs);
+  const setActive = useApp((s) => s.setActiveTab);
+  const startGrading = useApp((s) => s.startGrading);
+  if (!TABS.every((t) => tabs[t].status === "submitted")) return null;
+  return (
+    <div className="readiness-offer">
+      <p>All four tabs are submitted.</p>
+      <button
+        type="button"
+        className="btn btn-primary"
+        onClick={() => {
+          setActive("results");
+          void startGrading();
+        }}
+      >
+        Get your readiness report
+      </button>
     </div>
   );
 }

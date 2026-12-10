@@ -32,6 +32,13 @@ OWNER = {
 }
 
 DEFAULT_VOICE = "Joanna"
+# tab_status of a tab the user has submitted. It takes no new answers or hints after that.
+SUBMITTED = "submitted"
+def card_tab(card: dict) -> str:
+    return card.get("tab") or card.get("card_type")
+def tab_submitted(session: dict, tab: str) -> bool:
+    """Pure check on a session row the caller already read for its own user."""
+    return (session.get("tab_status") or {}).get(tab) == SUBMITTED
 
 _USER_ID = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
 _ID = re.compile(r"^[A-Za-z0-9._-]{1,100}$")

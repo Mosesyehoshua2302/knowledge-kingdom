@@ -4,12 +4,15 @@ Attempts live in the session row as `attempts.{attempt_id}`. The transcript and 
 evaluation sit there, beside each other, and not in the Evaluation Result schema.
 The attempt `status` moves: awaiting_upload -> processing -> transcribed -> applied,
 or ends in failed_transcription, failed_evaluation or superseded.
+A card can be answered again until its tab is submitted. The first applied attempt for a
+card moves the tab's level and streak; later ones only change the card and topic coverage.
 """
 import time
 
 from agents.shared import difficulty, state, validate
 
 from . import common
+from .common import SUBMITTED, card_tab, tab_submitted
 
 OPEN_CARD = ("not_started", "in_progress")
 NEW_STATUS = {"cleared": "cleared", "failed": "failed", "follow_up": "in_progress"}
@@ -45,6 +48,8 @@ def find_card(session: dict, card_id: str) -> tuple[int, dict] | None:
     return None
 
 
+# Stops a write on a tab the user has submitted. Needs #t (the tab) and :submitted in the expression.
+NOT_SUBMITTED = "(attribute_not_exists(tab_status.#t) OR tab_status.#t <> :submitted)"
 def has_follow_up(session: dict, card_id: str) -> bool:
     return any(c.get("parent_card_id") == card_id for c in session.get("flashcards") or [])
 
@@ -159,10 +164,13 @@ def mark_hint_used(user_id: str, session_id: str, card_id: str) -> bool:
             Key=_key(user_id, session_id),
             UpdateExpression=f"SET flashcards[{i}].hint_used = :t, last_active_at = :now",
             ConditionExpression=(
-                _ROW + f" AND flashcards[{i}].card_id = :c AND flashcards[{i}].#st IN (:ns, :ip) AND #m = :learning"
+                _ROW + f" AND flashcards[{i}].card_id = :c AND flashcards[{i}].#st IN (:ns, :ip) AND #m = :learning AND " + NOT_SUBMITTED
             ),
-            ExpressionAttributeNames={"#st": "status", "#m": "mode"},
-            ExpressionAttributeValues={":t": True, ":c": card_id, ":ns": "not_started", ":ip": "in_progress", ":learning": "learning", ":now": now()},
+            ExpressionAttributeNames={"#st": "status", "#m": "mode", "#t": card_tab(found[1])},
+            ExpressionAttributeValues={
+                ":t": True, ":c": card_id, ":ns": "not_started", ":ip": "in_progress", ":learning": "learning",
+                ":now": now(), ":submitted": SUBMITTED,
+            },
         )
     except Exception as exc:
         if _lost_condition(exc):
@@ -171,6 +179,23 @@ def mark_hint_used(user_id: str, session_id: str, card_id: str) -> bool:
     return True
 
 
+# Tab submit
+def mark_tab_submitted(user_id: str, session_id: str, tab: str) -> bool:
+    """Set the tab to submitted. False when the tab is not in a state that can be submitted. Safe to repeat."""
+    _check(user_id, session_id)
+    try:
+        state.table().update_item(
+            Key=_key(user_id, session_id),
+            UpdateExpression="SET tab_status.#t = :submitted, last_active_at = :now",
+            ConditionExpression=_ROW + " AND tab_status.#t IN (:r, :ip, :c)",
+            ExpressionAttributeNames={"#t": tab},
+            ExpressionAttributeValues={":submitted": SUBMITTED, ":r": "ready", ":ip": "in_progress", ":c": "complete", ":now": now()},
+        )
+    except Exception as exc:
+        if _lost_condition(exc):
+            return False
+        raise
+    return True
 # ApplyResult
 def _topics(result: dict) -> list[str]:
     seen = []
@@ -207,8 +232,9 @@ def apply_result(user_id: str, session_id: str, attempt_id: str, result: dict, a
     Writes, in this order: the follow-up card (once, flagged on the attempt), then a
     single conditional update with the card status, the tab's level and streak,
     topic coverage and the attempt's `applied` mark. The condition checks the
-    attempt is not applied yet, the card is still open and the level and streak
-    are what we computed from, so a repeat or a race changes nothing twice.
+    attempt is not applied yet, the tab is not submitted, the card still has the
+    status we read and (for a first answer) the level and streak are what we
+    computed from, so a repeat or a race changes nothing twice.
     Returns {"applied": bool, "reason": ...}.
     """
     _check(user_id, session_id)
@@ -230,28 +256,35 @@ def apply_result(user_id: str, session_id: str, attempt_id: str, result: dict, a
         if not found:
             raise LookupError("card not found")
         i, card = found
-        if card.get("status") not in OPEN_CARD:
-            # Another attempt already settled this card.
+        tab = card_tab(card)
+        if tab_submitted(session, tab):
+            # The user submitted this tab while the answer was being evaluated. The tab stays as submitted.
             update_attempt(user_id, session_id, attempt_id, {"status": "superseded"}, only_from=("processing", "transcribed"))
-            return {"applied": False, "reason": "superseded"}
-        tab = card.get("tab") or card.get("card_type")
+            return {"applied": False, "reason": "tab_submitted"}
+        # Only the first applied attempt for a card moves the level and streak. A re-answer does not.
+        reanswer = any(
+            other.get("status") == "applied" and other.get("card_id") == card_id and other_id != attempt_id
+            for other_id, other in (session.get("attempts") or {}).items()
+        )
         _ensure_maps(user_id, session_id, session, tab)
         old_level = (session.get("difficulty") or {}).get(tab, difficulty.DEFAULT_LEVEL)
         old_streak = int((session.get("streak") or {}).get(tab, 0))  # DynamoDB returns Decimal; the rule wants int
-        level, streak = difficulty.next_state(old_level, old_streak, outcome)
+        if reanswer:
+            level, streak = old_level, old_streak
+        else:
+            level, streak = difficulty.next_state(old_level, old_streak, outcome)
         names = {"#a": attempt_id, "#t": tab, "#st": "status"}
-        guard = (
-            f"{_ROW} AND flashcards[{i}].card_id = :cid AND flashcards[{i}].#st IN (:ns, :ip)"
-        )
-        base_values = {":cid": card_id, ":ns": "not_started", ":ip": "in_progress", ":applied": "applied"}
+        # The card must still have the status we read, so two attempts settling one card cannot both count as the first.
+        guard = f"{_ROW} AND flashcards[{i}].card_id = :cid AND flashcards[{i}].#st = :cur AND " + NOT_SUBMITTED
+        base_values = {":cid": card_id, ":cur": card.get("status", "not_started"), ":applied": "applied", ":submitted": SUBMITTED}
         follow = result.get("follow_up_card")
-        if outcome == "follow_up" and follow and not attempt.get("followup_added"):
+        if outcome == "follow_up" and follow and not reanswer and not attempt.get("followup_added"):
             try:
                 state.table().update_item(
                     Key=_key(user_id, session_id),
                     UpdateExpression="SET flashcards = list_append(flashcards, :fu), attempts.#a.followup_added = :t",
                     ConditionExpression=guard + " AND attempts.#a.#st <> :applied AND attribute_not_exists(attempts.#a.followup_added)",
-                    ExpressionAttributeNames={"#a": attempt_id, "#st": "status"},
+                    ExpressionAttributeNames=names,
                     ExpressionAttributeValues={**base_values, ":fu": [{**follow, "tab": tab}], ":t": True},
                 )
             except Exception as exc:
@@ -260,21 +293,11 @@ def apply_result(user_id: str, session_id: str, attempt_id: str, result: dict, a
                 raise
         mode = session.get("mode", "learning")
         stored = {**result, "feedback_deferred": bool(result["feedback_deferred"]) or mode == "grill"}
-        values = {
-            **base_values,
-            ":newstatus": NEW_STATUS[outcome],
-            ":lvl": level,
-            ":str": streak,
-            ":oldlvl": old_level,
-            ":oldstr": old_streak,
-            ":now": now(),
-            ":ev": stored,
-            ":outcome": outcome,
-        }
+        # A re-answer cannot open a follow-up, so a follow_up outcome there counts as a miss on the card.
+        new_status = "failed" if reanswer and outcome == "follow_up" else NEW_STATUS[outcome]
+        values = {**base_values, ":newstatus": new_status, ":now": now(), ":ev": stored, ":outcome": outcome}
         sets = [
             f"flashcards[{i}].#st = :newstatus",
-            "difficulty.#t = :lvl",
-            "streak.#t = :str",
             "last_active_at = :now",
             "attempts.#a.#st = :applied",
             "attempts.#a.evaluation = :ev",
@@ -285,11 +308,16 @@ def apply_result(user_id: str, session_id: str, attempt_id: str, result: dict, a
             names[f"#k{n}"] = topic
             values[f":k{n}"] = {"status": "covered", "agent": agent}
             sets.append(f"topic_coverage.#k{n} = if_not_exists(topic_coverage.#k{n}, :k{n})")
+        condition = guard + " AND attempts.#a.#st <> :applied"
+        if not reanswer:
+            sets += ["difficulty.#t = :lvl", "streak.#t = :str"]
+            values.update({":lvl": level, ":str": streak, ":oldlvl": old_level, ":oldstr": old_streak})
+            condition += " AND difficulty.#t = :oldlvl AND streak.#t = :oldstr"
         try:
             state.table().update_item(
                 Key=_key(user_id, session_id),
                 UpdateExpression="SET " + ", ".join(sets),
-                ConditionExpression=guard + " AND attempts.#a.#st <> :applied AND difficulty.#t = :oldlvl AND streak.#t = :oldstr",
+                ConditionExpression=condition,
                 ExpressionAttributeNames=names,
                 ExpressionAttributeValues=values,
             )
@@ -297,5 +325,5 @@ def apply_result(user_id: str, session_id: str, attempt_id: str, result: dict, a
             if _lost_condition(exc):
                 continue
             raise
-        return {"applied": True, "outcome": outcome, "level": level, "streak": streak}
+        return {"applied": True, "outcome": outcome, "level": level, "streak": streak, "reanswer": reanswer}
     raise RuntimeError("could not apply the result: the session kept changing")
