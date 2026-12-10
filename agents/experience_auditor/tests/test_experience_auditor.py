@@ -217,10 +217,9 @@ def test_guardrail_grounds_cards_on_this_users_resume_version(session, monkeypat
     stub = guardrail_stub.install(monkeypatch)
     out = generate(StubModel(_output()))
     assert len(stub.calls) == len(out["cards"])
-    grounding = stub.grounding()[0]
-    mine = {c.text for c in split_resume(USER, 1, read("resume_basic.txt"))}
-    others = split_resume("user-b", 1, read("resume_no_headings.txt")) + split_resume(USER, 2, read("resume_no_headings.txt"))
-    assert all(c.text in mine or c.text not in grounding for c in others)
+    # No grounding source is sent (see Specialist._blocked), so no chunk text, this user's or
+    # anyone else's, leaves in the guardrail request.
+    assert stub.grounding() == []
 
 
 def test_guardrail_block_regenerates_once(session, monkeypatch):

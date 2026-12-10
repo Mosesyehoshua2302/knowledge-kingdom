@@ -19,7 +19,7 @@ from pathlib import Path
 from agents.shared import state, validate
 from agents.shared.jd_tools import Context, JDTools
 from agents.shared.model import BedrockModel
-from agents.shared.specialist import Specialist, SpecialistError, order_key
+from agents.shared.specialist import Specialist, SpecialistError, order_key, unbracket
 from .search import NullSearchProvider, SearchResult, search_web
 PROMPT = (Path(__file__).parent / "prompt.txt").read_text()
 GENERAL_QUERIES = ("about the company", "company mission and values", "products and customers", "responsibilities")
@@ -32,7 +32,7 @@ Return one JSON object with the keys mission, values, products, recent_news and 
 mission is one fact. The other four are lists of facts. recent_news must have at least one entry.
 A fact is {"text": string, "status": "sourced", "source": string, "date": "YYYY-MM-DD"}.
 For a fact from a search result, source is that result's URL and date is its published date.
-For a fact from the JD, source is the chunk id in square brackets, exactly as shown.
+For a fact from the JD, source is the chunk id shown in square brackets, written without the brackets.
 When you cannot support a fact, use {"text": null, "status": "unknown", "source": null, "date": null}.
 Never write a fact you cannot source."""
 class CompanyResearcher(Specialist):
@@ -72,7 +72,8 @@ def enforce_sources(brief: dict, chunk_ids: set[str], urls: set[str], today: str
             return fact  # the schema reports the shape
         if fact["status"] == "unknown":
             return _unknown()
-        source = fact.get("source")
+        source = unbracket(fact.get("source"))
+        fact = {**fact, "source": source}
         if source in urls:
             return fact
         if news:

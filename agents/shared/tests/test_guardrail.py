@@ -35,10 +35,31 @@ def test_intervention_is_a_block(monkeypatch):
     assert not guardrail.apply("Card text", ["chunk"]).allowed
 
 
-def test_no_grounding_text_sends_no_grounding_block(monkeypatch):
+@pytest.mark.parametrize("sources", [[], None])
+def test_no_grounding_text_sends_only_the_text(monkeypatch, sources):
+    # Without a source the grounding check is off, so no query is sent either.
+    # Denied topics and content filters still run on the text.
     stub = install(monkeypatch)
-    guardrail.apply("Card text", [])
+    guardrail.apply("Card text", sources)
     assert stub.grounding() == []
+    assert stub.calls[0]["content"] == [{"text": {"text": "Card text", "qualifiers": ["guard_content"]}}]
+
+
+def test_specialists_and_grading_do_not_send_a_grounding_source(monkeypatch):
+    # Interview questions and criteria hold subject knowledge that is not in the JD, so the
+    # grounding check blocked every card on a real session. Only topics and filters apply.
+    stub = install(monkeypatch)
+    cards = [
+        {"prompt_content": f"Question {i}?", "evaluation_criteria": ["a", "b", "c"], "hint": "h"} for i in range(3)
+    ]
+
+    class Plain(Specialist):
+        card_type, id_prefix, own_prompt = "technical", "tech", "P"
+
+    assert Plain(None)._blocked(cards, {"jd:s1:requirements:0": "Kafka in production"}) is False
+    assert len(stub.calls) == 3
+    assert stub.grounding() == []
+    assert not any(c["text"].get("qualifiers") == ["query"] for call in stub.calls for c in call["content"])
 
 
 def test_long_grounding_is_cut(monkeypatch):
@@ -92,7 +113,7 @@ def test_cards_pass_through_when_allowed(monkeypatch):
     assert len(cards) == 8 and len(model.calls) == 1
     assert len(stub.calls) == 8
     assert "Resources" in stub.guarded_texts()[0]
-    assert stub.grounding()[0] == "Build APIs with Python.\n\nRun services on AWS."
+    assert stub.grounding() == []
 
 
 def test_blocked_cards_are_regenerated_once(monkeypatch):

@@ -221,9 +221,9 @@ def test_guardrail_checks_every_card_against_this_users_chunks(session, monkeypa
     stub = guardrail_stub.install(monkeypatch)
     out = generate(StubModel(json.dumps(output())))
     assert len(stub.calls) == len(out["cards"])
-    grounding = stub.grounding()[0]
-    mine = {c.text for c in split_jd(USER, SESSION, 1, read("jd_backend.txt"))}
-    assert all(c.text in mine or c.text not in grounding for c in split_jd("user-b", SESSION, 1, read("jd_labeled.txt")))
+    # No grounding source is sent (see Specialist._blocked), so no chunk text, this user's or
+    # anyone else's, leaves in the guardrail request.
+    assert stub.grounding() == []
 
 
 def test_guardrail_block_regenerates_once(session, monkeypatch):
@@ -240,3 +240,12 @@ def test_guardrail_block_twice_fails_the_tab_without_logging_text(session, monke
     assert "blocked" in out["error"]
     assert guardrail_stub.GUARDRAIL_ID in caplog.text and "beh-0001" in caplog.text
     assert output()["cards"][0]["prompt_content"] not in caplog.text
+
+
+def test_format_note_spells_out_star_and_the_competency_names():
+    from agents.behavioral.agent import BehavioralSpecialist
+
+    note = BehavioralSpecialist(None, ["Ownership", "Bias for action"]).format_notes()
+    assert '"Situation: ..."' in note and '"Result: ..."' in note
+    assert '"Ownership"' in note and '"Bias for action"' in note
+    assert "exactly 5" in note

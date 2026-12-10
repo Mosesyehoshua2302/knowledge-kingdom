@@ -189,10 +189,9 @@ def test_guardrail_checks_every_card_against_this_users_chunks(session, monkeypa
     stub = guardrail_stub.install(monkeypatch)
     out = generate(StubModel(json.dumps(output())))
     assert len(stub.calls) == len(out["cards"])
-    grounding = stub.grounding()[0]
-    assert grounding.strip()
-    mine = {c.text for c in split_jd(USER, SESSION, 1, read("jd_backend.txt"))}
-    assert all(t in mine or t not in grounding for t in (c.text for c in split_jd("user-b", SESSION, 1, read("jd_labeled.txt"))))
+    # No grounding source is sent (see Specialist._blocked), so no chunk text, this user's or
+    # anyone else's, leaves in the guardrail request.
+    assert stub.grounding() == []
 
 
 def test_guardrail_block_regenerates_once(session, monkeypatch):
@@ -225,7 +224,8 @@ def test_guardrail_checks_feedback_and_follow_up(session, monkeypatch):
     assert result["outcome"] == "follow_up" and len(stub.calls) == 1
     assert case["model_output"]["feedback"] in stub.guarded_texts()[0]
     assert case["model_output"]["follow_up_card"]["prompt_content"] in stub.guarded_texts()[0]
-    assert case["transcript"] in stub.grounding()[0]
+    # The transcript is never sent to the guardrail as a source.
+    assert stub.grounding() == []
 
 
 def test_guardrail_block_on_evaluation_is_retried_then_fails_the_card(session, monkeypatch, caplog):

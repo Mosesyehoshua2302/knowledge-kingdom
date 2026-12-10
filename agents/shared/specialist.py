@@ -30,8 +30,8 @@ Each card has exactly these keys and no others:
   "prompt_content": one speakable question, under 40 words
   "evaluation_criteria": a list of 3 to 5 short strings
   "hint": one string that points to the concept, never the answer
-  "context_pointer": the id of the chunk the card comes from, exactly as shown in square brackets
-Do not add ids, status, topics or any other key. Code sets those."""
+  "context_pointer": the id of the chunk the card comes from, as shown in square brackets but without the brackets
+Do not add ids, status, topics or any other key. Code sets those.{extra}"""
 
 EVALUATION_FORMAT = """REPLY FORMAT
 Return one JSON object with exactly these keys and no others:
@@ -42,6 +42,7 @@ Return one JSON object with exactly these keys and no others:
   "feedback": a string
   "follow_up_card": null, or when outcome is "follow_up" one card with exactly the keys
     card_type, difficulty, prompt_content, evaluation_criteria, hint and context_pointer
+    (context_pointer without square brackets)
   "topics_covered": a list of short topic names
 Do not add card_id or feedback_deferred. Code sets those."""
 
@@ -54,6 +55,20 @@ class _Rejected(Exception):
     def __init__(self, errors: list[str]):
         super().__init__("; ".join(errors))
         self.errors = errors
+
+
+def unbracket(value):
+    """Chunk ids are shown to the model as `[id]`, and Sonnet 4.6 often copies the brackets.
+
+    Strips one pair of surrounding square brackets and whitespace. Anything else is unchanged,
+    so a made-up id still fails the pointer and source checks.
+    """
+    if isinstance(value, str):
+        v = value.strip()
+        if len(v) > 2 and v[0] == "[" and v[-1] == "]":
+            return v[1:-1].strip()
+        return v
+    return value
 
 
 def order_key(chunk_id: str) -> list:
@@ -76,6 +91,10 @@ class Specialist:
     def extra_card_errors(self, card: dict, where: str) -> list[str]:
         """Per-card checks a specialist adds to the shared post-checks. None by default."""
         return []
+
+    def format_notes(self) -> str:
+        """Extra lines for the REPLY FORMAT block, to match a specialist's extra_card_errors. None by default."""
+        return ""
 
     # Messages
 
@@ -141,6 +160,8 @@ class Specialist:
                     if difficulty:
                         defaults["difficulty"] = difficulty
                     card = {**defaults, **card}
+                    if "context_pointer" in card:
+                        card["context_pointer"] = unbracket(card["context_pointer"])
                 filled.append(card)
             return {**payload, "cards": filled}
 
@@ -159,33 +180,38 @@ class Specialist:
                     **CODE_CARD_FIELDS,
                     "parent_card_id": card["card_id"],
                 }
-                out["follow_up_card"] = {**defaults, **follow}
+                follow = {**defaults, **follow}
+                if "context_pointer" in follow:
+                    follow["context_pointer"] = unbracket(follow["context_pointer"])
+                out["follow_up_card"] = follow
             return out
 
         return fill
 
     # Guardrail
 
+    # The guardrail runs its denied topics (fabricated experience, inappropriate content) and
+    # content filters on everything written. Its contextual grounding check is not used here:
+    # questions and criteria hold subject knowledge that is not in the JD or resume, and on a
+    # real prod session every card scored 0.06 to 0.61 against the 0.8 threshold. Grounding to
+    # the sources is checked in code instead: every context_pointer must be a retrieved chunk.
     def _blocked(self, cards: list[dict], chunks: dict[str, str]) -> bool:
         """True when the guardrail blocks any card. Logs the guardrail id and card id, never the text."""
-        sources = [chunks[cid] for cid in sorted(chunks, key=order_key)]
         for n, card in enumerate(cards, start=1):
             text = "\n".join([card["prompt_content"], *card["evaluation_criteria"], card.get("hint") or ""])
-            verdict = guardrail.apply(text, sources)
+            verdict = guardrail.apply(text, None)
             if not verdict.allowed:
                 log.warning("guardrail blocked card guardrail_id=%s card_id=%s-%04d", verdict.guardrail_id, self.id_prefix, n)
                 return True
         return False
 
     def _evaluation_blocked(self, result: dict, card: dict, transcript: str, chunks: dict[str, str]) -> bool:
-        """Checks the feedback and any follow-up card. Grounded on the card, the transcript and the chunks."""
+        """Checks the feedback and any follow-up card with the topics and content filters."""
         parts = [result["feedback"]]
         follow = result["follow_up_card"]
         if follow is not None:
             parts += [follow["prompt_content"], *follow["evaluation_criteria"], follow.get("hint") or ""]
-        sources = [card["prompt_content"], *card["evaluation_criteria"], transcript]
-        sources += [chunks[cid] for cid in sorted(chunks, key=order_key)]
-        verdict = guardrail.apply("\n".join(parts), sources)
+        verdict = guardrail.apply("\n".join(parts), None)
         if not verdict.allowed:
             log.warning("guardrail blocked evaluation guardrail_id=%s card_id=%s", verdict.guardrail_id, card["card_id"])
         return not verdict.allowed
@@ -213,7 +239,12 @@ class Specialist:
             return payload["cards"]
 
         user = self.render_generation(brief, chunks)
-        user += "\n\n" + CARDS_FORMAT.format(card_type=self.card_type, difficulty=difficulty or "intermediate")
+        extra = self.format_notes()
+        user += "\n\n" + CARDS_FORMAT.format(
+            card_type=self.card_type,
+            difficulty=difficulty or "intermediate",
+            extra=("\n" + extra) if extra else "",
+        )
         cards = self._ask(user, check)
         if self._blocked(cards, chunks):
             # One fresh try. The blocked draft is not shown to the model again.

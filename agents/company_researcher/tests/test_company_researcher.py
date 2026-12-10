@@ -353,3 +353,20 @@ def test_guardrail_block_twice_fails_the_tab_without_logging_text(session, monke
     assert "blocked" in out["error"]
     assert guardrail_stub.GUARDRAIL_ID in caplog.text and "co-0001" in caplog.text
     assert cards_output()["cards"][0]["prompt_content"] not in caplog.text
+
+
+def test_bracketed_jd_source_is_accepted():
+    # Sonnet 4.6 copies the square brackets the chunk ids are shown in. That failed every brief in prod.
+    cid = "jd:s1:about:0"
+    fact = {"text": "Builds payment software.", "status": "sourced", "source": f"[{cid}]", "date": "2020-01-01"}
+    brief = {"mission": fact, "values": [fact], "products": [], "recent_news": [], "likely_themes": []}
+    out, errors = agent.enforce_sources(brief, {cid}, set(), "2026-01-01")
+    assert errors == []
+    assert out["mission"]["source"] == cid and out["values"][0]["source"] == cid
+
+
+def test_bracketed_made_up_source_is_still_rejected():
+    fact = {"text": "Has 10,000 staff.", "status": "sourced", "source": "[jd:s1:about:99]", "date": "2020-01-01"}
+    brief = {"mission": fact, "values": [], "products": [], "recent_news": [], "likely_themes": []}
+    _, errors = agent.enforce_sources(brief, {"jd:s1:about:0"}, set(), "2026-01-01")
+    assert errors and "jd:s1:about:99" in errors[0]
