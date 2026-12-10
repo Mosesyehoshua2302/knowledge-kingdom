@@ -175,9 +175,13 @@ def _scope(event: dict) -> tuple[str, str | None]:
 
 
 def stop_executions(event, context=None):
-    """Stop the user's (or the one session's) running provisioning, grading and answer runs, so nothing writes the rows back."""
+    """Stop the user's (or the one session's) running provisioning, grading and answer runs, so nothing writes the rows back.
+
+    `answers` is true when an answer run was stopped. Its Transcribe job keeps going and can still
+    write a transcript, so DeleteSession waits and clears the session's files again.
+    """
     user_id, session_id = _scope(event)
-    sm, stopped = aws.stepfunctions(), 0
+    sm, stopped, answers = aws.stepfunctions(), 0, False
     for machine in env("WORKFLOW_ARNS").split(","):
         token = None
         while True:
@@ -199,10 +203,11 @@ def stop_executions(event, context=None):
                         cause="The user deleted their data" if session_id is None else "The user deleted this session",
                     )
                     stopped += 1
+                    answers = answers or machine.endswith("-EvaluateAnswer")
             token = page.get("nextToken")
             if not token:
                 break
-    return {"stopped": stopped}
+    return {"stopped": stopped, "answers": answers}
 
 
 def delete_rows(event, context=None):

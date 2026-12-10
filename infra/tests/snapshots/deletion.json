@@ -613,42 +613,49 @@
                   "Arn"
                 ]
               },
-              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\"}},\"SessionDeleteFiles\":{\"Next\":\"SessionDeleteVectors\",\"Retry\":[{\"ErrorEquals\":[\"States.ALL\"],\"IntervalSeconds\":5,\"MaxAttempts\":3,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"SessionRecordFailure\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":\"$.files\",\"Resource\":\"",
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\"}},\"SessionDeleteFiles\":{\"Next\":\"SessionAnswerStopped\",\"Retry\":[{\"ErrorEquals\":[\"States.ALL\"],\"IntervalSeconds\":5,\"MaxAttempts\":3,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"SessionRecordFailure\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":\"$.files\",\"Resource\":\"",
               {
                 "Fn::GetAtt": [
                   "DeleteFilesFnF2A7E999",
                   "Arn"
                 ]
               },
-              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\"}},\"SessionDeleteVectors\":{\"Next\":\"SessionDeleteRows\",\"Retry\":[{\"ErrorEquals\":[\"ResyncBusy\"],\"IntervalSeconds\":30,\"MaxAttempts\":8,\"BackoffRate\":1.5},{\"ErrorEquals\":[\"States.ALL\"],\"IntervalSeconds\":5,\"MaxAttempts\":3,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"SessionRecordFailure\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":\"$.vectors\",\"Resource\":\"",
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\"}},\"SessionAnswerStopped\":{\"Type\":\"Choice\",\"Choices\":[{\"Variable\":\"$.stop.answers\",\"BooleanEquals\":true,\"Next\":\"SessionWaitForTranscribe\"}],\"Default\":\"SessionNoLateFiles\"},\"SessionNoLateFiles\":{\"Type\":\"Pass\",\"Result\":{\"files\":0},\"ResultPath\":\"$.sweep\",\"Next\":\"SessionDeleteVectors\"},\"SessionDeleteVectors\":{\"Next\":\"SessionDeleteRows\",\"Retry\":[{\"ErrorEquals\":[\"ResyncBusy\"],\"IntervalSeconds\":30,\"MaxAttempts\":8,\"BackoffRate\":1.5},{\"ErrorEquals\":[\"States.ALL\"],\"IntervalSeconds\":5,\"MaxAttempts\":3,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"SessionRecordFailure\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":\"$.vectors\",\"Resource\":\"",
               {
                 "Fn::GetAtt": [
                   "DeleteVectorsFnDBD6DB37",
                   "Arn"
                 ]
               },
-              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\"}},\"SessionDeleteRows\":{\"Next\":\"SessionRecordCompletion\",\"Retry\":[{\"ErrorEquals\":[\"States.ALL\"],\"IntervalSeconds\":5,\"MaxAttempts\":3,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"SessionRecordFailure\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":\"$.rows\",\"Resource\":\"",
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\"}},\"SessionSweepFiles\":{\"Next\":\"SessionDeleteVectors\",\"Retry\":[{\"ErrorEquals\":[\"States.ALL\"],\"IntervalSeconds\":5,\"MaxAttempts\":3,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"SessionRecordFailure\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":\"$.sweep\",\"Resource\":\"",
               {
                 "Fn::GetAtt": [
-                  "DeleteRowsFnFE69965D",
+                  "DeleteFilesFnF2A7E999",
                   "Arn"
                 ]
               },
-              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\"}},\"SessionRecordCompletion\":{\"Next\":\"SessionDone\",\"Retry\":[{\"ErrorEquals\":[\"States.ALL\"],\"IntervalSeconds\":5,\"MaxAttempts\":3,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"SessionRecordFailure\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":null,\"Resource\":\"",
-              {
-                "Fn::GetAtt": [
-                  "RecordCompletionFn24E24F61",
-                  "Arn"
-                ]
-              },
-              "\",\"Parameters\":{\"kind\":\"session\",\"counts\":{\"stopped.$\":\"$.stop.stopped\",\"sessions.$\":\"$.rows.sessions\",\"grades.$\":\"$.rows.grades\",\"files.$\":\"$.files.files\",\"chunks.$\":\"$.vectors.chunks\"}}},\"SessionDone\":{\"Type\":\"Succeed\"},\"SessionRecordFailure\":{\"Next\":\"SessionDeletionFailed\",\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"SessionDeletionFailedUnrecorded\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":null,\"Resource\":\"",
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\"}},\"SessionWaitForTranscribe\":{\"Type\":\"Wait\",\"Seconds\":660,\"Next\":\"SessionSweepFiles\"},\"SessionRecordFailure\":{\"Next\":\"SessionDeletionFailed\",\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"SessionDeletionFailedUnrecorded\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":null,\"Resource\":\"",
               {
                 "Fn::GetAtt": [
                   "RecordFailureFnBF765F90",
                   "Arn"
                 ]
               },
-              "\",\"Parameters\":{\"kind\":\"session\"}},\"SessionDeletionFailed\":{\"Type\":\"Fail\",\"Error\":\"DeletionFailed\",\"Cause\":\"A deletion step did not finish\"},\"SessionDeletionFailedUnrecorded\":{\"Type\":\"Fail\",\"Error\":\"DeletionFailed\",\"Cause\":\"A deletion step did not finish\"}},\"TimeoutSeconds\":1800}"
+              "\",\"Parameters\":{\"kind\":\"session\"}},\"SessionRecordCompletion\":{\"Next\":\"SessionDone\",\"Retry\":[{\"ErrorEquals\":[\"States.ALL\"],\"IntervalSeconds\":5,\"MaxAttempts\":3,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"SessionRecordFailure\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":null,\"Resource\":\"",
+              {
+                "Fn::GetAtt": [
+                  "RecordCompletionFn24E24F61",
+                  "Arn"
+                ]
+              },
+              "\",\"Parameters\":{\"kind\":\"session\",\"counts\":{\"stopped.$\":\"$.stop.stopped\",\"sessions.$\":\"$.rows.sessions\",\"grades.$\":\"$.rows.grades\",\"files.$\":\"$.files.files\",\"late_files.$\":\"$.sweep.files\",\"chunks.$\":\"$.vectors.chunks\"}}},\"SessionDeleteRows\":{\"Next\":\"SessionRecordCompletion\",\"Retry\":[{\"ErrorEquals\":[\"States.ALL\"],\"IntervalSeconds\":5,\"MaxAttempts\":3,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"SessionRecordFailure\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":\"$.rows\",\"Resource\":\"",
+              {
+                "Fn::GetAtt": [
+                  "DeleteRowsFnFE69965D",
+                  "Arn"
+                ]
+              },
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\"}},\"SessionDone\":{\"Type\":\"Succeed\"},\"SessionDeletionFailed\":{\"Type\":\"Fail\",\"Error\":\"DeletionFailed\",\"Cause\":\"A deletion step did not finish\"},\"SessionDeletionFailedUnrecorded\":{\"Type\":\"Fail\",\"Error\":\"DeletionFailed\",\"Cause\":\"A deletion step did not finish\"}},\"TimeoutSeconds\":2700}"
             ]
           ]
         },
@@ -790,7 +797,7 @@
               "Resource": [
                 {
                   "Fn::GetAtt": [
-                    "DeleteRowsFnFE69965D",
+                    "RecordFailureFnBF765F90",
                     "Arn"
                   ]
                 },
@@ -800,7 +807,7 @@
                     [
                       {
                         "Fn::GetAtt": [
-                          "DeleteRowsFnFE69965D",
+                          "RecordFailureFnBF765F90",
                           "Arn"
                         ]
                       },
@@ -842,7 +849,7 @@
               "Resource": [
                 {
                   "Fn::GetAtt": [
-                    "RecordFailureFnBF765F90",
+                    "DeleteRowsFnFE69965D",
                     "Arn"
                   ]
                 },
@@ -852,7 +859,7 @@
                     [
                       {
                         "Fn::GetAtt": [
-                          "RecordFailureFnBF765F90",
+                          "DeleteRowsFnFE69965D",
                           "Arn"
                         ]
                       },

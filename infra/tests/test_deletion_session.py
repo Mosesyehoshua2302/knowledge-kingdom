@@ -8,7 +8,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tests"))
 import asl_runner  # noqa: E402
 
-ORDER = ["SessionStopExecutions", "SessionDeleteFiles", "SessionDeleteVectors", "SessionDeleteRows", "SessionRecordCompletion", "SessionDone"]
+ORDER = ["SessionDeleteVectors", "SessionDeleteRows", "SessionRecordCompletion", "SessionDone"]
 
 
 def _as_list(v):
@@ -31,10 +31,28 @@ def definition(templates):
 
 def test_steps_run_in_order_with_the_rows_last(definition):
     s = definition["States"]
-    assert definition["StartAt"] == ORDER[0]
+    assert definition["StartAt"] == "SessionStopExecutions"
+    assert s["SessionStopExecutions"]["Next"] == "SessionDeleteFiles"
+    assert s["SessionDeleteFiles"]["Next"] == "SessionAnswerStopped"
     for here, there in zip(ORDER, ORDER[1:]):
         assert s[here]["Next"] == there
     assert s["SessionDone"]["Type"] == "Succeed"
+
+
+def test_a_stopped_answer_run_waits_out_transcribe_then_clears_the_files_again(definition):
+    s = definition["States"]
+    choice = s["SessionAnswerStopped"]
+    assert choice["Choices"] == [{"Variable": "$.stop.answers", "BooleanEquals": True, "Next": "SessionWaitForTranscribe"}]
+    assert choice["Default"] == "SessionNoLateFiles"
+    # Longer than EvaluateAnswer's ten minutes of Transcribe polling.
+    assert s["SessionWaitForTranscribe"]["Seconds"] > 600
+    assert s["SessionWaitForTranscribe"]["Next"] == "SessionSweepFiles"
+    assert s["SessionSweepFiles"]["Resource"] == s["SessionDeleteFiles"]["Resource"]
+    assert s["SessionSweepFiles"]["Parameters"] == s["SessionDeleteFiles"]["Parameters"]
+    assert s["SessionSweepFiles"]["Next"] == s["SessionNoLateFiles"]["Next"] == "SessionDeleteVectors"
+    assert s["SessionNoLateFiles"]["ResultPath"] == "$.sweep"
+    # Room for the wait and the sync retries.
+    assert definition["TimeoutSeconds"] == 2700
 
 
 def test_the_machine_reuses_the_profile_step_functions(templates, definition):
@@ -61,6 +79,7 @@ def test_machine_name_and_logs_keep_the_input_out(templates):
     machines = templates["deletion"].find_resources("AWS::StepFunctions::StateMachine")
     props = [m["Properties"] for m in machines.values() if m["Properties"]["StateMachineName"].endswith("-DeleteSession")]
     assert len(props) == 1
+
     assert props[0]["LoggingConfiguration"]["IncludeExecutionData"] is False
 
 

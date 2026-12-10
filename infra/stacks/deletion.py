@@ -38,6 +38,9 @@ STOPPED_MACHINES = ("ProvisionSession", "GradeSession", "EvaluateAnswer")
 # A step that fails for any reason is tried again, because every step only removes what is left.
 STEP_RETRY = dict(errors=["States.ALL"], max_attempts=3, backoff_rate=2, interval=cdk.Duration.seconds(5))
 STEP_TIMEOUT = cdk.Duration.seconds(330)
+# EvaluateAnswer polls Transcribe for up to ten minutes (120 polls, 5 seconds apart). One more minute covers a
+# StartTranscription call that was mid-flight when the run was stopped.
+TRANSCRIBE_WAIT = cdk.Duration.minutes(11)
 LAMBDA_TIMEOUT = cdk.Duration.seconds(300)
 
 
@@ -326,9 +329,11 @@ class DeletionStack(cdk.Stack):
         """
         J = sfn.JsonPath
         who = {"user_id": J.string_at("$.user_id"), "session_id": J.string_at("$.session_id")}
-        steps = [
+        stop, files, sweep, vectors, rows = steps = [
             self._task("SessionStopExecutions", "stop_executions", who, "$.stop"),
             self._task("SessionDeleteFiles", "delete_files", who, "$.files"),
+            # Same step again after the wait, for transcripts a stopped answer run's Transcribe job wrote late.
+            self._task("SessionSweepFiles", "delete_files", who, "$.sweep"),
             self._task("SessionDeleteVectors", "delete_vectors", who, "$.vectors"),
             self._task("SessionDeleteRows", "delete_rows", who, "$.rows"),
         ]
@@ -345,6 +350,7 @@ class DeletionStack(cdk.Stack):
                     "sessions": J.number_at("$.rows.sessions"),
                     "grades": J.number_at("$.rows.grades"),
                     "files": J.number_at("$.files.files"),
+                    "late_files": J.number_at("$.sweep.files"),
                     "chunks": J.number_at("$.vectors.chunks"),
                 },
             },
@@ -357,10 +363,22 @@ class DeletionStack(cdk.Stack):
                 step.add_retry(errors=["ResyncBusy"], max_attempts=8, backoff_rate=1.5, interval=cdk.Duration.seconds(30))
             step.add_retry(**STEP_RETRY)
             step.add_catch(failed, errors=["States.ALL"], result_path=J.DISCARD)
-        chain = sfn.Chain.start(steps[0])
-        for step in steps[1:]:
-            chain = chain.next(step)
-        chain = chain.next(done).next(sfn.Succeed(self, "SessionDone"))
+        # Stopping an answer run does not stop its Transcribe job, which can still write a transcript after
+        # SessionDeleteFiles. Wait until that job can no longer write, then clear the session's files again.
+        # The row keeps its deleting flag through the wait, so the session stays hidden and a repeat is a 202.
+        wait = sfn.Wait(self, "SessionWaitForTranscribe", time=sfn.WaitTime.duration(TRANSCRIBE_WAIT))
+        no_late = sfn.Pass(self, "SessionNoLateFiles", result=sfn.Result.from_object({"files": 0}), result_path="$.sweep")
+        wait.next(sweep)
+        sweep.next(vectors)
+        no_late.next(vectors)
+        answered = (
+            sfn.Choice(self, "SessionAnswerStopped")
+            .when(sfn.Condition.boolean_equals("$.stop.answers", True), wait)
+            .otherwise(no_late)
+        )
+        stop.next(files).next(answered)
+        vectors.next(rows).next(done).next(sfn.Succeed(self, "SessionDone"))
+        chain = sfn.Chain.start(stop)
         failed.add_catch(
             sfn.Fail(self, "SessionDeletionFailedUnrecorded", error="DeletionFailed", cause="A deletion step did not finish"),
             errors=["States.ALL"],
@@ -374,7 +392,8 @@ class DeletionStack(cdk.Stack):
             state_machine_name=session_state_machine_name(cfg),
             definition_body=sfn.DefinitionBody.from_chainable(chain),
             role=sm_role,
-            timeout=cdk.Duration.minutes(30),
+            # Room for the Transcribe wait plus the sync retries.
+            timeout=cdk.Duration.minutes(45),
             tracing_enabled=True,
             # The input holds the user and session ids, so execution data stays out of the logs.
             logs=sfn.LogOptions(destination=log_group, level=sfn.LogLevel.ALL, include_execution_data=False),

@@ -207,6 +207,53 @@ def test_deletes_one_session_and_keeps_the_other_and_the_resume(cloud, definitio
     assert len(snapshot(cloud, A)["Connections"]) == 2
 
 
+def late_transcript_run(cloud, definition, outputs=None):
+    """A runner whose Transcribe job writes a transcript (and a spoken prompt) right after the first DeleteFiles."""
+    late = [f"{A}/transcripts/s1/c2/a9.json", f"{A}/tts/s1/c2-feedback.mp3"]
+    files_calls = []
+    plain = as_lambda(handlers.delete_files)
+
+    def files_then_late_write(ev):
+        out = plain(ev)
+        files_calls.append(ev)
+        if len(files_calls) == 1:
+            for key in late:
+                cloud["s3"].put_object(Bucket=BUCKET, Key=key, Body=b"x")
+        return out
+
+    steps = {n: as_lambda(f, outputs if n == "RecordCompletionFn" else None) for n, f in STEPS.items()}
+    steps["DeleteFilesFn"] = files_then_late_write
+    return Runner(definition, steps), late, files_calls
+
+
+def test_a_transcript_written_after_the_files_step_is_removed(cloud, definition):
+    world(cloud, A)
+    handlers.start_session_deletion(event(A, "s1"), None)
+    # An answer for s1 is mid-transcription, and one for s2 too.
+    cloud["steps"].add_run(MACHINES[2], A, "answer-s1", "s1")
+    cloud["steps"].add_run(MACHINES[2], A, "answer-s2", "s2")
+    other_before = keys_of(cloud, A, "s2")
+    outputs = []
+    runner, late, files_calls = late_transcript_run(cloud, definition, outputs)
+
+    runner.run({"user_id": A, "session_id": "s1"})
+
+    assert len(files_calls) == 2
+    assert keys_of(cloud, A, "s1") == []
+    assert keys_of(cloud, A, "s2") == other_before
+    assert cloud["steps"].stopped == [MACHINES[2].replace(":stateMachine:", ":execution:") + ":answer-s1"]
+    assert outputs[-1]["counts"]["late_files"] == len(late)
+
+
+def test_with_no_answer_run_stopped_there_is_no_wait_or_second_sweep(cloud, definition):
+    world(cloud, A)
+    cloud["steps"].add_run(MACHINES[0], A, "prov-s1", "s1")
+    runner, _, files_calls = late_transcript_run(cloud, definition)
+    runner.run({"user_id": A, "session_id": "s1"})
+    assert len(files_calls) == 1
+    assert handlers.stop_executions({"user_id": A, "session_id": "s1"}) == {"stopped": 0, "answers": False}
+
+
 def test_the_session_row_is_removed_last(cloud, definition):
     world(cloud, A)
     handlers.start_session_deletion(event(A, "s1"), None)
@@ -234,7 +281,7 @@ def test_a_second_run_changes_nothing(cloud, definition):
     outputs = []
     machine(definition, outputs).run({"user_id": A, "session_id": "s1"})
     assert snapshot(cloud, A) == after
-    assert outputs[-1]["counts"] == {"stopped": 0, "sessions": 0, "grades": 0, "files": 0, "chunks": 0}
+    assert outputs[-1]["counts"] == {"stopped": 0, "sessions": 0, "grades": 0, "files": 0, "late_files": 0, "chunks": 0}
 
 
 def test_a_session_whose_id_starts_with_another_keeps_its_files(cloud, definition):
@@ -287,14 +334,14 @@ def test_the_completion_record_has_counts_only(cloud, definition, caplog):
     outputs = []
     machine(definition, outputs).run({"user_id": A, "session_id": "s1"})
     assert outputs[-1]["event"] == "session_deleted"
-    assert outputs[-1]["counts"] == {"stopped": 0, "sessions": 1, "grades": 1, "files": 5, "chunks": 2}
+    assert outputs[-1]["counts"] == {"stopped": 0, "sessions": 1, "grades": 1, "files": 5, "late_files": 0, "chunks": 2}
     text = " ".join(r.getMessage() for r in caplog.records)
     assert A not in text and "s1" not in text and "example.com" not in text
 
 
 def test_every_step_gets_both_ids_and_the_records_neither(definition):
     s = definition["States"]
-    steps = ["SessionStopExecutions", "SessionDeleteFiles", "SessionDeleteVectors", "SessionDeleteRows"]
+    steps = ["SessionStopExecutions", "SessionDeleteFiles", "SessionSweepFiles", "SessionDeleteVectors", "SessionDeleteRows"]
     assert definition["StartAt"] == steps[0]
     for name in steps:
         assert s[name]["Parameters"] == {"user_id.$": "$.user_id", "session_id.$": "$.session_id"}
