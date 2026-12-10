@@ -6,7 +6,7 @@ import time
 from . import validate as _validate
 
 TABS = ("technical", "behavioral", "experience", "company")
-TAB_STATUSES = ("provisioning", "ready", "in_progress", "complete", "failed")
+TAB_STATUSES = ("provisioning", "ready", "in_progress", "complete", "submitted", "failed")
 MODES = ("learning", "grill")
 START_STEP = "Getting started"
 MAX_PROGRESS = 99  # 100% is only ever shown once the tab is ready

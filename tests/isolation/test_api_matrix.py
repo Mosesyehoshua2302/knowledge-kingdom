@@ -35,6 +35,7 @@ HANDLERS = {
     ("POST", "sessions/{id}/cards/{card_id}/answer"): (voice.submit_answer, {"id": "{sid}", "card_id": "tech-0001"}, AUDIO, 201),
     ("POST", "sessions/{id}/cards/{card_id}/hint"): (voice.request_hint, {"id": "{sid}", "card_id": "tech-0001"}, None, 200),
     ("POST", "sessions/{id}/tabs/{tab}/retry"): (provisioning.retry_tab_route, {"id": "{sid}", "tab": "technical"}, None, 202),
+    ("POST", "sessions/{id}/tabs/{tab}/submit"): (voice.submit_tab, {"id": "{sid}", "tab": "experience"}, None, 200),
     ("POST", "sessions/{id}/index-refresh"): (ingestion.index_refresh, {"id": "{sid}"}, None, 200),
     ("POST", "sessions/{id}/grade"): (grading.start_grade, {"id": "{sid}"}, None, 202),
     ("GET", "sessions/{id}/grades"): (grading.list_grades, {"id": "{sid}"}, None, 200),
