@@ -15,6 +15,7 @@ from .knowledge import KnowledgeStack
 from .provisioning import ProvisioningStack
 from .security import SecurityStack
 from .storage import StorageStack
+from .tools import ToolsStack
 from .voice import VoiceStack
 
 
@@ -30,6 +31,7 @@ def build_app(app: cdk.App, env: cdk.Environment | None = None, nag: bool = True
     knowledge = KnowledgeStack(
         app, f"{name}-knowledge", cfg=cfg, key=security.key, bucket=storage.bucket, env=env
     )
+    tools = ToolsStack(app, f"{name}-tools", cfg=cfg, key=security.key, boundary=security.boundary, env=env)
     agents = AgentsStack(
         app,
         f"{name}-agents",
@@ -151,6 +153,7 @@ def build_app(app: cdk.App, env: cdk.Environment | None = None, nag: bool = True
         "data": data,
         "storage": storage,
         "knowledge": knowledge,
+        "tools": tools,
         "agents": agents,
         "api": api,
         "provisioning": provisioning,

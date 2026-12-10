@@ -67,6 +67,7 @@ class LocalBundler:
         for name, source in self.trees.items():
             shutil.copytree(source, out / name, ignore=IGNORE, dirs_exist_ok=True)
         for name, text in self.files.items():
+            (out / name).parent.mkdir(parents=True, exist_ok=True)
             (out / name).write_text(text)
         return True
 

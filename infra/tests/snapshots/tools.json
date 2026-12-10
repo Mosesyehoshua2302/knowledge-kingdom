@@ -1,0 +1,366 @@
+{
+  "Outputs": {
+    "GatewayArn": {
+      "Value": {
+        "Fn::GetAtt": [
+          "Gateway",
+          "GatewayArn"
+        ]
+      }
+    },
+    "GatewayIdentifier": {
+      "Value": {
+        "Fn::GetAtt": [
+          "Gateway",
+          "GatewayIdentifier"
+        ]
+      }
+    },
+    "GatewayUrl": {
+      "Value": {
+        "Fn::GetAtt": [
+          "Gateway",
+          "GatewayUrl"
+        ]
+      }
+    },
+    "TavilySecretArn": {
+      "Value": {
+        "Ref": "TavilySecret"
+      }
+    }
+  },
+  "Parameters": {
+    "BootstrapVersion": {
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+      "Type": "AWS::SSM::Parameter::Value<String>"
+    }
+  },
+  "Resources": {
+    "Gateway": {
+      "DependsOn": [
+        "GatewayRoleDefaultPolicyF4BF688C",
+        "GatewayRole0A0569CA"
+      ],
+      "Properties": {
+        "AuthorizerType": "AWS_IAM",
+        "Description": "Tools for the interview coach agents.",
+        "ExceptionLevel": "DEBUG",
+        "KmsKeyArn": {
+          "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttDataKey17AFBB84ArnCE2A1BC6"
+        },
+        "Name": "interview-coach-dev-tools",
+        "ProtocolType": "MCP",
+        "RoleArn": {
+          "Fn::GetAtt": [
+            "GatewayRole0A0569CA",
+            "Arn"
+          ]
+        }
+      },
+      "Type": "AWS::BedrockAgentCore::Gateway"
+    },
+    "GatewayRole0A0569CA": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Condition": {
+                "ArnLike": {
+                  "aws:SourceArn": {
+                    "Fn::Join": [
+                      "",
+                      [
+                        "arn:",
+                        {
+                          "Ref": "AWS::Partition"
+                        },
+                        ":bedrock-agentcore:us-east-1:111111111111:gateway/interview-coach-dev-tools-*"
+                      ]
+                    ]
+                  }
+                },
+                "StringEquals": {
+                  "aws:SourceAccount": "111111111111"
+                }
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "bedrock-agentcore.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PermissionsBoundary": {
+          "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputRefRoleBoundary507E8DE008147A7C"
+        }
+      },
+      "Type": "AWS::IAM::Role"
+    },
+    "GatewayRoleDefaultPolicyF4BF688C": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "WebSearchFunction572C3AA7",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey",
+                "kms:DescribeKey"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttDataKey17AFBB84ArnCE2A1BC6"
+              }
+            },
+            {
+              "Action": "kms:CreateGrant",
+              "Condition": {
+                "ForAllValues:StringEquals": {
+                  "kms:GrantOperations": [
+                    "Decrypt",
+                    "GenerateDataKey"
+                  ]
+                },
+                "StringEquals": {
+                  "kms:ViaService": "bedrock-agentcore.us-east-1.amazonaws.com"
+                }
+              },
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttDataKey17AFBB84ArnCE2A1BC6"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "GatewayRoleDefaultPolicyF4BF688C",
+        "Roles": [
+          {
+            "Ref": "GatewayRole0A0569CA"
+          }
+        ]
+      },
+      "Type": "AWS::IAM::Policy"
+    },
+    "TavilySecret": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "Description": "Tavily API key for the web search tool. Value is set by hand, never in code.",
+        "KmsKeyId": {
+          "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttDataKey17AFBB84ArnCE2A1BC6"
+        },
+        "Name": "interview-coach-dev/tavily-api-key"
+      },
+      "Type": "AWS::SecretsManager::Secret",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "WebSearchFunction572C3AA7": {
+      "DependsOn": [
+        "WebSearchFunctionRoleDefaultPolicyC324A858",
+        "WebSearchFunctionRole4D0D39F8"
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64"
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-111111111111-us-east-1",
+          "S3Key": "ASSET.zip"
+        },
+        "Environment": {
+          "Variables": {
+            "MAX_RESULTS": "5",
+            "SEARCH_PROVIDER": "tavily",
+            "TAVILY_SEARCH_DEPTH": "basic",
+            "TAVILY_SECRET_ARN": {
+              "Ref": "TavilySecret"
+            }
+          }
+        },
+        "Handler": "web_search.handler.handler",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "WebSearchLogs36D78956"
+          }
+        },
+        "MemorySize": 256,
+        "ReservedConcurrentExecutions": 10,
+        "Role": {
+          "Fn::GetAtt": [
+            "WebSearchFunctionRole4D0D39F8",
+            "Arn"
+          ]
+        },
+        "Runtime": "python3.12",
+        "Timeout": 15
+      },
+      "Type": "AWS::Lambda::Function"
+    },
+    "WebSearchFunctionRole4D0D39F8": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PermissionsBoundary": {
+          "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputRefRoleBoundary507E8DE008147A7C"
+        }
+      },
+      "Type": "AWS::IAM::Role"
+    },
+    "WebSearchFunctionRoleDefaultPolicyC324A858": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "secretsmanager:GetSecretValue",
+              "Effect": "Allow",
+              "Resource": {
+                "Ref": "TavilySecret"
+              }
+            },
+            {
+              "Action": "kms:Decrypt",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttDataKey17AFBB84ArnCE2A1BC6"
+              }
+            },
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "WebSearchLogs36D78956",
+                  "Arn"
+                ]
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "WebSearchFunctionRoleDefaultPolicyC324A858",
+        "Roles": [
+          {
+            "Ref": "WebSearchFunctionRole4D0D39F8"
+          }
+        ]
+      },
+      "Type": "AWS::IAM::Policy"
+    },
+    "WebSearchLogs36D78956": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "RetentionInDays": 30
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "WebSearchTarget": {
+      "DependsOn": [
+        "GatewayRoleDefaultPolicyF4BF688C",
+        "GatewayRole0A0569CA"
+      ],
+      "Properties": {
+        "CredentialProviderConfigurations": [
+          {
+            "CredentialProviderType": "GATEWAY_IAM_ROLE"
+          }
+        ],
+        "Description": "Web search over curated technical documentation sites.",
+        "GatewayIdentifier": {
+          "Ref": "Gateway"
+        },
+        "Name": "web-search",
+        "TargetConfiguration": {
+          "Mcp": {
+            "Lambda": {
+              "LambdaArn": {
+                "Fn::GetAtt": [
+                  "WebSearchFunction572C3AA7",
+                  "Arn"
+                ]
+              },
+              "ToolSchema": {
+                "InlinePayload": [
+                  {
+                    "Description": "Search curated, high-quality technical documentation sites for current information. Returns up to max_results results with title, url, published date when known, and a snippet.",
+                    "InputSchema": {
+                      "Properties": {
+                        "max_results": {
+                          "Description": "1 to 5. Default 5.",
+                          "Type": "integer"
+                        },
+                        "query": {
+                          "Description": "Plain search terms, at most 200 characters.",
+                          "Type": "string"
+                        }
+                      },
+                      "Required": [
+                        "query"
+                      ],
+                      "Type": "object"
+                    },
+                    "Name": "web_search"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "Type": "AWS::BedrockAgentCore::GatewayTarget"
+    }
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                  ],
+                  {
+                    "Ref": "BootstrapVersion"
+                  }
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI."
+        }
+      ]
+    }
+  }
+}
