@@ -246,7 +246,8 @@ def test_guardrail_checks_the_written_text_against_the_session(db, monkeypatch):
     assert len(stub.calls) == 1
     text = stub.guarded_texts()[0]
     assert "Solid technical answers." in text and "Explain one query plan." in text and "First grade." in text
-    assert "An index speeds reads." in stub.grounding()[0]
+    # Topics and content filters only: the session history is not sent as a grounding source.
+    assert stub.grounding() == []
 
 
 def test_guardrail_block_is_retried_once(db, monkeypatch):

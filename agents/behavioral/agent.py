@@ -34,6 +34,18 @@ class BehavioralSpecialist(Specialist):
         if self.competencies:
             return any(c.lower() in criterion.lower() for c in self.competencies)
         return _has_word(criterion, "competency")
+    def format_notes(self) -> str:
+        """Spell out the STAR shape that extra_card_errors checks, so the model writes it first time."""
+        if self.competencies:
+            names = ", ".join(json.dumps(c) for c in self.competencies)
+            fifth = f'"Competency: <one of these names, written exactly: {names}> ..."'
+        else:
+            fifth = '"Competency: ..."'
+        return (
+            "For behavioral cards, evaluation_criteria is exactly 5 strings in this order:\n"
+            '  "Situation: ...", "Task: ...", "Action: ...", "Result: ...", ' + fifth
+        )
+
     def extra_card_errors(self, card: dict, where: str) -> list[str]:
         """Five criteria: one each for S, T, A, R, plus one that names the competency."""
         criteria = card["evaluation_criteria"]

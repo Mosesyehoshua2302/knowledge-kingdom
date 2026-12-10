@@ -155,7 +155,9 @@ def run_grade(user_id: str, session_id: str, session: dict, previous: list[dict]
         problems = check_grade(grade, session_id, mode, scores, comparison, card_ids)
         blocked = False
         if not problems:
-            verdict = guardrail.apply(written_text(grade), [user])
+            # Topics and content filters only. The scores are already checked against code, and
+            # the plan's practice advice is not in the history, so contextual grounding would block it.
+            verdict = guardrail.apply(written_text(grade), None)
             if not verdict.allowed:
                 log.warning("guardrail blocked grade guardrail_id=%s", verdict.guardrail_id)
                 blocked = True

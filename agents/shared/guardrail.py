@@ -41,10 +41,15 @@ def apply(text: str, grounding_chunks, client=None) -> Verdict:
     gid = guardrail_id()
     if not gid or not str(text).strip():
         return Verdict(True, gid)
-    source = "\n\n".join(str(c) for c in grounding_chunks)[:MAX_GROUNDING_CHARS]
-    content = [{"text": {"text": QUERY, "qualifiers": ["query"]}}, {"text": {"text": str(text), "qualifiers": ["guard_content"]}}]
+    source = "\n\n".join(str(c) for c in (grounding_chunks or []))[:MAX_GROUNDING_CHARS]
+    content = [{"text": {"text": str(text), "qualifiers": ["guard_content"]}}]
     if source.strip():
-        content.insert(0, {"text": {"text": source, "qualifiers": ["grounding_source"]}})
+        # Only with a source: the contextual grounding check needs both a source and a query.
+        content = [
+            {"text": {"text": source, "qualifiers": ["grounding_source"]}},
+            {"text": {"text": QUERY, "qualifiers": ["query"]}},
+            *content,
+        ]
     out = (client or _client()).apply_guardrail(
         guardrailIdentifier=gid,
         guardrailVersion=os.environ.get("GUARDRAIL_VERSION", "DRAFT"),

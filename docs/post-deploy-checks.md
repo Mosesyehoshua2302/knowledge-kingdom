@@ -62,7 +62,7 @@ Replace `<env>` with the environment name and `<prefix>` with `interview-coach-<
 - **Run:** `aws bedrock get-guardrail --guardrail-identifier <id> --guardrail-version <n>` and confirm the version is numbered, not `DRAFT`.
 - **Click:** generate cards for a few different JDs, then answer a card with a made-up claim.
 - **Pass:** normal cards come through. A blocked draft is retried once, and a second block fails the tab (with a retry button) or the answer (`evaluation_failed`) with a plain message. CloudWatch logs show the guardrail id and card id only, never text.
-- **Tune:** count how many good cards the 0.8 grounding threshold blocks. If it is more than a few percent, lower `guardrail_grounding_threshold`. Also confirm a long session history stays inside the `ApplyGuardrail` size limit (grounding text is cut at 60,000 characters).
+- **Tune:** count how many good cards the denied topics or content filters block. Contextual grounding is not used (see the guardrail section of `infra/README.md`), so the grounding thresholds have no effect.
 
 ## 11. Deletion completeness (spec 09)
 
