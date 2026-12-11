@@ -185,6 +185,10 @@ def read_topic_coverage(user_id: str, session_id: str) -> dict:
     return read_session(user_id, session_id).get("topic_coverage", {})
 
 
+def read_backup_cards(user_id: str, session_id: str, tab: str) -> list:
+    """Reserve cards stored with a tab (Technical validation uses them). [] when there are none."""
+    _check_tab(tab)
+    return [c for c in read_session(user_id, session_id).get("backup_cards", []) if c.get("tab") == tab]
 def set_tab_status(user_id: str, session_id: str, tab: str, status: str) -> None:
     """Set one tab's status on an existing session row."""
     _check(user_id, session_id)

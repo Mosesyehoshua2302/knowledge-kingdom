@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://interview-coach.local/schemas/card_validation.schema.json",
+  "title": "Card validation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "verdict",
+    "issues",
+    "revised_card",
+    "evidence"
+  ],
+  "properties": {
+    "verdict": {
+      "enum": [
+        "valid",
+        "improvable",
+        "outdated",
+        "inaccurate",
+        "improper",
+        "conflicting",
+        "unverifiable"
+      ]
+    },
+    "issues": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "revised_card": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "card_type",
+            "difficulty",
+            "prompt_content",
+            "evaluation_criteria",
+            "hint",
+            "context_pointer"
+          ],
+          "properties": {
+            "card_type": {
+              "enum": [
+                "technical",
+                "behavioral",
+                "experience",
+                "company"
+              ]
+            },
+            "difficulty": {
+              "enum": [
+                "basic",
+                "intermediate",
+                "advanced"
+              ]
+            },
+            "prompt_content": {
+              "type": "string",
+              "minLength": 1
+            },
+            "evaluation_criteria": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 5,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "hint": {
+              "type": "string",
+              "minLength": 1
+            },
+            "context_pointer": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      ]
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "url",
+          "published",
+          "supports"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "minLength": 1
+          },
+          "published": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "supports": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "if": {
+    "properties": {
+      "verdict": {
+        "const": "improvable"
+      }
+    },
+    "required": [
+      "verdict"
+    ]
+  },
+  "then": {
+    "properties": {
+      "revised_card": {
+        "type": "object"
+      }
+    }
+  }
+}

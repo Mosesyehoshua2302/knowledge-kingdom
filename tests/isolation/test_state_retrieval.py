@@ -34,6 +34,7 @@ PURE = {
 SESSION_CALLS = {
     "state.read_session": lambda u, s: state.read_session(u, s),
     "state.read_topic_coverage": lambda u, s: state.read_topic_coverage(u, s),
+    "state.read_backup_cards": lambda u, s: state.read_backup_cards(u, s, "technical"),
     "state.write_gap_analysis": lambda u, s: state.write_gap_analysis(u, s, GAP),
     "state.set_tab_status": lambda u, s: state.set_tab_status(u, s, "technical", "ready"),
     "state.begin_tab": lambda u, s: state.begin_tab(u, s, "technical"),

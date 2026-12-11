@@ -46,6 +46,23 @@
       "description": "Chunk id of the resume or JD text the card is based on."
     },
     "status": { "enum": ["not_started", "in_progress", "cleared", "failed"] },
-    "parent_card_id": { "type": ["string", "null"] }
+    "parent_card_id": { "type": ["string", "null"] },
+    "validation": {
+      "enum": ["valid", "revised", "replaced", "backup", "unverified"],
+      "description": "Optional. Set by Technical card validation."
+    },
+    "sources": {
+      "type": "array",
+      "description": "Optional. Pages that back the card, set by Technical card validation.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["url", "published"],
+        "properties": {
+          "url": { "type": "string", "minLength": 1 },
+          "published": { "type": ["string", "null"] }
+        }
+      }
+    }
   }
 }

@@ -1,0 +1,85 @@
+{
+  "gap_analysis": {
+    "critical_gaps": [
+      {"skill": "DynamoDB", "importance": "required", "source": "c1"},
+      {"skill": "Kafka", "importance": "required", "source": "c2"},
+      {"skill": "Terraform", "importance": "preferred", "source": "c3"}
+    ]
+  },
+  "chunks": {
+    "c1": "Design and run DynamoDB tables.",
+    "c2": "Operate Kafka consumers.",
+    "c3": "Manage infrastructure with Terraform."
+  },
+  "cards": [
+    {
+      "card_id": "tech-0001",
+      "card_type": "technical",
+      "difficulty": "intermediate",
+      "prompt_content": "Explain how DynamoDB partition keys spread throughput across partitions",
+      "evaluation_criteria": ["High cardinality key", "Even request spread", "Hot partition risk"],
+      "hint": "Think about how items are placed.",
+      "hint_used": false,
+      "context_pointer": "c1",
+      "status": "not_started",
+      "parent_card_id": null
+    },
+    {
+      "card_id": "tech-0002",
+      "card_type": "technical",
+      "difficulty": "intermediate",
+      "prompt_content": "Describe how Kafka consumer groups rebalance after a broker restarts",
+      "evaluation_criteria": ["Group coordinator role", "Partition reassignment", "Offset commits"],
+      "hint": "Who decides which consumer reads which partition?",
+      "hint_used": false,
+      "context_pointer": "c2",
+      "status": "not_started",
+      "parent_card_id": null
+    },
+    {
+      "card_id": "tech-0003",
+      "card_type": "technical",
+      "difficulty": "intermediate",
+      "prompt_content": "Explain how Terraform state locking prevents concurrent applies",
+      "evaluation_criteria": ["Lock on the backend", "Failure on contention", "Force unlock risk"],
+      "hint": "What shared resource do two runs compete for?",
+      "hint_used": false,
+      "context_pointer": "c3",
+      "status": "not_started",
+      "parent_card_id": null
+    }
+  ],
+  "backups": [],
+  "checks": {
+    "partition keys": [
+      {"verdict": "valid", "issues": [], "revised_card": null,
+       "evidence": [{"url": "https://docs.aws.amazon.com/a", "published": "2025-03-11", "supports": "partition key guidance"}]}
+    ],
+    "consumer groups": [
+      {"verdict": "improvable", "issues": ["wording"],
+       "revised_card": {
+         "card_type": "technical", "difficulty": "intermediate",
+         "prompt_content": "Describe what happens to partition assignment when a Kafka consumer group rebalances",
+         "evaluation_criteria": ["Group coordinator role", "Partition reassignment", "Offset commits"],
+         "hint": "Who decides which consumer reads which partition?", "context_pointer": "c2"},
+       "evidence": [{"url": "https://docs.aws.amazon.com/a", "published": null, "supports": "rebalance protocol"}]}
+    ],
+    "state locking": [
+      {"verdict": "improper", "issues": ["too tool specific"], "revised_card": null, "evidence": []}
+    ],
+    "plan and apply": [
+      {"verdict": "valid", "issues": [], "revised_card": null,
+       "evidence": [{"url": "https://docs.aws.amazon.com/a", "published": null, "supports": "plan and apply"}]}
+    ]
+  },
+  "generated": [
+    {"cards": [{"prompt_content": "Walk through how Terraform plan and apply differ for a reviewer",
+                "evaluation_criteria": ["Plan previews changes", "Apply makes changes", "Saved plan files"],
+                "hint": "One step shows, one step does."}]}
+  ],
+  "expect": {
+    "actions": ["kept", "rewritten", "replaced"],
+    "validation": ["valid", "revised", "replaced"],
+    "ids": ["tech-0001", "tech-0002", "tech-0003"]
+  }
+}
