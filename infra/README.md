@@ -244,6 +244,20 @@ Setup, by hand:
 4. Rotate the key in Tavily and update the secret every 90 days, or at once if it may have leaked.
 
 Secrets Manager cannot rotate a third-party key, so the nag rule for rotation is acknowledged with that reason.
+### Technical validation states (ProvisionSession)
+With `technical_validation` true, the Technical branch continues after `WriteTechnical` with `ReportValidating`, `ValidateTechnical` (InvokeAgent, action `validate`) and `ApplyValidation`. With it false the definition is the same as before and none of these states or functions exist.
+
+| Piece | Value | Why |
+| --- | --- | --- |
+| `InvokeValidationFn` Lambda timeout | 900 s | Lambda maximum is 15 minutes |
+| `ValidateTechnical` task timeout | 870 s | Step Functions gives up before Lambda is cut off |
+| AgentCore Runtime request | 15 min, not adjustable | AgentCore quotas page |
+| Gateway invocation | 15 min, not adjustable | AgentCore quotas page |
+| `ApplyValidation` Lambda / task | 120 s / 100 s | Only DynamoDB reads and one conditional write |
+| State machine timeout | 60 min (30 min when validation is off) | Tab build plus up to 14.5 min of validation |
+
+A validation run is capped at 120 model and tool calls for the tab, four cards at a time. A timed-out `ValidateTechnical` is not retried, because a retry would spend the search credits again. If `ValidateTechnical` or `ApplyValidation` fails, `MarkTechnicalUnverified` marks the untouched cards `validation: unverified` and the tab stays `ready`. `ApplyValidation` only replaces cards that are still `not_started`, with a condition on each card, so an answer given meanwhile always wins. The validation log is stored on the session row (`validation_log.technical`, 200 entries at most), so session and profile deletion remove it with the row.
+
 ## Web app hosting (spec 07)
 
 The `interview-coach-<env>-hosting` stack serves `frontend/dist` from a private bucket through CloudFront. The bucket blocks all public access and its policy only lets this distribution read (Origin Access Control, not the legacy OAI).

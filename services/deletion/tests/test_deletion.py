@@ -156,3 +156,20 @@ def test_steps_refuse_an_unsafe_user_id(cloud, bad):
 
 def test_resync_busy_is_the_error_name_the_machine_retries():
     assert ResyncBusy.__name__ == "ResyncBusy"
+
+
+def test_profile_deletion_removes_validation_logs_and_backup_pools(cloud, definition):
+    seed(cloud, A)
+    seed(cloud, B)
+    for user in (A, B):
+        for sid in ("s1", "s2"):
+            cloud["ddb"].Table("SessionState").update_item(
+                Key={"user_id": user, "session_id": sid},
+                UpdateExpression="SET validation_log = :l, backup_cards = :b",
+                ExpressionAttributeValues={":l": {"technical": [{"card_id_before": "tech-0001"}]}, ":b": [{"card_id": "tech-b01"}]},
+            )
+    before_b = snapshot(cloud, B)
+    machine(definition).run({"user_id": A})
+    assert snapshot(cloud, A)["SessionState"] == []
+    assert snapshot(cloud, B) == before_b
+    assert all("validation_log" in r for r in before_b["SessionState"])

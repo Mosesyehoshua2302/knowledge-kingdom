@@ -40,6 +40,7 @@ SESSION_CALLS = {
     "state.begin_tab": lambda u, s: state.begin_tab(u, s, "technical"),
     "state.fail_tab": lambda u, s: state.fail_tab(u, s, "technical"),
     "state.write_tab": lambda u, s: state.write_tab(u, s, "technical", CARDS),
+    "state.replace_open_cards": lambda u, s: state.replace_open_cards(u, s, [(0, card("new-1", tab="technical"))]),
     "state.set_progress": lambda u, s: state.set_progress(u, s, "technical", 45, "Writing your questions"),
     "state.set_mode": lambda u, s: state.set_mode(u, s, "grill"),
     "state.update_session": lambda u, s: state.update_session(u, s, title="Mine now"),

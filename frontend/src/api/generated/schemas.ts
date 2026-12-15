@@ -30,6 +30,17 @@ export interface Flashcard {
   context_pointer: string;
   status: "not_started" | "in_progress" | "cleared" | "failed";
   parent_card_id: string | null;
+  /**
+   * Optional. Set by Technical card validation.
+   */
+  validation?: "valid" | "revised" | "replaced" | "backup" | "unverified";
+  /**
+   * Optional. Pages that back the card, set by Technical card validation.
+   */
+  sources?: {
+    url: string;
+    published: string | null;
+  }[];
 }
 
 // evaluation_result.schema.json
