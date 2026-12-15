@@ -134,7 +134,8 @@ class ToolsStack(cdk.Stack):
             },
             timeout=cdk.Duration.seconds(15),
             memory_size=256,
-            reserved_concurrent_executions=cfg.search_concurrency,
+            # Left unset when 0: reserving needs 10 executions to stay unreserved in the account.
+            reserved_concurrent_executions=cfg.search_concurrency or None,
             log_group=log_group,
         )
         acknowledge(

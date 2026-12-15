@@ -219,7 +219,6 @@
           }
         },
         "MemorySize": 256,
-        "ReservedConcurrentExecutions": 10,
         "Role": {
           "Fn::GetAtt": [
             "WebSearchFunctionRole4D0D39F8",
