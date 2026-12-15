@@ -104,7 +104,8 @@ def test_lambda_has_no_data_or_model_access(templates):
     assert env["TAVILY_SEARCH_DEPTH"] == "basic"
     assert env["MAX_RESULTS"] == "5"
     assert fn["Properties"]["Timeout"] == 15
-    assert fn["Properties"]["ReservedConcurrentExecutions"] == 10
+    # No reservation by default: a new account has too little concurrency to reserve any.
+    assert "ReservedConcurrentExecutions" not in fn["Properties"]
     assert fn["Properties"]["Handler"] == "web_search.handler.handler"
     # Only a secret ARN reaches the function, never a key.
     assert "tvly" not in json.dumps(t.to_json())
@@ -139,11 +140,11 @@ def test_config_defaults_and_overrides():
 
     cfg = load_config(make_app())
     assert cfg.technical_validation is False
-    assert cfg.search_concurrency == 10
+    assert cfg.search_concurrency == 0
     on = load_config(make_app(technical_validation="true", search_concurrency=3))
     assert on.technical_validation is True and on.search_concurrency == 3
     stacks = build_app(make_app(search_concurrency=3), env=ENV, nag=False)
     fn = _one(Template.from_stack(stacks["tools"]), "AWS::Lambda::Function")[1]
     assert fn["Properties"]["ReservedConcurrentExecutions"] == 3
     with pytest.raises(ValueError, match="search_concurrency"):
-        load_config(make_app(search_concurrency=0))
+        load_config(make_app(search_concurrency=-1))

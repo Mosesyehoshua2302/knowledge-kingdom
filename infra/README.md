@@ -39,7 +39,7 @@ Everything that changes per environment is CDK context, set in `cdk.json` or wit
 | `saml_providers`                             | List of `{"name", "metadata_url"}`                                                            |
 | `web_origin`                                 | Where the web app is served, e.g. `https://d111111abcdef8.cloudfront.net`. Empty by default   |
 | `technical_validation`                       | `false` by default. Turns on the Technical card validation step. Leave it off until the Tavily key is in the secret |
-| `search_concurrency`                         | Reserved concurrency of the web search Lambda (default 10). Caps parallel Tavily calls                              |
+| `search_concurrency`                         | Reserved concurrency of the web search Lambda. Default 0 reserves none. Lambda needs 10 executions left unreserved in the account, so a new account with the default limit of 10 cannot reserve any (the first tools deploy failed on this). Raise the account quota before setting it above 0 |
 
 `secret_name` is a Secrets Manager secret holding the provider's client secret. Create the secret before deploying a stack that references it. Secrets never go in `cdk.json`.
 

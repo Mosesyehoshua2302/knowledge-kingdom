@@ -37,7 +37,9 @@ class Config:
     # Turns on the Technical card validation step. Keep false until the Tavily key is in the secret.
     technical_validation: bool = False
     # Reserved concurrency for the web search Lambda, which caps how many Tavily calls run at once.
-    search_concurrency: int = 10
+    # 0 means none is reserved. Lambda needs at least 10 executions left unreserved in the account,
+    # so a new account with the default limit of 10 cannot reserve any. Set it only after a quota increase.
+    search_concurrency: int = 0
 
     @property
     def prefix(self) -> str:
@@ -94,9 +96,9 @@ def load_config(scope: Construct) -> Config:
         raise ValueError("guardrail thresholds must be at least 0 and below 1")
     if strength not in ("NONE", "LOW", "MEDIUM", "HIGH"):
         raise ValueError("context 'guardrail_filter_strength' must be NONE, LOW, MEDIUM or HIGH")
-    search_concurrency = int(ctx("search_concurrency", 10))
-    if search_concurrency < 1:
-        raise ValueError("context 'search_concurrency' must be at least 1")
+    search_concurrency = int(ctx("search_concurrency", 0))
+    if search_concurrency < 0:
+        raise ValueError("context 'search_concurrency' must be 0 (none reserved) or more")
     return Config(
         env_name=env_name,
         model_id=model_id,
