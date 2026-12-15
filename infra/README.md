@@ -241,7 +241,10 @@ Setup, by hand:
 1. Create a Tavily account and an API key. The free plan gives 1,000 credits a month. A basic search costs 1 credit and an advanced search 2. Pick a paid plan before real users arrive.
 2. After the first deploy creates the secret, store the key in it, in the console or with `aws secretsmanager put-secret-value` using the `secrets-dashboard` profile. Never paste the key into the repo, a PR or a chat.
 3. Set `"technical_validation": true` in `cdk.json` and deploy through the pipeline.
-4. Rotate the key in Tavily and update the secret every 90 days, or at once if it may have leaked.
+4. Rotate the key every 90 days, or at once if it may have leaked. Create a new key in Tavily, put it in the secret with `put-secret-value` (same profile), run a test session to confirm search works, then revoke the old key in Tavily. The Lambda caches the key per container, so warm containers keep using the old key until they are recycled. Leave the old key active until search works with the new one. Put a recurring reminder in your calendar, since nothing rotates it for you.
+5. To turn validation off again, set `"technical_validation": false` and deploy. Tabs built before then keep their validation fields.
+
+Before turning the flag on, run checks 1 to 4 in section 14 of `docs/post-deploy-checks.md`. Section 14 also has the checks for the flag being off and on.
 
 Secrets Manager cannot rotate a third-party key, so the nag rule for rotation is acknowledged with that reason.
 ### Technical validation states (ProvisionSession)
