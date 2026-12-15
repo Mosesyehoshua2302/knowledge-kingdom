@@ -48,6 +48,7 @@ Do not add card_id or feedback_deferred. Code sets those."""
 
 
 MAX_CARD_COUNT = 24
+MAX_CARD_ID = 9000  # card ids have four digits. A rebuild continues after the highest id a tab already has
 
 
 def card_count(brief: dict) -> int | None:
@@ -82,8 +83,8 @@ def batch_spec(batch) -> dict | None:
             raise ValueError(f"batch {name} must be a whole number")
     if not 1 <= size <= MAX_BATCH_SIZE:
         raise ValueError(f"batch size must be 1 to {MAX_BATCH_SIZE}")
-    if not 0 <= offset < MAX_CARD_COUNT or not 0 <= index < MAX_CARD_COUNT:
-        raise ValueError(f"batch offset must be 0 to {MAX_CARD_COUNT - 1}")
+    if not 0 <= offset <= MAX_CARD_ID or not 0 <= index < MAX_CARD_COUNT:
+        raise ValueError(f"batch offset must be 0 to {MAX_CARD_ID}")
     out = {"size": size, "offset": offset, "index": index, "last": batch.get("last", True)}
     if not isinstance(out["last"], bool):
         raise ValueError("batch last must be true or false")

@@ -6,6 +6,7 @@ of the topics the user picked) and card_count (how many new cards to make) once
 the user has made a pick. Nothing else from the session is copied, so fit_score,
 matched_skills, other tabs' data and cards never reach a specialist.
 """
+import re
 from decimal import Decimal
 
 from agents.shared.difficulty import DEFAULT_LEVEL
@@ -39,6 +40,17 @@ def _answered(cards, tab: str) -> int:
     )
 
 
+def _last_card_number(cards, tab: str) -> int:
+    """The highest number in the ids of this tab's cards (tech-0007 gives 7). New cards continue after it."""
+    best = 0
+    for c in cards or []:
+        if isinstance(c, dict) and c.get("tab") == tab:
+            found = re.search(r"-(\d+)$", str(c.get("card_id", "")))
+            if found:
+                best = max(best, int(found.group(1)))
+    return best
+
+
 def _focus_fields(tab: str, session: dict) -> dict:
     """focus_topics and card_count from the user's pick. Empty when no pick was saved (older sessions)."""
     pick = (session.get("focus") or {}).get(tab)
@@ -55,7 +67,11 @@ def _focus_fields(tab: str, session: dict) -> dict:
         topic = known.get(tid)  # an id that is not in this session's topics is ignored
         if topic:
             topics.append({"label": topic.get("label"), "sources": list(topic.get("sources") or [])})
-    return {"focus_topics": topics, "card_count": max(count - _answered(session.get("flashcards"), tab), 0)}
+    fields = {"focus_topics": topics, "card_count": max(count - _answered(session.get("flashcards"), tab), 0)}
+    start = _last_card_number(session.get("flashcards"), tab)
+    if start:
+        fields["card_id_start"] = start  # a rebuild keeps answered cards, so new ids go after theirs
+    return fields
 
 
 def build_brief(tab: str, session: dict) -> dict:

@@ -100,7 +100,7 @@ def test_reserve_cards_do_not_repeat_the_earlier_batches(session, monkeypatch):
         {"size": 13},
         {"size": True},
         {"offset": -1},
-        {"offset": 24},
+        {"offset": 9001},
         {"last": "yes"},
         {"avoid_questions": "text"},
         {"avoid_questions": [1]},

@@ -3,6 +3,7 @@ import functools
 import hashlib
 import os
 import time
+from . import open_cards as _open
 from . import validate as _validate
 
 TABS = ("technical", "behavioral", "experience", "company")
@@ -379,6 +380,62 @@ def begin_tab(user_id: str, session_id: str, tab: str) -> bool:
             return False
         raise
     return True
+
+
+REBUILD_TRIES = 3
+
+
+def begin_rebuild(user_id: str, session_id: str, tab: str) -> bool:
+    """Start a one-tab rebuild after a focus or count change. Returns True when the tab should be built.
+    A `ready` or `in_progress` tab drops its open cards (see open_cards.is_open) and, for Technical, its reserve cards.
+    Answered cards and their attempts stay. The tab goes to `provisioning` at 0%. The write is conditional on the
+    card list read, so an answer given in between makes it read again (up to REBUILD_TRIES times). A tab that is
+    already `provisioning` is left as it is and built (this step ran twice). Any other status returns False.
+    """
+    _check(user_id, session_id)
+    _check_tab(tab)
+    for _ in range(REBUILD_TRIES):
+        session = read_session(user_id, session_id)
+        if not session:
+            return False
+        current = (session.get("tab_status") or {}).get(tab)
+        if current == "provisioning":
+            return True
+        if current not in ("ready", "in_progress"):
+            return False
+        old = session.get("flashcards") or []
+        applied = _open.applied_card_ids(session)
+        kept = [c for c in old if not (c.get("tab") == tab and _open.is_open(c, applied))]
+        update = "SET flashcards = :new, tab_status.#t = :p, tab_progress.#t = :start"
+        values = {
+            ":new": kept,
+            ":old": old,
+            ":p": "provisioning",
+            ":start": {"percent": 0, "step": START_STEP, "updated_at": _now()},
+            ":ready": "ready",
+            ":prog": "in_progress",
+        }
+        condition = _ROW_EXISTS + " AND flashcards = :old AND tab_status.#t IN (:ready, :prog)"
+        backups = session.get("backup_cards")
+        if backups:
+            update += ", backup_cards = :backups"
+            condition += " AND backup_cards = :oldbackups"
+            values[":backups"] = [c for c in backups if c.get("tab") != tab]
+            values[":oldbackups"] = backups
+        try:
+            _update_with_progress(
+                Key={"user_id": user_id, "session_id": session_id},
+                UpdateExpression=update,
+                ConditionExpression=condition,
+                ExpressionAttributeNames={"#t": tab},
+                ExpressionAttributeValues=values,
+            )
+        except Exception as exc:
+            if _is_condition_failure(exc):
+                continue
+            raise
+        return True
+    return False
 
 
 def set_progress(user_id: str, session_id: str, tab: str, percent: int, step: str) -> bool:

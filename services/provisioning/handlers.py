@@ -7,8 +7,8 @@ import time
 
 import jwt
 
-from agents.shared import postchecks, state, validate
-from agents.shared.specialist import card_count, focus_labels
+from agents.shared import open_cards, postchecks, state, validate
+from agents.shared.specialist import MAX_CARD_ID, card_count, focus_labels
 from agents.shared.topics import build_focus_topics
 
 from . import aws, notify, progress, retry
@@ -148,13 +148,16 @@ def plan_tabs(event, context=None):
     Event: {user_id, session_id, input: <execution input>}. The execution input may carry
     `tabs` (a single-tab retry); without it every tab is considered. A tab that is ready is
     skipped. The Profiler runs only when some tab needs building and no gap analysis exists.
+    With `rebuild: true` (a focus or count change on a built tab, spec 10) the requested tabs go through
+    `state.begin_rebuild`, which keeps the answered cards and drops the rest.
     Returns {"profile": bool, "technical": bool, "behavioral": bool, "experience": bool, "company": bool}.
     """
     user_id, session_id = _scope(event)
     requested = (event.get("input") or {}).get("tabs") or list(state.TABS)
     if not isinstance(requested, list) or not set(requested) <= set(state.TABS):
         raise ValueError("tabs must be a list of known tabs")
-    plan = {tab: state.begin_tab(user_id, session_id, tab) if tab in requested else False for tab in state.TABS}
+    begin = state.begin_rebuild if (event.get("input") or {}).get("rebuild") is True else state.begin_tab
+    plan = {tab: begin(user_id, session_id, tab) if tab in requested else False for tab in state.TABS}
     session = state.read_session(user_id, session_id)
     plan["profile"] = any(plan.values()) and not session.get("gap_analysis")
     for tab in state.TABS:
@@ -203,15 +206,18 @@ def plan_batches(event, context=None):
     if count is None:
         return {"sizes": [], "total": 1, "index": 0, "offset": 0, "cards": [], "backups": [], "more": True, "batch": None}
     sizes = batch_sizes(count)
+    start = brief.get("card_id_start") or 0  # a rebuild continues the ids after the answered cards it kept
+    if isinstance(start, bool) or not isinstance(start, int) or not 0 <= start <= MAX_CARD_ID:
+        raise ValueError("card_id_start must be a whole number")
     return {
         "sizes": sizes,
         "total": len(sizes),
         "index": 0,
-        "offset": 0,
+        "offset": start,
         "cards": [],
         "backups": [],
         "more": True,
-        "batch": _next_batch(sizes, 0, 0, [], brief),
+        "batch": _next_batch(sizes, 0, start, [], brief),
     }
 
 
@@ -504,6 +510,59 @@ def _release_build(user_id: str, session_id: str, token: str) -> None:
         state.clear_focus_token(user_id, session_id, token)
 
 
+def _tabs_to_rebuild(session: dict, focus: dict) -> list:
+    """Tabs whose pick changed (a missing saved pick counts as the defaults) and that need a one-tab build.
+    A submitted, complete or still building tab with a changed pick is a 409 and nothing is saved. A failed tab only
+    saves the pick, and the retry builds it. A built tab whose answered cards already reach the count starts nothing.
+    """
+    saved = session.get("focus") or {}
+    status = session.get("tab_status") or {}
+    flagged = []
+    for tab in state.FOCUS_TABS:
+        old = saved.get(tab) or state.DEFAULT_FOCUS[tab]
+        if _same_pick(old, focus[tab]):
+            continue
+        current = status.get(tab)
+        if current == "failed":
+            continue
+        if current not in ("ready", "in_progress"):
+            raise ProvisionError(409, f"the {tab} tab cannot be changed while it is {current or 'not built'}")
+        flagged.append(tab)
+    return [t for t in flagged if focus[t]["count"] - open_cards.answered_count(session, t) > 0]
+
+
+def _same_pick(old: dict, new: dict) -> bool:
+    return int(old.get("count", 0)) == int(new["count"]) and list(old.get("topic_ids") or []) == list(new["topic_ids"])
+
+
+def _start_rebuilds(user_id: str, session_id: str, session: dict, tabs: list) -> list:
+    """Start one ProvisionSession run per tab, named {session_id}-focus-{tab}-{epoch}. A name that already exists
+    (two changes in the same second) is a 409."""
+    started = []
+    for tab in tabs:
+        name = f"{session_id}-focus-{tab}-{int(time.time())}"[:80]
+        try:
+            aws.stepfunctions().start_execution(
+                stateMachineArn=env("PROVISION_STATE_MACHINE_ARN"),
+                name=name,
+                input=json.dumps(
+                    {
+                        "user_id": user_id,
+                        "session_id": session_id,
+                        "index_version": int(session.get("index_version", 0)),
+                        "tabs": [tab],
+                        "rebuild": True,
+                    }
+                ),
+            )
+        except Exception as exc:
+            if _error_code(exc) == "ExecutionAlreadyExists":
+                raise ProvisionError(409, "this tab is already being rebuilt") from exc
+            raise
+        started.append(tab)
+    return started
+
+
 @_guard
 def patch_session(event, context):
     """PATCH /sessions/{id}. Body: {mode?, title?, focus?, use_defaults?}, at least one. Own session only.
@@ -548,12 +607,16 @@ def patch_session(event, context):
         focus = {t: picked.get(t) or saved.get(t) or copy.deepcopy(state.DEFAULT_FOCUS)[t] for t in state.FOCUS_TABS}
     elif has_defaults:
         focus = copy.deepcopy(state.DEFAULT_FOCUS)
+    rebuild, releasing = [], False
     if focus is not None:
         status = session.get("tab_status") or {}
         if any(status.get(t) == "awaiting_focus" for t in state.FOCUS_TABS):
             token = session.get("focus_task_token")
             if not token:
                 raise ProvisionError(409, "the topics are still loading, try again in a moment")
+            releasing = True
+        else:
+            rebuild = _tabs_to_rebuild(session, focus)
     try:
         if mode is not None or title is not None:
             state.update_session(user_id, session_id, mode=mode, title=title)
@@ -566,7 +629,17 @@ def patch_session(event, context):
         raise
     if token:
         _release_build(user_id, session_id, token)
+    try:
+        started = _start_rebuilds(user_id, session_id, session, rebuild) if rebuild else []
+    except Exception as exc:
+        # Put the old pick back so the same request can be sent again. A duplicate name means another request won.
+        if not isinstance(exc, ProvisionError):
+            before = session.get("focus") or {}
+            state.set_focus(user_id, session_id, {t: before.get(t) or copy.deepcopy(state.DEFAULT_FOCUS)[t] for t in state.FOCUS_TABS})
+        raise
     out = {"session_id": session_id}
+    if focus is not None and not releasing:
+        out["rebuilding"] = started
     if mode is not None:
         out["mode"] = mode
     if title is not None:

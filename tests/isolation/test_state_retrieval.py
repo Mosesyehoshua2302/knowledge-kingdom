@@ -38,6 +38,7 @@ SESSION_CALLS = {
     "state.write_gap_analysis": lambda u, s: state.write_gap_analysis(u, s, GAP),
     "state.set_tab_status": lambda u, s: state.set_tab_status(u, s, "technical", "ready"),
     "state.begin_tab": lambda u, s: state.begin_tab(u, s, "technical"),
+    "state.begin_rebuild": lambda u, s: state.begin_rebuild(u, s, "technical"),
     "state.fail_tab": lambda u, s: state.fail_tab(u, s, "technical"),
     "state.write_tab": lambda u, s: state.write_tab(u, s, "technical", CARDS),
     "state.replace_open_cards": lambda u, s: state.replace_open_cards(u, s, [(0, card("new-1", tab="technical"))]),

@@ -48,11 +48,16 @@ class TaskSfn:
     def __init__(self, fail=None):
         self.fail = fail
         self.sent = []
+        self.started = []
 
     def send_task_success(self, taskToken, output):
         if self.fail:
             raise TokenError(self.fail)
         self.sent.append((taskToken, output))
+
+    def start_execution(self, stateMachineArn, name, input):
+        self.started.append({"name": name, "input": json.loads(input)})
+        return {"executionArn": f"arn:aws:states:::execution:{name}"}
 
 
 @pytest.fixture
@@ -327,12 +332,15 @@ def test_patch_is_409_while_the_token_is_not_stored_and_writes_nothing(planned, 
     assert row(planned) == before and sfn.sent == []
 
 
-def test_patch_after_the_build_only_saves(planned, sfn):
+def test_patch_after_the_build_saves_and_rebuilds_that_tab(planned, sfn, monkeypatch):
+    monkeypatch.setenv("PROVISION_STATE_MACHINE_ARN", "arn:aws:states:us-east-1:111111111111:stateMachine:ProvisionSession")
     handlers.build_topics({"user_id": "user-a", "session_id": "s1"}, None)
     for tab in TABS:
         state.set_tab_status("user-a", "s1", tab, "ready")
-    assert patch(good(planned, 15))["statusCode"] == 200
+    got = patch(good(planned, 15))
+    assert got["statusCode"] == 200 and json.loads(got["body"])["rebuilding"] == ["technical"]
     assert row(planned)["focus"]["technical"]["count"] == 15 and sfn.sent == []
+    assert [s["input"]["tabs"] for s in sfn.started] == [["technical"]]
 
 
 def test_patch_keeps_mode_and_title_working_with_a_focus(planned, sfn):

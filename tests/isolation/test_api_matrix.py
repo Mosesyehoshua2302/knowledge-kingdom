@@ -291,6 +291,28 @@ def test_another_users_pick_is_404_leaves_both_rows_alone_and_releases_nothing(w
     assert world["sfn"].task_successes == []
 
 
+REBUILD = {"focus": {"experience": {"topic_ids": [], "count": 12}}}
+
+
+def test_a_rebuild_starts_only_for_the_owner_and_never_touches_the_other_users_row(world):
+    before_b = snapshot(world, B)
+    got = _call(("PATCH", "sessions/{id}"), A, SA, extra_body={**REBUILD, "user_id": B, "session_id": SB})
+    assert got["statusCode"] == 200, got["body"]
+    assert json.loads(got["body"])["rebuilding"] == ["experience"]
+    (started,) = world["sfn"].started
+    assert started["name"].startswith(f"{SA}-focus-experience-")
+    assert started["input"] == {"user_id": A, "session_id": SA, "index_version": 1, "tabs": ["experience"], "rebuild": True}
+    assert snapshot(world, B) == before_b
+
+
+def test_another_users_rebuild_is_404_and_starts_nothing(world):
+    before_a, before_b = snapshot(world, A), snapshot(world, B)
+    got = _call(("PATCH", "sessions/{id}"), B, SA, extra_body={**REBUILD, "user_id": A})
+    assert got["statusCode"] == 404
+    assert snapshot(world, A) == before_a and snapshot(world, B) == before_b
+    assert world["sfn"].started == []
+
+
 def test_pick_without_sign_in_is_401_and_changes_nothing(world):
     _wait_for_focus(world, A, SA, "token-a", "alpha")
     before = snapshot(world, A)
