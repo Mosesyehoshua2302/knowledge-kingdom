@@ -13,7 +13,15 @@ from pathlib import Path
 from agents.shared import state
 from agents.shared.jd_tools import Context
 from agents.shared.model import BedrockModel
-from agents.shared.specialist import Specialist, SpecialistError, order_key
+from agents.shared.specialist import (
+    Specialist,
+    SpecialistError,
+    card_count,
+    focus_labels,
+    focus_sources,
+    order_key,
+    trim_chunks,
+)
 from .tools import BehavioralTools
 PROMPT = (Path(__file__).parent / "prompt.txt").read_text()
 GENERAL_QUERIES = ("responsibilities", "requirements")
@@ -68,6 +76,7 @@ class BehavioralSpecialist(Specialist):
             lines += [MISSING_LINE]
         lines += [
             "",
+            *(["FOCUS_TOPICS", json.dumps(focus_labels(brief))] if focus_labels(brief) else []),
             "COVERED_TOPICS", json.dumps(brief.get("covered_topics") or []),
             "DIFFICULTY", str(brief.get("difficulty")),
             "MODE", str(brief.get("mode")),
@@ -83,18 +92,24 @@ def _competency_names(brief: dict) -> list[str]:
         if isinstance(name, str) and name.strip():
             names.append(name.strip())
     return names
-def _gather(tools: BehavioralTools, names: list[str]) -> dict[str, str]:
+def _gather(tools: BehavioralTools, names: list[str], brief: dict | None = None) -> dict[str, str]:
+    """The user's focus topics first (label queries, then their source chunks), then the competencies and general
+    queries. The source chunks are kept through the MAX_CHUNKS cut."""
+    for label in focus_labels(brief or {}):
+        tools.retrieve_jd(label)
+    sources = focus_sources(brief or {})
+    for chunk_id in sources:
+        tools.fetch_jd_chunk(chunk_id)
     for name in names:
         tools.retrieve_jd(name)
     for query in GENERAL_QUERIES:
         tools.retrieve_jd(query)
-    ids = sorted(tools.retrieved, key=order_key)[:MAX_CHUNKS]
-    return {cid: tools.retrieved[cid] for cid in ids}
+    return trim_chunks(tools.retrieved, sources, MAX_CHUNKS)
 def run_generate(ctx: Context, brief: dict, model, retriever=None) -> dict:
     tools = BehavioralTools(ctx, brief, retriever)
     names = _competency_names(brief)
     try:
-        chunks = _gather(tools, names)
+        chunks = _gather(tools, names, brief)
     except Exception as exc:
         return {"error": f"could not read the job description: {type(exc).__name__}"}
     if not chunks:
@@ -143,6 +158,10 @@ def handler(event: dict, model=None, retriever=None) -> dict:
         brief = event.get("brief")
         if not isinstance(brief, dict):
             return {"error": "brief is required"}
+        try:
+            card_count(brief)
+        except ValueError as exc:
+            return {"error": str(exc)}
         return run_generate(ctx, brief, model, retriever)
     card, transcript = event.get("card"), event.get("transcript")
     if not isinstance(card, dict):

@@ -17,7 +17,7 @@ from pathlib import Path
 from agents.shared import state
 from agents.shared.jd_tools import Context, JDTools
 from agents.shared.model import BedrockModel
-from agents.shared.specialist import Specialist, SpecialistError, order_key
+from agents.shared.specialist import Specialist, SpecialistError, card_count, focus_labels, focus_sources, trim_chunks
 from agents.technical import validation
 PROMPT = (Path(__file__).parent / "prompt.txt").read_text()
 GENERAL_QUERIES = ("requirements", "responsibilities")
@@ -44,14 +44,20 @@ class TechnicalSpecialist(Specialist):
     def format_notes(self) -> str:
         return BACKUP_NOTE.format(n=BACKUP_CARDS) if self.backup_count else ""
 def _gather(tools: JDTools, brief: dict) -> dict[str, str]:
+    """The user's focus topics first (label queries, then their source chunks), then the gaps and general queries.
+    The source chunks are kept through the MAX_CHUNKS cut."""
+    for label in focus_labels(brief):
+        tools.retrieve_jd(label)
+    sources = focus_sources(brief)
+    for chunk_id in sources:
+        tools.fetch_jd_chunk(chunk_id)
     for gap in brief.get("critical_gaps") or []:
         skill = gap.get("skill") if isinstance(gap, dict) else None
         if isinstance(skill, str) and skill.strip():
             tools.retrieve_jd(skill)
     for query in GENERAL_QUERIES:
         tools.retrieve_jd(query)
-    ids = sorted(tools.retrieved, key=order_key)[:MAX_CHUNKS]
-    return {cid: tools.retrieved[cid] for cid in ids}
+    return trim_chunks(tools.retrieved, sources, MAX_CHUNKS)
 def run_generate(ctx: Context, brief: dict, model, retriever=None) -> dict:
     tools = JDTools(ctx, retriever)
     try:
@@ -135,6 +141,10 @@ def handler(event: dict, model=None, retriever=None, toolbox=None) -> dict:
         brief = event.get("brief")
         if not isinstance(brief, dict):
             return {"error": "brief is required"}
+        try:
+            card_count(brief)
+        except ValueError as exc:
+            return {"error": str(exc)}
         return run_generate(ctx, brief, model, retriever)
     card, transcript = event.get("card"), event.get("transcript")
     if not isinstance(card, dict):

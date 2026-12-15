@@ -23,7 +23,7 @@ CODE_CARD_FIELDS = {"status": "not_started", "hint_used": False, "parent_card_id
 # The contract only says "Flashcard Object", so without these the model invents its own keys
 # (id, topic, subtopic) and drops difficulty. They go in the user message; the prompts are unchanged.
 CARDS_FORMAT = """REPLY FORMAT
-Return one JSON object: {{"cards": [ ... ]}} with 8 to 12 cards.
+Return one JSON object: {{"cards": [ ... ]}} with {count_line}.
 Each card has exactly these keys and no others:
   "card_type": "{card_type}"
   "difficulty": "{difficulty}"
@@ -45,6 +45,46 @@ Return one JSON object with exactly these keys and no others:
     (context_pointer without square brackets)
   "topics_covered": a list of short topic names
 Do not add card_id or feedback_deferred. Code sets those."""
+
+
+MAX_CARD_COUNT = 24
+
+
+def card_count(brief: dict) -> int | None:
+    """The brief's card_count: None when absent (the old 8 to 12), else a whole number from 1 to 24."""
+    if "card_count" not in brief or brief["card_count"] is None:
+        return None
+    n = brief["card_count"]
+    if isinstance(n, bool) or not isinstance(n, int) or not 1 <= n <= MAX_CARD_COUNT:
+        raise ValueError(f"card_count must be a whole number from 1 to {MAX_CARD_COUNT}")
+    return n
+
+
+def focus_labels(brief: dict) -> list[str]:
+    """Labels of the topics the user picked, in the order given."""
+    out = []
+    for t in brief.get("focus_topics") or []:
+        label = t.get("label") if isinstance(t, dict) else None
+        if isinstance(label, str) and label.strip():
+            out.append(label.strip())
+    return out
+
+
+def focus_sources(brief: dict) -> list[str]:
+    """Source chunk ids of the picked topics, without repeats."""
+    out: list[str] = []
+    for t in brief.get("focus_topics") or []:
+        for s in (t.get("sources") if isinstance(t, dict) else None) or []:
+            if isinstance(s, str) and s.strip() and s not in out:
+                out.append(s)
+    return out
+
+
+def trim_chunks(retrieved: dict[str, str], keep: list[str], limit: int) -> dict[str, str]:
+    """Up to `limit` chunks in chunk order. Chunks named in `keep` (focus sources) are taken first and never cut."""
+    kept = [c for c in sorted(set(keep), key=order_key) if c in retrieved][:limit]
+    rest = [c for c in sorted(retrieved, key=order_key) if c not in kept][: max(limit - len(kept), 0)]
+    return {cid: retrieved[cid] for cid in sorted(kept + rest, key=order_key)}
 
 
 class SpecialistError(Exception):
@@ -220,7 +260,7 @@ class Specialist:
     # Generate
 
     def generate_cards(self, brief: dict, chunks: dict[str, str]) -> list[dict]:
-        """Return 8-12 valid cards. `chunks` maps chunk id to text, as retrieved for this run."""
+        """Return valid cards: the brief's card_count, or 8-12 when it has none. `chunks` maps chunk id to text, as retrieved for this run."""
         return self.generate_with_backups(brief, chunks)[0]
 
     def _backup_cards(self, raw_backups, cards: list[dict], chunks: dict[str, str], brief: dict) -> list[dict]:
@@ -258,6 +298,7 @@ class Specialist:
         raw_backups: list = []
         covered = list(brief.get("covered_topics") or [])
         difficulty = brief.get("difficulty")
+        count = card_count(brief)
 
         fill_cards = self._fill_generated(difficulty)
 
@@ -277,6 +318,7 @@ class Specialist:
                 chunk_ids=set(chunks),
                 difficulty=difficulty,
                 covered_topics=covered,
+                count=count,
             )
             for i, card in enumerate(payload["cards"]):
                 errors += self.extra_card_errors(card, f"cards/{i}")
@@ -286,9 +328,14 @@ class Specialist:
 
         user = self.render_generation(brief, chunks)
         extra = self.format_notes()
+        labels = focus_labels(brief)
+        if labels:
+            focus = "Build the cards around these topics first, and use other topics only if they run out: " + "; ".join(labels)
+            extra = focus + ("\n" + extra if extra else "")
         user += "\n\n" + CARDS_FORMAT.format(
             card_type=self.card_type,
             difficulty=difficulty or "intermediate",
+            count_line=f"exactly {count} cards" if count else "8 to 12 cards",
             extra=("\n" + extra) if extra else "",
         )
         cards = self._ask(user, check)
