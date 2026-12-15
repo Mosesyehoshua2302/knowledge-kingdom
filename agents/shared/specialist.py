@@ -60,6 +60,41 @@ def card_count(brief: dict) -> int | None:
     return n
 
 
+MAX_BATCH_SIZE = 12
+MAX_AVOID = 60
+MAX_ANGLES = 24
+MAX_TEXT = 300
+
+
+def batch_spec(batch) -> dict | None:
+    """Validate the `batch` payload the state machine sends next to the brief.
+
+    `{index, size, offset, avoid_questions[], covered_angles[], last}`. None (or absent) means no batching:
+    the specialist writes the brief's card_count (or 8 to 12) in one go. Raises ValueError for anything else.
+    """
+    if batch is None:
+        return None
+    if not isinstance(batch, dict):
+        raise ValueError("batch must be an object")
+    size, offset, index = batch.get("size"), batch.get("offset"), batch.get("index", 0)
+    for name, value in (("size", size), ("offset", offset), ("index", index)):
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise ValueError(f"batch {name} must be a whole number")
+    if not 1 <= size <= MAX_BATCH_SIZE:
+        raise ValueError(f"batch size must be 1 to {MAX_BATCH_SIZE}")
+    if not 0 <= offset < MAX_CARD_COUNT or not 0 <= index < MAX_CARD_COUNT:
+        raise ValueError(f"batch offset must be 0 to {MAX_CARD_COUNT - 1}")
+    out = {"size": size, "offset": offset, "index": index, "last": batch.get("last", True)}
+    if not isinstance(out["last"], bool):
+        raise ValueError("batch last must be true or false")
+    for key, cap in (("avoid_questions", MAX_AVOID), ("covered_angles", MAX_ANGLES)):
+        items = batch.get(key) or []
+        if not isinstance(items, list) or not all(isinstance(i, str) for i in items):
+            raise ValueError(f"batch {key} must be a list of strings")
+        out[key] = [i[:MAX_TEXT] for i in items[:cap]]
+    return out
+
+
 def focus_labels(brief: dict) -> list[str]:
     """Labels of the topics the user picked, in the order given."""
     out = []
@@ -185,13 +220,13 @@ class Specialist:
 
     # Only missing fields are filled. A value the model did send still goes through the schema
     # and the post-checks (for example a wrong parent_card_id), and code replaces it afterwards.
-    def _fill_generated(self, difficulty):
+    def _fill_generated(self, difficulty, offset: int = 0):
         def fill(payload: dict) -> dict:
             cards = payload.get("cards")
             if not isinstance(cards, list):
                 return payload
             filled = []
-            for n, card in enumerate(cards, start=1):
+            for n, card in enumerate(cards, start=offset + 1):
                 if isinstance(card, dict):
                     defaults = {
                         "card_id": f"{self.id_prefix}-{n:04d}",
@@ -263,13 +298,15 @@ class Specialist:
         """Return valid cards: the brief's card_count, or 8-12 when it has none. `chunks` maps chunk id to text, as retrieved for this run."""
         return self.generate_with_backups(brief, chunks)[0]
 
-    def _backup_cards(self, raw_backups, cards: list[dict], chunks: dict[str, str], brief: dict) -> list[dict]:
+    def _backup_cards(
+        self, raw_backups, cards: list[dict], chunks: dict[str, str], brief: dict, prior_prompts=()
+    ) -> list[dict]:
         """Reserve cards. A bad one is dropped, never a reason to reject the main cards."""
         if not self.backup_count or not isinstance(raw_backups, list):
             return []
         fill = self._fill_generated(brief.get("difficulty"))
         filled = fill({"cards": raw_backups})["cards"]
-        seen = {postchecks.normalise(c["prompt_content"]) for c in cards}
+        seen = {postchecks.normalise(c["prompt_content"]) for c in cards} | {postchecks.normalise(p) for p in prior_prompts}
         kept = []
         for card in filled:
             try:
@@ -293,14 +330,28 @@ class Specialist:
             for n, card in enumerate(kept[: self.backup_count], start=1)
         ]
 
-    def generate_with_backups(self, brief: dict, chunks: dict[str, str]) -> tuple[list[dict], list[dict]]:
-        """Like generate_cards, plus the reserve cards when `backup_count` asks for them."""
+    def format_notes_without_backups(self) -> str:
+        """REPLY FORMAT notes for a batch that is not the last: no request for reserve cards."""
+        return "" if self.backup_count else self.format_notes()
+
+    def generate_with_backups(
+        self, brief: dict, chunks: dict[str, str], batch: dict | None = None
+    ) -> tuple[list[dict], list[dict]]:
+        """Like generate_cards, plus the reserve cards when `backup_count` asks for them.
+
+        With `batch` (see batch_spec) it writes exactly `batch.size` cards with ids that continue from `batch.offset`,
+        refuses any question in `avoid_questions`, and asks for reserve cards only when the batch is the last one.
+        """
         raw_backups: list = []
         covered = list(brief.get("covered_topics") or [])
         difficulty = brief.get("difficulty")
         count = card_count(brief)
+        batch = batch_spec(batch)
+        offset, avoid, want_backups = 0, [], True
+        if batch:
+            count, offset, avoid, want_backups = batch["size"], batch["offset"], batch["avoid_questions"], batch["last"]
 
-        fill_cards = self._fill_generated(difficulty)
+        fill_cards = self._fill_generated(difficulty, offset)
 
         def fill(payload: dict) -> dict:
             nonlocal raw_backups
@@ -319,6 +370,7 @@ class Specialist:
                 difficulty=difficulty,
                 covered_topics=covered,
                 count=count,
+                prior_prompts=avoid,
             )
             for i, card in enumerate(payload["cards"]):
                 errors += self.extra_card_errors(card, f"cards/{i}")
@@ -327,11 +379,15 @@ class Specialist:
             return payload["cards"]
 
         user = self.render_generation(brief, chunks)
-        extra = self.format_notes()
+        extra = self.format_notes() if want_backups else self.format_notes_without_backups()
         labels = focus_labels(brief)
         if labels:
             focus = "Build the cards around these topics first, and use other topics only if they run out: " + "; ".join(labels)
             extra = focus + ("\n" + extra if extra else "")
+        if avoid:
+            user += "\n\nDO NOT REPEAT these earlier questions or ask them again in other words:\n- " + "\n- ".join(avoid)
+        if batch and batch["covered_angles"]:
+            user += "\n\nALREADY COVERED ANGLES (find a new angle on these topics):\n- " + "\n- ".join(batch["covered_angles"])
         user += "\n\n" + CARDS_FORMAT.format(
             card_type=self.card_type,
             difficulty=difficulty or "intermediate",
@@ -354,9 +410,11 @@ class Specialist:
                 "hint_used": False,
                 "parent_card_id": None,
             }
-            for n, card in enumerate(cards, start=1)
+            for n, card in enumerate(cards, start=offset + 1)
         ]
-        return final, self._backup_cards(raw_backups, final, chunks, brief)
+        if not want_backups:
+            return final, []
+        return final, self._backup_cards(raw_backups, final, chunks, brief, avoid)
 
     # Evaluate
 

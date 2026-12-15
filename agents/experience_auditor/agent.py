@@ -16,7 +16,7 @@ from pathlib import Path
 
 from agents.shared import state
 from agents.shared.model import BedrockModel
-from agents.shared.specialist import Specialist, SpecialistError, card_count, focus_labels, focus_sources, trim_chunks
+from agents.shared.specialist import Specialist, SpecialistError, batch_spec, card_count, focus_labels, focus_sources, trim_chunks
 
 from .tools import Context, ExperienceTools
 
@@ -50,7 +50,7 @@ def _gather(tools: ExperienceTools, brief: dict) -> dict[str, str]:
     return trim_chunks(tools.retrieved, sources, MAX_CHUNKS)
 
 
-def run_generate(ctx: Context, brief: dict, model, retriever=None) -> dict:
+def run_generate(ctx: Context, brief: dict, model, retriever=None, batch=None) -> dict:
     tools = ExperienceTools(ctx, retriever)
     try:
         chunks = _gather(tools, brief)
@@ -59,7 +59,7 @@ def run_generate(ctx: Context, brief: dict, model, retriever=None) -> dict:
     if not chunks:
         return {"error": "resume not found or empty for this index version"}
     try:
-        return {"cards": ExperienceAuditor(model).generate_cards(brief, chunks)}
+        return {"cards": ExperienceAuditor(model).generate_with_backups(brief, chunks, batch)[0]}
     except SpecialistError as exc:
         return {"error": str(exc)}
     except Exception as exc:
@@ -107,9 +107,10 @@ def handler(event: dict, model=None, retriever=None) -> dict:
             return {"error": "brief is required"}
         try:
             card_count(brief)
+            batch = batch_spec(event.get("batch"))
         except ValueError as exc:
             return {"error": str(exc)}
-        return run_generate(ctx, brief, model, retriever)
+        return run_generate(ctx, brief, model, retriever, batch)
     card, transcript = event.get("card"), event.get("transcript")
     if not isinstance(card, dict):
         return {"error": "card is required"}

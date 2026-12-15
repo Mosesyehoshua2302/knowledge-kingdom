@@ -146,6 +146,8 @@ def focus_handlers() -> dict:
         "StoreFocusTokenFn": handlers.store_focus_token,
         "ReleaseFocusFn": handlers.release_focus,
         "ExpireFocusFn": handlers.expire_focus,
+        "PlanBatchesFn": handlers.plan_batches,
+        "AccumulateBatchFn": handlers.accumulate_batch,
     }
 
 
@@ -155,7 +157,23 @@ def choose_defaults(token, payload):
     return {}
 
 
-def machine(definition, specialists, on_wait=choose_defaults):
+GOLDEN_COUNT = 8  # every golden model output holds 8 cards, and a brief with a card_count wants exactly that many
+
+
+def choose_count(count):
+    """on_wait: the user picks no topics and `count` cards on each of the three tabs."""
+    def choose(token, payload):
+        focus = {tab: {"topic_ids": [], "count": count} for tab in state.FOCUS_TABS}
+        state.set_focus(payload["user_id"], payload["session_id"], focus)
+        return {}
+
+    return choose
+
+
+def machine(definition, specialists, on_wait=None):
+    if on_wait is None:
+        # The real specialists answer with their golden 8 cards, so the pick must ask for 8.
+        on_wait = choose_count(GOLDEN_COUNT) if isinstance(specialists, RealSpecialists) else choose_defaults
     return Runner(
         definition,
         {

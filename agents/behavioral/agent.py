@@ -16,6 +16,7 @@ from agents.shared.model import BedrockModel
 from agents.shared.specialist import (
     Specialist,
     SpecialistError,
+    batch_spec,
     card_count,
     focus_labels,
     focus_sources,
@@ -105,7 +106,7 @@ def _gather(tools: BehavioralTools, names: list[str], brief: dict | None = None)
     for query in GENERAL_QUERIES:
         tools.retrieve_jd(query)
     return trim_chunks(tools.retrieved, sources, MAX_CHUNKS)
-def run_generate(ctx: Context, brief: dict, model, retriever=None) -> dict:
+def run_generate(ctx: Context, brief: dict, model, retriever=None, batch=None) -> dict:
     tools = BehavioralTools(ctx, brief, retriever)
     names = _competency_names(brief)
     try:
@@ -118,7 +119,7 @@ def run_generate(ctx: Context, brief: dict, model, retriever=None) -> dict:
     company = tools.read_company_brief()
     seen = {**brief, "company_brief": company}
     try:
-        cards = BehavioralSpecialist(model, names).generate_cards(seen, chunks)
+        cards = BehavioralSpecialist(model, names).generate_with_backups(seen, chunks, batch)[0]
     except SpecialistError as exc:
         return {"error": str(exc)}
     except Exception as exc:
@@ -160,9 +161,10 @@ def handler(event: dict, model=None, retriever=None) -> dict:
             return {"error": "brief is required"}
         try:
             card_count(brief)
+            batch = batch_spec(event.get("batch"))
         except ValueError as exc:
             return {"error": str(exc)}
-        return run_generate(ctx, brief, model, retriever)
+        return run_generate(ctx, brief, model, retriever, batch)
     card, transcript = event.get("card"), event.get("transcript")
     if not isinstance(card, dict):
         return {"error": "card is required"}

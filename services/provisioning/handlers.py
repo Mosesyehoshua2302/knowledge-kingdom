@@ -7,7 +7,8 @@ import time
 
 import jwt
 
-from agents.shared import state, validate
+from agents.shared import postchecks, state, validate
+from agents.shared.specialist import card_count, focus_labels
 from agents.shared.topics import build_focus_topics
 
 from . import aws, notify, progress, retry
@@ -162,6 +163,91 @@ def plan_tabs(event, context=None):
     return plan
 
 
+MAX_BATCH = 12
+MAX_AVOID = 60  # earlier questions sent along, so a 24 card tab stays well under the 256 KB state limit
+MAX_TEXT = 300
+MAX_ANGLES = 24
+
+
+def batch_sizes(count: int) -> list[int]:
+    """Balanced batch sizes of at most MAX_BATCH: 13 gives 7+6, 20 gives 10+10, 24 gives 12+12."""
+    n = -(-count // MAX_BATCH)
+    base, extra = divmod(count, n)
+    return [base + 1 if i < extra else base for i in range(n)]
+
+
+def _next_batch(sizes: list[int], index: int, offset: int, cards: list, brief: dict) -> dict:
+    prompts = [str(c.get("prompt_content") or "")[:MAX_TEXT] for c in cards][-MAX_AVOID:]
+    labels = [lab for lab in focus_labels(brief) if any(postchecks.covered_overlap(p, [lab]) for p in prompts)]
+    return {
+        "index": index,
+        "size": sizes[index],
+        "offset": offset,
+        "avoid_questions": prompts,
+        "covered_angles": labels[:MAX_ANGLES],
+        "last": index == len(sizes) - 1,
+    }
+
+
+def plan_batches(event, context=None):
+    """Start of a tab's build loop. Event: {brief}. Splits the brief's card_count into balanced batches of at most 12.
+
+    Returns the `batch_state` the loop carries: {sizes, total, index, offset, cards, backups, more, batch}.
+    A brief without card_count (a session from before spec 10) is one batch with `batch: null`, so the specialist
+    keeps its 8 to 12 cards. Nothing here reads or writes the session row.
+    """
+    brief = event.get("brief")
+    if not isinstance(brief, dict):
+        raise ValueError("brief is required")
+    count = card_count(brief)
+    if count is None:
+        return {"sizes": [], "total": 1, "index": 0, "offset": 0, "cards": [], "backups": [], "more": True, "batch": None}
+    sizes = batch_sizes(count)
+    return {
+        "sizes": sizes,
+        "total": len(sizes),
+        "index": 0,
+        "offset": 0,
+        "cards": [],
+        "backups": [],
+        "more": True,
+        "batch": _next_batch(sizes, 0, 0, [], brief),
+    }
+
+
+def accumulate_batch(event, context=None):
+    """After each batch. Event: {brief, batch_state, result}. Adds the batch's cards (and reserve cards) to the
+    state, then sets up the next batch with the questions so far and the focus topics they already touch.
+    `more` is false after the last batch. A batch that does not return its cards is an error, so the tab fails.
+    """
+    brief, st, result = event.get("brief"), event.get("batch_state"), event.get("result")
+    if not isinstance(brief, dict) or not isinstance(st, dict) or not isinstance(result, dict):
+        raise ValueError("brief, batch_state and result are required")
+    cards, backups = result.get("cards"), result.get("backup_cards") or []
+    if not isinstance(cards, list) or not cards or not all(isinstance(c, dict) for c in cards):
+        raise ValueError("the batch returned no cards")
+    if not isinstance(backups, list):
+        raise ValueError("backup_cards must be a list")
+    all_cards = [*st["cards"], *cards]
+    ids = [c.get("card_id") for c in all_cards]
+    if len(set(ids)) != len(ids):
+        raise ValueError("a batch repeated a card id")
+    sizes, index = st["sizes"], st["index"] + 1
+    out = {
+        "sizes": sizes,
+        "total": st["total"],
+        "index": index,
+        "offset": st["offset"] + len(cards),
+        "cards": all_cards,
+        "backups": [*st["backups"], *backups],
+        "more": index < len(sizes),
+        "batch": None,
+    }
+    if out["more"]:
+        out["batch"] = _next_batch(sizes, index, out["offset"], all_cards, brief)
+    return out
+
+
 def build_topics(event, context=None):
     """Build the topics the user can pick from the stored gap analysis. Event: {user_id, session_id}.
 
@@ -247,7 +333,10 @@ def report_progress(event, context=None):
         for tab in tabs:
             if plan is not None and not plan.get(tab):
                 continue
-            percent, step = progress.stage_value(stage, tab, plan)
+            if stage == progress.BATCH:
+                percent, step = progress.batch_value(event.get("done"), event.get("total"))
+            else:
+                percent, step = progress.stage_value(stage, tab, plan)
             if state.set_progress(user_id, session_id, tab, percent, step):
                 written.append(tab)
                 notify.push_quietly(user_id, "tab_progress", _progress_event(session_id, tab, percent, step))

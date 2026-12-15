@@ -29,6 +29,7 @@ TECHNICAL_DIR = REPO / "agents" / "technical"
 RUNTIME = lambda_.Runtime.PYTHON_3_12
 
 TABS = ("technical", "behavioral", "experience", "company")
+BATCHED_TABS = ("technical", "behavioral", "experience")
 # Tab -> agent that writes its cards. Company runs first because Behavioral needs its brief.
 SPECIALISTS = {
     "technical": "technical",
@@ -185,6 +186,11 @@ class ProvisioningStack(cdk.Stack):
         self.mark_tab = provisioning_function(self, "MarkTabFn", "mark_tab", role, env, cdk.Duration.seconds(30), 256)
         self.write_tab = provisioning_function(self, "WriteTabFn", "write_tab", role, env, cdk.Duration.seconds(30), 256)
         self.plan_tabs = provisioning_function(self, "PlanTabsFn", "plan_tabs", role, env, cdk.Duration.seconds(30), 256)
+        # Pure helpers for the batch loop (spec 10): they only reshape the state the machine carries.
+        self.plan_batches = provisioning_function(self, "PlanBatchesFn", "plan_batches", role, env, cdk.Duration.seconds(30), 256)
+        self.accumulate_batch = provisioning_function(
+            self, "AccumulateBatchFn", "accumulate_batch", role, env, cdk.Duration.seconds(30), 256
+        )
         self.build_topics = provisioning_function(self, "BuildTopicsFn", "build_topics", role, env, cdk.Duration.seconds(30), 256)
         quick = cdk.Duration.seconds(30)
         self.mark_awaiting_focus = provisioning_function(self, "MarkAwaitingFocusFn", "mark_awaiting_focus", role, env, quick, 256)
@@ -280,8 +286,9 @@ class ProvisioningStack(cdk.Stack):
             task.add_retry(errors=RETRY_ERRORS, max_attempts=2, backoff_rate=2, interval=cdk.Duration.seconds(2))
             return task
 
-        def step(tab: str) -> list[tasks.LambdaInvoke]:
-            """Assign (Router brief), run the specialist, write the cards. Progress is reported between them."""
+        def step(tab: str) -> tuple[list[tasks.LambdaInvoke], sfn.IChainable]:
+            """Assign (Router brief), run the specialist (in batches for three tabs), write the cards.
+            Progress is reported between them. Returns every task (for the Catch rules) and the linked chain."""
             pascal = "".join(p.capitalize() for p in tab.split("_"))
             assign = self._invoke(
                 f"Assign{pascal}",
@@ -290,20 +297,29 @@ class ProvisioningStack(cdk.Stack):
                 "$.assign",
                 AGENT_TASK_TIMEOUT,
             )
+            # Technical, Behavioral and Experience build in batches of at most 12 (spec 10). One batch is the
+            # same states with one pass through the loop. Company has no card count and runs once.
+            batched = tab in BATCHED_TABS
+            run_payload = {**ids, "tab": tab, "brief": sfn.JsonPath.object_at("$.assign.brief")}
+            if batched:
+                run_payload["batch"] = sfn.JsonPath.object_at("$.batch_state.batch")
             run = self._invoke(
                 f"Run{pascal}",
                 self.invoke_agent,
-                {
-                    "agent": SPECIALISTS[tab],
-                    "payload": {**ids, "tab": tab, "brief": sfn.JsonPath.object_at("$.assign.brief")},
-                },
+                {"agent": SPECIALISTS[tab], "payload": run_payload},
                 "$.result",
                 AGENT_TASK_TIMEOUT,
             )
+            if batched:
+                written = {"cards": sfn.JsonPath.list_at("$.batch_state.cards")}
+                if tab == "technical":
+                    written["backup_cards"] = sfn.JsonPath.list_at("$.batch_state.backups")
+            else:
+                written = sfn.JsonPath.object_at("$.result")
             write = self._invoke(
                 f"Write{pascal}",
                 self.write_tab,
-                {**ids, "tab": tab, "result": sfn.JsonPath.object_at("$.result")},
+                {**ids, "tab": tab, "result": written},
                 "$.write",
                 QUICK_TASK_TIMEOUT,
             )
@@ -335,11 +351,51 @@ class ProvisioningStack(cdk.Stack):
             for r in (assigned, generated):
                 r.is_report = True
             # Behavioral waits for the company brief, so it also reports when the brief is in.
+            head = [assign, assigned]
             if tab == "behavioral":
                 briefed = report(f"ReportBriefed{pascal}", "briefed", tab=tab)
                 briefed.is_report = True
-                return [briefed, assign, assigned, run, generated, write]
-            return [assign, assigned, run, generated, write, *tail]
+                head = [briefed, *head]
+            if not batched:
+                states = [*head, run, generated, write, *tail]
+                return states, chain_reports(states)
+            plan_batches = self._invoke(
+                f"PlanBatches{pascal}",
+                self.plan_batches,
+                {**ids, "brief": sfn.JsonPath.object_at("$.assign.brief")},
+                "$.batch_state",
+                QUICK_TASK_TIMEOUT,
+            )
+            accumulate = self._invoke(
+                f"Accumulate{pascal}",
+                self.accumulate_batch,
+                {
+                    **ids,
+                    "brief": sfn.JsonPath.object_at("$.assign.brief"),
+                    "batch_state": sfn.JsonPath.object_at("$.batch_state"),
+                    "result": sfn.JsonPath.object_at("$.result"),
+                },
+                "$.batch_state",
+                QUICK_TASK_TIMEOUT,
+            )
+            # Sent between batches only, so the percent stays under the 85 that ReportGenerated writes.
+            batch_report = report(
+                f"ReportBatch{pascal}",
+                "batch",
+                tab=tab,
+                done=sfn.JsonPath.number_at("$.batch_state.index"),
+                total=sfn.JsonPath.number_at("$.batch_state.total"),
+            )
+            batch_report.is_report = True
+            more = sfn.Choice(self, f"MoreBatches{pascal}")
+            more.when(sfn.Condition.boolean_equals("$.batch_state.more", True), batch_report).otherwise(generated)
+            batch_report.next(run)
+            batch_report.add_catch(run, errors=["States.ALL"], result_path=sfn.JsonPath.DISCARD)
+            loop = [*head, plan_batches, run, accumulate]
+            chain_reports(loop)
+            accumulate.next(more)
+            chain_reports([generated, write, *tail])
+            return [*loop, batch_report, generated, write, *tail], sfn.Chain.start(loop[0])
 
         def branch(tab_names: tuple[str, ...]) -> sfn.IChainable:
             """Tabs run one after another in the same branch. A tab the plan skipped (already
@@ -353,7 +409,7 @@ class ProvisioningStack(cdk.Stack):
                 # If even the failed mark cannot be written the branch still carries on.
                 give_up = sfn.Pass(self, f"GiveUp{pascal}")
                 failed.add_catch(give_up, errors=["States.ALL"], result_path=sfn.JsonPath.DISCARD)
-                states = step(tab)
+                states, part = step(tab)
                 after_error = [failed, give_up]
                 unverified = None
                 if any(getattr(t, "on_error", False) for t in states):
@@ -368,7 +424,6 @@ class ProvisioningStack(cdk.Stack):
                         task.add_catch(unverified, errors=["States.ALL"], result_path="$.error")
                     elif not getattr(task, "is_report", False):
                         task.add_catch(failed, errors=["States.ALL"], result_path="$.error")
-                part = chain_reports(states)
                 choice = (
                     sfn.Choice(self, f"ShouldBuild{pascal}")
                     .when(sfn.Condition.boolean_equals(f"$.plan.{tab}", True), part)

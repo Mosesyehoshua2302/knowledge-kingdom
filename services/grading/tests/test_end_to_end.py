@@ -20,6 +20,7 @@ from grading.tests.helpers import sent_to
 from ingestion.split import split_jd, split_resume
 from provisioning import handlers as prov_handlers
 from provisioning.tests.test_state_machine import REAL_GAP, RealSpecialists
+from provisioning.tests.test_state_machine import machine as provisioning_machine
 from voice import store
 
 SNAPSHOTS = Path(__file__).resolve().parents[3] / "infra" / "tests" / "snapshots"
@@ -69,15 +70,8 @@ def provisioned(cloud, monkeypatch):
         UpdateExpression="SET index_version = :v, gap_analysis = :g",
         ExpressionAttributeValues={":v": 1, ":g": REAL_GAP},
     )
-    runner = asl_runner.Runner(
-        definition("provisioning.json", "ProvisionSession"),
-        {
-            "InvokeAgentFn": RealSpecialists().invoke_agent,
-            "MarkTabFn": prov_handlers.mark_tab,
-            "PlanTabsFn": prov_handlers.plan_tabs,
-            "WriteTabFn": prov_handlers.write_tab,
-        },
-    )
+    # The shared test machine holds the focus wait and batch Lambdas too, and picks 8 cards per tab like the goldens.
+    runner = provisioning_machine(definition("provisioning.json", "ProvisionSession"), RealSpecialists())
     runner.run({"user_id": U, "session_id": S, "index_version": 1})
     item = cloud["sessions"].get_item(Key={"user_id": U, "session_id": S})["Item"]
     assert item["tab_status"] == {tab: "ready" for tab in TABS}

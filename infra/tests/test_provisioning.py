@@ -115,11 +115,34 @@ def test_each_specialist_runs_after_a_router_assign_and_before_a_write(definitio
         assert assign["Parameters"]["payload"]["action"] == "assign"
         assert assign["Next"] == f"ReportAssigned{pascal}"
         reported = next(s for n, s in _walk(definition) if n == f"ReportAssigned{pascal}")
-        assert reported["Next"] == f"Run{pascal}"
         run = next(s for n, s in _walk(definition) if n == f"Run{pascal}")
-        assert run["Next"] == f"ReportGenerated{pascal}"
         generated = next(s for n, s in _walk(definition) if n == f"ReportGenerated{pascal}")
         assert generated["Next"] == f"Write{pascal}"
+        if tab == "company":
+            assert reported["Next"] == f"Run{pascal}"
+            assert run["Next"] == f"ReportGenerated{pascal}"
+        else:
+            # Batched tabs plan first, and the loop (see test_batch_loop_runs_until_no_batches_are_left) ends at ReportGenerated.
+            assert reported["Next"] == f"PlanBatches{pascal}"
+            assert run["Next"] == f"Accumulate{pascal}"
+
+
+def test_batch_loop_runs_until_no_batches_are_left(definition):
+    states = dict(_walk(definition))
+    for tab in ("Technical", "Behavioral", "Experience"):
+        assert states[f"PlanBatches{tab}"]["Next"] == f"Run{tab}"
+        assert states[f"PlanBatches{tab}"]["ResultPath"] == "$.batch_state"
+        assert states[f"Accumulate{tab}"]["ResultPath"] == "$.batch_state"
+        assert states[f"Accumulate{tab}"]["Next"] == f"MoreBatches{tab}"
+        more = states[f"MoreBatches{tab}"]
+        assert more["Type"] == "Choice"
+        assert more["Choices"] == [{"Variable": "$.batch_state.more", "BooleanEquals": True, "Next": f"ReportBatch{tab}"}]
+        assert more["Default"] == f"ReportGenerated{tab}"
+        assert states[f"ReportBatch{tab}"]["Next"] == f"Run{tab}"
+        assert states[f"Run{tab}"]["Parameters"]["payload"]["batch.$"] == "$.batch_state.batch"
+        # One WriteTab, after the loop, with every card.
+        assert states[f"Write{tab}"]["Parameters"]["result"]["cards.$"] == "$.batch_state.cards"
+    assert "PlanBatchesCompany" not in states
 
 
 def test_progress_reports_never_fail_the_run_or_mark_a_tab_failed(definition):
@@ -212,19 +235,21 @@ def test_state_machine_logs_everything_to_an_encrypted_group_and_traces(template
     t.has_resource_properties("AWS::Logs::LogGroup", {"KmsKeyId": Match.any_value()})
 
 
-def test_ten_functions_share_the_provision_role(templates):
+def test_twelve_functions_share_the_provision_role(templates):
     t = templates["provisioning"]
     functions = t.find_resources("AWS::Lambda::Function")
-    assert len(functions) == 10
+    assert len(functions) == 12
     roles = {json.dumps(f["Properties"]["Role"], sort_keys=True) for f in functions.values()}
     assert len(roles) == 1
     handlers = sorted(f["Properties"]["Handler"] for f in functions.values())
     assert handlers == [
+        "provisioning.handlers.accumulate_batch",
         "provisioning.handlers.build_topics",
         "provisioning.handlers.expire_focus",
         "provisioning.handlers.invoke_agent",
         "provisioning.handlers.mark_awaiting_focus",
         "provisioning.handlers.mark_tab",
+        "provisioning.handlers.plan_batches",
         "provisioning.handlers.plan_tabs",
         "provisioning.handlers.release_focus",
         "provisioning.handlers.report_progress",

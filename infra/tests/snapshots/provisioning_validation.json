@@ -28,6 +28,107 @@
     }
   },
   "Resources": {
+    "AccumulateBatchFnEFCDB502": {
+      "DependsOn": [
+        "ProvisionRoleDefaultPolicy36D291EF",
+        "ProvisionRoleE057B021"
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64"
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-111111111111-us-east-1",
+          "S3Key": "ASSET.zip"
+        },
+        "Environment": {
+          "Variables": {
+            "AGENT_RUNTIME_ARNS": {
+              "Fn::Join": [
+                "",
+                [
+                  "{\"profiler\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttProfilerRuntimeAgentRuntimeArn8CFB5584"
+                  },
+                  "\",\"router\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttRouterRuntimeAgentRuntimeArnC14DF941"
+                  },
+                  "\",\"experience_auditor\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttExperienceAuditorRuntimeAgentRuntimeArn6EE578C7"
+                  },
+                  "\",\"technical\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttTechnicalRuntimeAgentRuntimeArnB4399276"
+                  },
+                  "\",\"behavioral\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttBehavioralRuntimeAgentRuntimeArn52A5C01D"
+                  },
+                  "\",\"company_researcher\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttCompanyResearcherRuntimeAgentRuntimeArn289EDCD4"
+                  },
+                  "\",\"grading\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttGradingRuntimeAgentRuntimeArn5EC731F1"
+                  },
+                  "\"}"
+                ]
+              ]
+            },
+            "CONNECTIONS_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-api:ExportsOutputRefConnections827CEF2F0F1035C6"
+            },
+            "SESSION_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefSessionState49CFAFDDAE48C4F7"
+            },
+            "WS_ENDPOINT": {
+              "Fn::Join": [
+                "",
+                [
+                  "https://",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-api:ExportsOutputRefWebSocketApi6DDF9954"
+                  },
+                  ".execute-api.us-east-1.",
+                  {
+                    "Ref": "AWS::URLSuffix"
+                  },
+                  "/notifications"
+                ]
+              ]
+            }
+          }
+        },
+        "Handler": "provisioning.handlers.accumulate_batch",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "AccumulateBatchFnLogs66376C66"
+          }
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "ProvisionRoleE057B021",
+            "Arn"
+          ]
+        },
+        "Runtime": "python3.12",
+        "Timeout": 30
+      },
+      "Type": "AWS::Lambda::Function"
+    },
+    "AccumulateBatchFnLogs66376C66": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "RetentionInDays": 30
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Retain"
+    },
     "ApplyValidationFn67045339": {
       "DependsOn": [
         "ProvisionRoleDefaultPolicy36D291EF",
@@ -735,6 +836,107 @@
       "Type": "AWS::Logs::LogGroup",
       "UpdateReplacePolicy": "Retain"
     },
+    "PlanBatchesFn0DFF95B5": {
+      "DependsOn": [
+        "ProvisionRoleDefaultPolicy36D291EF",
+        "ProvisionRoleE057B021"
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64"
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-111111111111-us-east-1",
+          "S3Key": "ASSET.zip"
+        },
+        "Environment": {
+          "Variables": {
+            "AGENT_RUNTIME_ARNS": {
+              "Fn::Join": [
+                "",
+                [
+                  "{\"profiler\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttProfilerRuntimeAgentRuntimeArn8CFB5584"
+                  },
+                  "\",\"router\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttRouterRuntimeAgentRuntimeArnC14DF941"
+                  },
+                  "\",\"experience_auditor\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttExperienceAuditorRuntimeAgentRuntimeArn6EE578C7"
+                  },
+                  "\",\"technical\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttTechnicalRuntimeAgentRuntimeArnB4399276"
+                  },
+                  "\",\"behavioral\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttBehavioralRuntimeAgentRuntimeArn52A5C01D"
+                  },
+                  "\",\"company_researcher\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttCompanyResearcherRuntimeAgentRuntimeArn289EDCD4"
+                  },
+                  "\",\"grading\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttGradingRuntimeAgentRuntimeArn5EC731F1"
+                  },
+                  "\"}"
+                ]
+              ]
+            },
+            "CONNECTIONS_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-api:ExportsOutputRefConnections827CEF2F0F1035C6"
+            },
+            "SESSION_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefSessionState49CFAFDDAE48C4F7"
+            },
+            "WS_ENDPOINT": {
+              "Fn::Join": [
+                "",
+                [
+                  "https://",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-api:ExportsOutputRefWebSocketApi6DDF9954"
+                  },
+                  ".execute-api.us-east-1.",
+                  {
+                    "Ref": "AWS::URLSuffix"
+                  },
+                  "/notifications"
+                ]
+              ]
+            }
+          }
+        },
+        "Handler": "provisioning.handlers.plan_batches",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "PlanBatchesFnLogs3C53B635"
+          }
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "ProvisionRoleE057B021",
+            "Arn"
+          ]
+        },
+        "Runtime": "python3.12",
+        "Timeout": 30
+      },
+      "Type": "AWS::Lambda::Function"
+    },
+    "PlanBatchesFnLogs3C53B635": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "RetentionInDays": 30
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Retain"
+    },
     "PlanTabsFn2A83001D": {
       "DependsOn": [
         "ProvisionRoleDefaultPolicy36D291EF",
@@ -1126,6 +1328,58 @@
               "Resource": [
                 {
                   "Fn::GetAtt": [
+                    "PlanBatchesFn0DFF95B5",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "PlanBatchesFn0DFF95B5",
+                          "Arn"
+                        ]
+                      },
+                      ":*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "AccumulateBatchFnEFCDB502",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "AccumulateBatchFnEFCDB502",
+                          "Arn"
+                        ]
+                      },
+                      ":*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
                     "InvokeValidationFnF9A01050",
                     "Arn"
                   ]
@@ -1439,6 +1693,32 @@
               "Effect": "Allow",
               "Resource": {
                 "Fn::GetAtt": [
+                  "PlanBatchesFnLogs3C53B635",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "AccumulateBatchFnLogs66376C66",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
                   "BuildTopicsFnLogs5FF497EE",
                   "Arn"
                 ]
@@ -1701,77 +1981,126 @@
                   "Arn"
                 ]
               },
-              "\",\"Parameters\":{\"agent\":\"router\",\"payload\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"action\":\"assign\",\"tab\":\"behavioral\"}}},\"ReportAssignedBehavioral\":{\"Next\":\"RunBehavioral\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"RunBehavioral\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":null,\"Resource\":\"",
+              "\",\"Parameters\":{\"agent\":\"router\",\"payload\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"action\":\"assign\",\"tab\":\"behavioral\"}}},\"ReportAssignedBehavioral\":{\"Next\":\"PlanBatchesBehavioral\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"PlanBatchesBehavioral\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":null,\"Resource\":\"",
               {
                 "Fn::GetAtt": [
                   "ReportProgressFn50DCE68A",
                   "Arn"
                 ]
               },
-              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"stage\":\"assigned\",\"tab\":\"behavioral\"}},\"RunBehavioral\":{\"Next\":\"ReportGeneratedBehavioral\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkFailedBehavioral\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":\"$.result\",\"Resource\":\"",
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"stage\":\"assigned\",\"tab\":\"behavioral\"}},\"PlanBatchesBehavioral\":{\"Next\":\"RunBehavioral\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkFailedBehavioral\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":\"$.batch_state\",\"Resource\":\"",
+              {
+                "Fn::GetAtt": [
+                  "PlanBatchesFn0DFF95B5",
+                  "Arn"
+                ]
+              },
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"brief.$\":\"$.assign.brief\"}},\"RunBehavioral\":{\"Next\":\"AccumulateBehavioral\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkFailedBehavioral\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":\"$.result\",\"Resource\":\"",
               {
                 "Fn::GetAtt": [
                   "InvokeAgentFn0CC7959C",
                   "Arn"
                 ]
               },
-              "\",\"Parameters\":{\"agent\":\"behavioral\",\"payload\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"tab\":\"behavioral\",\"brief.$\":\"$.assign.brief\"}}},\"ReportGeneratedBehavioral\":{\"Next\":\"WriteBehavioral\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"WriteBehavioral\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":null,\"Resource\":\"",
+              "\",\"Parameters\":{\"agent\":\"behavioral\",\"payload\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"tab\":\"behavioral\",\"brief.$\":\"$.assign.brief\",\"batch.$\":\"$.batch_state.batch\"}}},\"ReportBatchBehavioral\":{\"Next\":\"RunBehavioral\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"RunBehavioral\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":null,\"Resource\":\"",
               {
                 "Fn::GetAtt": [
                   "ReportProgressFn50DCE68A",
                   "Arn"
                 ]
               },
-              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"stage\":\"generated\",\"tab\":\"behavioral\"}},\"WriteBehavioral\":{\"End\":true,\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkFailedBehavioral\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":\"$.write\",\"Resource\":\"",
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"stage\":\"batch\",\"tab\":\"behavioral\",\"done.$\":\"$.batch_state.index\",\"total.$\":\"$.batch_state.total\"}},\"MoreBatchesBehavioral\":{\"Type\":\"Choice\",\"Choices\":[{\"Variable\":\"$.batch_state.more\",\"BooleanEquals\":true,\"Next\":\"ReportBatchBehavioral\"}],\"Default\":\"ReportGeneratedBehavioral\"},\"AccumulateBehavioral\":{\"Next\":\"MoreBatchesBehavioral\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkFailedBehavioral\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":\"$.batch_state\",\"Resource\":\"",
               {
                 "Fn::GetAtt": [
-                  "WriteTabFn85496278",
+                  "AccumulateBatchFnEFCDB502",
                   "Arn"
                 ]
               },
-              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"tab\":\"behavioral\",\"result.$\":\"$.result\"}},\"MarkFailedBehavioral\":{\"End\":true,\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"GiveUpBehavioral\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":null,\"Resource\":\"",
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"brief.$\":\"$.assign.brief\",\"batch_state.$\":\"$.batch_state\",\"result.$\":\"$.result\"}},\"MarkFailedBehavioral\":{\"End\":true,\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"GiveUpBehavioral\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":null,\"Resource\":\"",
               {
                 "Fn::GetAtt": [
                   "MarkTabFnE8791CED",
                   "Arn"
                 ]
               },
-              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"status\":\"failed\",\"tabs\":[\"behavioral\"]}},\"GiveUpBehavioral\":{\"Type\":\"Pass\",\"End\":true}}},{\"StartAt\":\"ShouldBuildTechnical\",\"States\":{\"ShouldBuildTechnical\":{\"Type\":\"Choice\",\"Choices\":[{\"Variable\":\"$.plan.technical\",\"BooleanEquals\":true,\"Next\":\"AssignTechnical\"}],\"Default\":\"SkipTechnical\"},\"SkipTechnical\":{\"Type\":\"Pass\",\"End\":true},\"AssignTechnical\":{\"Next\":\"ReportAssignedTechnical\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkFailedTechnical\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":\"$.assign\",\"Resource\":\"",
-              {
-                "Fn::GetAtt": [
-                  "InvokeAgentFn0CC7959C",
-                  "Arn"
-                ]
-              },
-              "\",\"Parameters\":{\"agent\":\"router\",\"payload\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"action\":\"assign\",\"tab\":\"technical\"}}},\"ReportAssignedTechnical\":{\"Next\":\"RunTechnical\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"RunTechnical\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":null,\"Resource\":\"",
-              {
-                "Fn::GetAtt": [
-                  "ReportProgressFn50DCE68A",
-                  "Arn"
-                ]
-              },
-              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"stage\":\"assigned\",\"tab\":\"technical\"}},\"RunTechnical\":{\"Next\":\"ReportGeneratedTechnical\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkFailedTechnical\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":\"$.result\",\"Resource\":\"",
-              {
-                "Fn::GetAtt": [
-                  "InvokeAgentFn0CC7959C",
-                  "Arn"
-                ]
-              },
-              "\",\"Parameters\":{\"agent\":\"technical\",\"payload\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"tab\":\"technical\",\"brief.$\":\"$.assign.brief\"}}},\"ReportGeneratedTechnical\":{\"Next\":\"WriteTechnical\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"WriteTechnical\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":null,\"Resource\":\"",
-              {
-                "Fn::GetAtt": [
-                  "ReportProgressFn50DCE68A",
-                  "Arn"
-                ]
-              },
-              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"stage\":\"generated\",\"tab\":\"technical\"}},\"WriteTechnical\":{\"Next\":\"ReportValidating\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkFailedTechnical\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":\"$.write\",\"Resource\":\"",
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"status\":\"failed\",\"tabs\":[\"behavioral\"]}},\"WriteBehavioral\":{\"End\":true,\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkFailedBehavioral\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":\"$.write\",\"Resource\":\"",
               {
                 "Fn::GetAtt": [
                   "WriteTabFn85496278",
                   "Arn"
                 ]
               },
-              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"tab\":\"technical\",\"result.$\":\"$.result\"}},\"ReportValidating\":{\"Next\":\"ValidateTechnical\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"ValidateTechnical\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":null,\"Resource\":\"",
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"tab\":\"behavioral\",\"result\":{\"cards.$\":\"$.batch_state.cards\"}}},\"ReportGeneratedBehavioral\":{\"Next\":\"WriteBehavioral\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"WriteBehavioral\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":null,\"Resource\":\"",
+              {
+                "Fn::GetAtt": [
+                  "ReportProgressFn50DCE68A",
+                  "Arn"
+                ]
+              },
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"stage\":\"generated\",\"tab\":\"behavioral\"}},\"GiveUpBehavioral\":{\"Type\":\"Pass\",\"End\":true}}},{\"StartAt\":\"ShouldBuildTechnical\",\"States\":{\"ShouldBuildTechnical\":{\"Type\":\"Choice\",\"Choices\":[{\"Variable\":\"$.plan.technical\",\"BooleanEquals\":true,\"Next\":\"AssignTechnical\"}],\"Default\":\"SkipTechnical\"},\"SkipTechnical\":{\"Type\":\"Pass\",\"End\":true},\"AssignTechnical\":{\"Next\":\"ReportAssignedTechnical\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkFailedTechnical\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":\"$.assign\",\"Resource\":\"",
+              {
+                "Fn::GetAtt": [
+                  "InvokeAgentFn0CC7959C",
+                  "Arn"
+                ]
+              },
+              "\",\"Parameters\":{\"agent\":\"router\",\"payload\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"action\":\"assign\",\"tab\":\"technical\"}}},\"ReportAssignedTechnical\":{\"Next\":\"PlanBatchesTechnical\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"PlanBatchesTechnical\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":null,\"Resource\":\"",
+              {
+                "Fn::GetAtt": [
+                  "ReportProgressFn50DCE68A",
+                  "Arn"
+                ]
+              },
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"stage\":\"assigned\",\"tab\":\"technical\"}},\"PlanBatchesTechnical\":{\"Next\":\"RunTechnical\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkFailedTechnical\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":\"$.batch_state\",\"Resource\":\"",
+              {
+                "Fn::GetAtt": [
+                  "PlanBatchesFn0DFF95B5",
+                  "Arn"
+                ]
+              },
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"brief.$\":\"$.assign.brief\"}},\"RunTechnical\":{\"Next\":\"AccumulateTechnical\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkFailedTechnical\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":\"$.result\",\"Resource\":\"",
+              {
+                "Fn::GetAtt": [
+                  "InvokeAgentFn0CC7959C",
+                  "Arn"
+                ]
+              },
+              "\",\"Parameters\":{\"agent\":\"technical\",\"payload\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"tab\":\"technical\",\"brief.$\":\"$.assign.brief\",\"batch.$\":\"$.batch_state.batch\"}}},\"ReportBatchTechnical\":{\"Next\":\"RunTechnical\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"RunTechnical\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":null,\"Resource\":\"",
+              {
+                "Fn::GetAtt": [
+                  "ReportProgressFn50DCE68A",
+                  "Arn"
+                ]
+              },
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"stage\":\"batch\",\"tab\":\"technical\",\"done.$\":\"$.batch_state.index\",\"total.$\":\"$.batch_state.total\"}},\"MoreBatchesTechnical\":{\"Type\":\"Choice\",\"Choices\":[{\"Variable\":\"$.batch_state.more\",\"BooleanEquals\":true,\"Next\":\"ReportBatchTechnical\"}],\"Default\":\"ReportGeneratedTechnical\"},\"AccumulateTechnical\":{\"Next\":\"MoreBatchesTechnical\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkFailedTechnical\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":\"$.batch_state\",\"Resource\":\"",
+              {
+                "Fn::GetAtt": [
+                  "AccumulateBatchFnEFCDB502",
+                  "Arn"
+                ]
+              },
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"brief.$\":\"$.assign.brief\",\"batch_state.$\":\"$.batch_state\",\"result.$\":\"$.result\"}},\"MarkFailedTechnical\":{\"End\":true,\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"GiveUpTechnical\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":null,\"Resource\":\"",
+              {
+                "Fn::GetAtt": [
+                  "MarkTabFnE8791CED",
+                  "Arn"
+                ]
+              },
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"status\":\"failed\",\"tabs\":[\"technical\"]}},\"WriteTechnical\":{\"Next\":\"ReportValidating\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkFailedTechnical\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":\"$.write\",\"Resource\":\"",
+              {
+                "Fn::GetAtt": [
+                  "WriteTabFn85496278",
+                  "Arn"
+                ]
+              },
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"tab\":\"technical\",\"result\":{\"cards.$\":\"$.batch_state.cards\",\"backup_cards.$\":\"$.batch_state.backups\"}}},\"ReportGeneratedTechnical\":{\"Next\":\"WriteTechnical\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"WriteTechnical\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":null,\"Resource\":\"",
+              {
+                "Fn::GetAtt": [
+                  "ReportProgressFn50DCE68A",
+                  "Arn"
+                ]
+              },
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"stage\":\"generated\",\"tab\":\"technical\"}},\"ReportValidating\":{\"Next\":\"ValidateTechnical\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"ValidateTechnical\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":null,\"Resource\":\"",
               {
                 "Fn::GetAtt": [
                   "ReportProgressFn50DCE68A",
@@ -1799,56 +2128,70 @@
                   "Arn"
                 ]
               },
-              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"unverified\":true}},\"GiveUpUnverified\":{\"Type\":\"Pass\",\"End\":true},\"MarkFailedTechnical\":{\"End\":true,\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"GiveUpTechnical\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":null,\"Resource\":\"",
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"unverified\":true}},\"GiveUpUnverified\":{\"Type\":\"Pass\",\"End\":true},\"GiveUpTechnical\":{\"Type\":\"Pass\",\"End\":true}}},{\"StartAt\":\"ShouldBuildExperience\",\"States\":{\"ShouldBuildExperience\":{\"Type\":\"Choice\",\"Choices\":[{\"Variable\":\"$.plan.experience\",\"BooleanEquals\":true,\"Next\":\"AssignExperience\"}],\"Default\":\"SkipExperience\"},\"SkipExperience\":{\"Type\":\"Pass\",\"End\":true},\"AssignExperience\":{\"Next\":\"ReportAssignedExperience\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkFailedExperience\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":\"$.assign\",\"Resource\":\"",
+              {
+                "Fn::GetAtt": [
+                  "InvokeAgentFn0CC7959C",
+                  "Arn"
+                ]
+              },
+              "\",\"Parameters\":{\"agent\":\"router\",\"payload\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"action\":\"assign\",\"tab\":\"experience\"}}},\"ReportAssignedExperience\":{\"Next\":\"PlanBatchesExperience\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"PlanBatchesExperience\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":null,\"Resource\":\"",
+              {
+                "Fn::GetAtt": [
+                  "ReportProgressFn50DCE68A",
+                  "Arn"
+                ]
+              },
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"stage\":\"assigned\",\"tab\":\"experience\"}},\"PlanBatchesExperience\":{\"Next\":\"RunExperience\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkFailedExperience\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":\"$.batch_state\",\"Resource\":\"",
+              {
+                "Fn::GetAtt": [
+                  "PlanBatchesFn0DFF95B5",
+                  "Arn"
+                ]
+              },
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"brief.$\":\"$.assign.brief\"}},\"RunExperience\":{\"Next\":\"AccumulateExperience\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkFailedExperience\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":\"$.result\",\"Resource\":\"",
+              {
+                "Fn::GetAtt": [
+                  "InvokeAgentFn0CC7959C",
+                  "Arn"
+                ]
+              },
+              "\",\"Parameters\":{\"agent\":\"experience_auditor\",\"payload\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"tab\":\"experience\",\"brief.$\":\"$.assign.brief\",\"batch.$\":\"$.batch_state.batch\"}}},\"ReportBatchExperience\":{\"Next\":\"RunExperience\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"RunExperience\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":null,\"Resource\":\"",
+              {
+                "Fn::GetAtt": [
+                  "ReportProgressFn50DCE68A",
+                  "Arn"
+                ]
+              },
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"stage\":\"batch\",\"tab\":\"experience\",\"done.$\":\"$.batch_state.index\",\"total.$\":\"$.batch_state.total\"}},\"MoreBatchesExperience\":{\"Type\":\"Choice\",\"Choices\":[{\"Variable\":\"$.batch_state.more\",\"BooleanEquals\":true,\"Next\":\"ReportBatchExperience\"}],\"Default\":\"ReportGeneratedExperience\"},\"AccumulateExperience\":{\"Next\":\"MoreBatchesExperience\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkFailedExperience\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":\"$.batch_state\",\"Resource\":\"",
+              {
+                "Fn::GetAtt": [
+                  "AccumulateBatchFnEFCDB502",
+                  "Arn"
+                ]
+              },
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"brief.$\":\"$.assign.brief\",\"batch_state.$\":\"$.batch_state\",\"result.$\":\"$.result\"}},\"MarkFailedExperience\":{\"End\":true,\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"GiveUpExperience\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":null,\"Resource\":\"",
               {
                 "Fn::GetAtt": [
                   "MarkTabFnE8791CED",
                   "Arn"
                 ]
               },
-              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"status\":\"failed\",\"tabs\":[\"technical\"]}},\"GiveUpTechnical\":{\"Type\":\"Pass\",\"End\":true}}},{\"StartAt\":\"ShouldBuildExperience\",\"States\":{\"ShouldBuildExperience\":{\"Type\":\"Choice\",\"Choices\":[{\"Variable\":\"$.plan.experience\",\"BooleanEquals\":true,\"Next\":\"AssignExperience\"}],\"Default\":\"SkipExperience\"},\"SkipExperience\":{\"Type\":\"Pass\",\"End\":true},\"AssignExperience\":{\"Next\":\"ReportAssignedExperience\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkFailedExperience\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":\"$.assign\",\"Resource\":\"",
-              {
-                "Fn::GetAtt": [
-                  "InvokeAgentFn0CC7959C",
-                  "Arn"
-                ]
-              },
-              "\",\"Parameters\":{\"agent\":\"router\",\"payload\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"action\":\"assign\",\"tab\":\"experience\"}}},\"ReportAssignedExperience\":{\"Next\":\"RunExperience\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"RunExperience\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":null,\"Resource\":\"",
-              {
-                "Fn::GetAtt": [
-                  "ReportProgressFn50DCE68A",
-                  "Arn"
-                ]
-              },
-              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"stage\":\"assigned\",\"tab\":\"experience\"}},\"RunExperience\":{\"Next\":\"ReportGeneratedExperience\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkFailedExperience\"}],\"Type\":\"Task\",\"TimeoutSeconds\":330,\"ResultPath\":\"$.result\",\"Resource\":\"",
-              {
-                "Fn::GetAtt": [
-                  "InvokeAgentFn0CC7959C",
-                  "Arn"
-                ]
-              },
-              "\",\"Parameters\":{\"agent\":\"experience_auditor\",\"payload\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"tab\":\"experience\",\"brief.$\":\"$.assign.brief\"}}},\"ReportGeneratedExperience\":{\"Next\":\"WriteExperience\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"WriteExperience\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":null,\"Resource\":\"",
-              {
-                "Fn::GetAtt": [
-                  "ReportProgressFn50DCE68A",
-                  "Arn"
-                ]
-              },
-              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"stage\":\"generated\",\"tab\":\"experience\"}},\"WriteExperience\":{\"End\":true,\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkFailedExperience\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":\"$.write\",\"Resource\":\"",
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"status\":\"failed\",\"tabs\":[\"experience\"]}},\"WriteExperience\":{\"End\":true,\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":\"$.error\",\"Next\":\"MarkFailedExperience\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":\"$.write\",\"Resource\":\"",
               {
                 "Fn::GetAtt": [
                   "WriteTabFn85496278",
                   "Arn"
                 ]
               },
-              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"tab\":\"experience\",\"result.$\":\"$.result\"}},\"MarkFailedExperience\":{\"End\":true,\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"GiveUpExperience\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":null,\"Resource\":\"",
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"tab\":\"experience\",\"result\":{\"cards.$\":\"$.batch_state.cards\"}}},\"ReportGeneratedExperience\":{\"Next\":\"WriteExperience\",\"Retry\":[{\"ErrorEquals\":[\"Lambda.TooManyRequestsException\",\"Lambda.ServiceException\",\"Lambda.AWSLambdaException\",\"States.Timeout\"],\"IntervalSeconds\":2,\"MaxAttempts\":2,\"BackoffRate\":2}],\"Catch\":[{\"ErrorEquals\":[\"States.ALL\"],\"ResultPath\":null,\"Next\":\"WriteExperience\"}],\"Type\":\"Task\",\"TimeoutSeconds\":60,\"ResultPath\":null,\"Resource\":\"",
               {
                 "Fn::GetAtt": [
-                  "MarkTabFnE8791CED",
+                  "ReportProgressFn50DCE68A",
                   "Arn"
                 ]
               },
-              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"status\":\"failed\",\"tabs\":[\"experience\"]}},\"GiveUpExperience\":{\"Type\":\"Pass\",\"End\":true}}}]},\"Done\":{\"Type\":\"Succeed\"},\"BuildFocusTabsFailed\":{\"Type\":\"Fail\",\"Error\":\"BuildTabsFailed\",\"Cause\":\"A branch could not record its own failure\"},\"ProfileFailed\":{\"Type\":\"Fail\",\"Error\":\"ProfileFailed\",\"Cause\":\"The Profiler did not produce a gap analysis\"},\"ProvisionFailed\":{\"Type\":\"Fail\",\"Error\":\"ProvisionFailed\",\"Cause\":\"Profile or setup step failed\"}},\"TimeoutSeconds\":608400}"
+              "\",\"Parameters\":{\"user_id.$\":\"$.user_id\",\"session_id.$\":\"$.session_id\",\"stage\":\"generated\",\"tab\":\"experience\"}},\"GiveUpExperience\":{\"Type\":\"Pass\",\"End\":true}}}]},\"Done\":{\"Type\":\"Succeed\"},\"BuildFocusTabsFailed\":{\"Type\":\"Fail\",\"Error\":\"BuildTabsFailed\",\"Cause\":\"A branch could not record its own failure\"},\"ProfileFailed\":{\"Type\":\"Fail\",\"Error\":\"ProfileFailed\",\"Cause\":\"The Profiler did not produce a gap analysis\"},\"ProvisionFailed\":{\"Type\":\"Fail\",\"Error\":\"ProvisionFailed\",\"Cause\":\"Profile or setup step failed\"}},\"TimeoutSeconds\":608400}"
             ]
           ]
         },
