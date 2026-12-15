@@ -76,7 +76,11 @@ def test_flashcard_schema_matches_tech_md_fields():
     schema = json.loads((ROOT / "agents/shared/schemas/flashcard.schema.json").read_text())
     tech = (ROOT / ".kiro/steering/tech.md").read_text()
     example = json.loads(re.search(r"### 2.2 Flashcard Object\s+```json\n(.*?)\n```", tech, re.S).group(1))
-    assert set(schema["required"]) == set(example) == set(schema["properties"])
+    # validation and sources are optional and described in the text under the example
+    optional = {"validation", "sources"}
+    assert set(schema["required"]) == set(example)
+    assert set(schema["properties"]) == set(example) | optional
+    assert "`validation`" in tech and "`sources[" in tech
     assert schema["properties"]["card_type"]["enum"] == example["card_type"].split(" | ")
     assert schema["properties"]["difficulty"]["enum"] == example["difficulty"].split(" | ")
     assert schema["properties"]["status"]["enum"] == example["status"].split(" | ")

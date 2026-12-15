@@ -1,0 +1,2 @@
+# No third-party packages. The Lambda uses urllib from the standard library,
+# and boto3 comes with the Lambda runtime.

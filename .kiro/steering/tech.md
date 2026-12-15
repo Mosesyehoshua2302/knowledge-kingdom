@@ -60,7 +60,7 @@ Source of truth for how the system is built. Agent system prompts live in `agent
 `identity_provider`, `resume_s3_key`, `resume_version`, `verified_skills[]`, `preferences{default_mode, voice}`, `created_at`, `updated_at`
 
 **SessionState** (PK `user_id`, SK `session_id`)
-`job_title`, `company`, `title` (optional, user-set name), `jd_s3_key`, `index_version`, `gap_analysis{}`, `company_brief{}`, `topic_coverage{topic: {status, agent}}`, `flashcards[]`, `difficulty{tab: level}`, `streak{tab: int}`, `mode (learning|grill)`, `tab_status{tab: provisioning|ready|in_progress|submitted}`, `last_active_at`
+`job_title`, `company`, `title` (optional, user-set name), `jd_s3_key`, `index_version`, `gap_analysis{}`, `company_brief{}`, `topic_coverage{topic: {status, agent}}`, `flashcards[]`, `backup_cards[]` (reserve Technical cards, never sent to the client), `validation_log{tab: entries[]}` (optional, Technical only, newest last, capped at 200), `difficulty{tab: level}`, `streak{tab: int}`, `mode (learning|grill)`, `tab_status{tab: provisioning|ready|in_progress|submitted}`, `last_active_at`
 - GSI `user_id` + `last_active_at` serves as the session history list. Selecting an old session reloads its state.
 
 **GradingHistory** (PK `user_id`, SK `graded_at`)
@@ -85,6 +85,8 @@ Chunks are split by resume or JD section. Metadata: `user_id`, `session_id` (JD 
   "parent_card_id": null
 }
 ```
+
+Optional fields, set only when Technical card validation is on (`technical_validation` context key): `validation` (`valid | revised | replaced | backup | unverified`) and `sources[{url, published}]`. A card without them is valid, so stored sessions still pass.
 
 ### 2.3 Evaluation Result
 

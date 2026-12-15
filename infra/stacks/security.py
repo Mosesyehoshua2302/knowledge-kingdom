@@ -13,6 +13,8 @@ BOUNDARY_ACTIONS = [
     "dynamodb:Query", "dynamodb:BatchGetItem", "dynamodb:BatchWriteItem",
     "s3:GetObject", "s3:PutObject", "s3:PutObjectTagging", "s3:DeleteObject", "s3:ListBucket",
     "kms:Decrypt", "kms:GenerateDataKey", "kms:Encrypt", "kms:DescribeKey",
+    # AgentCore Gateway role with a customer-managed key (gateway encryption page).
+    "kms:CreateGrant",
     "bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream", "bedrock:Retrieve",
     "bedrock:ApplyGuardrail", "bedrock:StartIngestionJob", "bedrock:GetIngestionJob",
     "bedrock-agentcore:*",

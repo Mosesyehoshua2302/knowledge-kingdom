@@ -11,7 +11,7 @@ from stacks import build_app
 from stacks.data import SESSION_HISTORY_INDEX
 
 
-@pytest.mark.parametrize("name", ["security", "identity", "data", "storage", "knowledge", "agents", "api", "provisioning", "ingestion", "voice", "grading", "hosting"])
+@pytest.mark.parametrize("name", ["security", "identity", "data", "storage", "knowledge", "tools", "agents", "api", "provisioning", "ingestion", "voice", "grading", "hosting"])
 def test_every_stack_is_user_scoped(templates, name):
     assert tenancy.check_template(templates[name].to_json()) == []
 

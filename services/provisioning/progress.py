@@ -9,6 +9,10 @@ the progress shown to the user carries no card content in either mode.
     45%  Writing your questions           the Router briefed the specialist
     85%  Checking your questions          the specialist returned its cards
     100% Ready                            the cards were validated and saved (write_tab)
+
+Technical validation runs after the tab is already ready (100%). Its step is only sent as
+a `tab_progress` event, never stored: the percent stays at 100 and the label says what is
+going on, so the percent never goes down and 100 still means ready.
 """
 READY_PERCENT = 100
 READY_STEP = "Ready"
@@ -19,11 +23,15 @@ STAGES = {
     "assigned": (45, "Writing your questions"),
     "generated": (85, "Checking your questions"),
 }
+VALIDATING = "validating"
+VALIDATING_STEP = "Checking questions against current docs"
 BEHAVIORAL_WAITING = "Waiting for the company brief"
 
 
 def stage_value(stage: str, tab: str, plan: dict | None = None) -> tuple[int, str]:
     """(percent, label) for a stage of one tab."""
+    if stage == VALIDATING:
+        return READY_PERCENT, VALIDATING_STEP
     if stage not in STAGES:
         raise ValueError(f"unknown progress stage: {stage!r}")
     percent, step = STAGES[stage]

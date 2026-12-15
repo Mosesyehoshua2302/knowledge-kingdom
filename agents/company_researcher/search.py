@@ -5,16 +5,11 @@ A real provider is a later decision: write a class with `search(query)`, and
 choose it where the agent is built. Nothing here reads a setting from the
 environment.
 """
-from dataclasses import dataclass
-from typing import Protocol
-@dataclass(frozen=True)
-class SearchResult:
-    title: str
-    url: str
-    published: str | None  # YYYY-MM-DD when the provider knows it
-    snippet: str
-class SearchProvider(Protocol):
-    def search(self, query: str) -> list[SearchResult]: ...
+from agents.shared.search_types import SearchProvider, SearchResult
+
+__all__ = ["NullSearchProvider", "SearchProvider", "SearchResult", "search_web"]
+
+
 class NullSearchProvider:
     """No provider is configured. Finds nothing."""
     def search(self, query: str) -> list[SearchResult]:

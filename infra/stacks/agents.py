@@ -41,6 +41,8 @@ class AgentSpec:
     grading_actions: tuple[str, ...] = ()
     # Checks the text it writes with the guardrail (bedrock:ApplyGuardrail on that guardrail only).
     uses_guardrail: bool = False
+    # Gateway tools this agent may call. Empty means no gateway access.
+    gateway_tools: tuple[str, ...] = ()
 
 
 AGENTS = [
@@ -64,6 +66,7 @@ AGENTS = [
         uses_knowledge_base=True,
         model_env="TECHNICAL_MODEL_ID",
         uses_guardrail=True,
+        gateway_tools=("web_search",),
     ),
     AgentSpec(
         "behavioral",
@@ -122,6 +125,8 @@ class AgentsStack(cdk.Stack):
         guardrail_arn: str,
         guardrail_id: str,
         guardrail_version: str,
+        gateway_arn: str,
+        gateway_url: str,
         **kwargs,
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
@@ -129,6 +134,7 @@ class AgentsStack(cdk.Stack):
         self.execution_roles: dict[str, iam.Role] = {}
         self.tenant_roles: dict[str, iam.Role] = {}
         self._guardrail = (guardrail_arn, guardrail_id, guardrail_version)
+        self._gateway = (gateway_arn, gateway_url)
 
         for spec in AGENTS:
             self._add_agent(cfg, spec, key, session_state, grading_history, knowledge_base_id, boundary)
@@ -177,6 +183,16 @@ class AgentsStack(cdk.Stack):
             role.add_to_principal_policy(iam.PolicyStatement(actions=["bedrock:ApplyGuardrail"], resources=[arn]))
             env["GUARDRAIL_ID"] = guardrail_id
             env["GUARDRAIL_VERSION"] = version
+        if spec.gateway_tools:
+            arn, url = self._gateway
+            role.add_to_principal_policy(iam.PolicyStatement(actions=["bedrock-agentcore:InvokeGateway"], resources=[arn]))
+            env["TOOL_GATEWAY_URL"] = url
+            env["TOOL_GATEWAY_TOOLS"] = ",".join(spec.gateway_tools)
+            env["TECHNICAL_VALIDATION"] = "on" if cfg.technical_validation else "off"
+            env["VALIDATION_MAX_RESULTS"] = "5"
+            env["VALIDATION_MAX_SEARCHES_PER_CARD"] = "3"
+            env["VALIDATION_CONCURRENCY"] = "4"
+            env["VALIDATION_MAX_ATTEMPTS"] = "2"
 
         runtime = agentcore.CfnRuntime(
             self,

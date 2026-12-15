@@ -80,6 +80,7 @@ class Specialist:
     card_type: str = ""
     id_prefix: str = ""
     own_prompt: str = ""
+    backup_count: int = 0  # reserve cards asked for in the same reply; 0 means none
 
     def __init__(self, model):
         self.model = model
@@ -220,11 +221,56 @@ class Specialist:
 
     def generate_cards(self, brief: dict, chunks: dict[str, str]) -> list[dict]:
         """Return 8-12 valid cards. `chunks` maps chunk id to text, as retrieved for this run."""
+        return self.generate_with_backups(brief, chunks)[0]
+
+    def _backup_cards(self, raw_backups, cards: list[dict], chunks: dict[str, str], brief: dict) -> list[dict]:
+        """Reserve cards. A bad one is dropped, never a reason to reject the main cards."""
+        if not self.backup_count or not isinstance(raw_backups, list):
+            return []
+        fill = self._fill_generated(brief.get("difficulty"))
+        filled = fill({"cards": raw_backups})["cards"]
+        seen = {postchecks.normalise(c["prompt_content"]) for c in cards}
+        kept = []
+        for card in filled:
+            try:
+                validate.validate("flashcard", card)
+            except validate.SchemaError:
+                continue
+            problems = postchecks.check_card(
+                card,
+                card_type=self.card_type,
+                chunk_ids=set(chunks),
+                difficulty=brief.get("difficulty"),
+                covered_topics=list(brief.get("covered_topics") or []),
+            ) + self.extra_card_errors(card, "backup_cards")
+            key = postchecks.normalise(card["prompt_content"])
+            if problems or key in seen or self._blocked([card], chunks):
+                continue
+            seen.add(key)
+            kept.append(card)
+        return [
+            {**card, "card_id": f"{self.id_prefix}-b{n:02d}", "status": "not_started", "hint_used": False, "parent_card_id": None}
+            for n, card in enumerate(kept[: self.backup_count], start=1)
+        ]
+
+    def generate_with_backups(self, brief: dict, chunks: dict[str, str]) -> tuple[list[dict], list[dict]]:
+        """Like generate_cards, plus the reserve cards when `backup_count` asks for them."""
+        raw_backups: list = []
         covered = list(brief.get("covered_topics") or [])
         difficulty = brief.get("difficulty")
 
+        fill_cards = self._fill_generated(difficulty)
+
+        def fill(payload: dict) -> dict:
+            nonlocal raw_backups
+            raw_backups = []
+            if self.backup_count and "backup_cards" in payload:
+                payload = dict(payload)
+                raw_backups = payload.pop("backup_cards")
+            return fill_cards(payload)
+
         def check(raw: str) -> list[dict]:
-            payload = self._parse(raw, "cards", fill=self._fill_generated(difficulty))
+            payload = self._parse(raw, "cards", fill=fill)
             errors = postchecks.check_cards(
                 payload["cards"],
                 card_type=self.card_type,
@@ -253,7 +299,7 @@ class Specialist:
             )
             if self._blocked(cards, chunks):
                 raise SpecialistError("cards blocked by the content check twice")
-        return [
+        final = [
             {
                 **card,
                 "card_id": f"{self.id_prefix}-{n:04d}",
@@ -263,6 +309,7 @@ class Specialist:
             }
             for n, card in enumerate(cards, start=1)
         ]
+        return final, self._backup_cards(raw_backups, final, chunks, brief)
 
     # Evaluate
 

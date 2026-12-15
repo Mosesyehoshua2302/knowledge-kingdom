@@ -11,6 +11,7 @@ CDK app (Python) for every shared AWS resource: KMS, Cognito, DynamoDB, S3, the 
 | `interview-coach-<env>-data`         | `UserProfile`, `SessionState` (+ `user_id-last_active_at-index`), `GradingHistory`                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `interview-coach-<env>-storage`      | Documents bucket for resumes, JDs, audio and Knowledge Base chunk files. EventBridge delivery is on                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `interview-coach-<env>-knowledge`    | S3 Vectors bucket and index, Knowledge Base, S3 data source (`chunks/` only, no Bedrock chunking), model ID parameters                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `interview-coach-<env>-tools`        | AgentCore Gateway (IAM auth, MCP) with one Lambda target, `web-search`, backed by Tavily. The Tavily key secret is created empty. Nothing calls the gateway until `AgentsStack` is wired to it |
 | `interview-coach-<env>-agents`       | One AgentCore Runtime per agent (Profiler, Router, the four specialists and Grading), each with its own execution role and tenant role                                                                                                                                                                                                                                                                                                                                                                                    |
 | `interview-coach-<env>-api`          | REST API with Cognito authorizer, WebSocket API for notifications, `Connections` table. `POST /profile/resume`, `POST /sessions`, `PATCH /sessions/{id}`, the card, answer and hint routes, `POST /sessions/{id}/tabs/{tab}/retry`, `POST /sessions/{id}/tabs/{tab}/submit`, `POST /sessions/{id}/grade`, `GET /sessions/{id}/grades`, `DELETE /profile` and `DELETE /sessions/{id}` call Lambdas; other routes are 501 stubs. The WebSocket `$connect` route checks the Cognito token (`?token=`) in a Lambda authorizer |
 | `interview-coach-<env>-provisioning` | `ProvisionSession` state machine and its three Lambdas (`invoke_agent`, `mark_tab`, `write_tab`)                                                                                                                                                                                                                                                                                                                                                                                                                          |
@@ -37,6 +38,8 @@ Everything that changes per environment is CDK context, set in `cdk.json` or wit
 | `oidc_providers`                             | List of `{"name", "issuer_url", "client_id", "secret_name"}`, e.g. Yahoo or an enterprise IdP |
 | `saml_providers`                             | List of `{"name", "metadata_url"}`                                                            |
 | `web_origin`                                 | Where the web app is served, e.g. `https://d111111abcdef8.cloudfront.net`. Empty by default   |
+| `technical_validation`                       | `false` by default. Turns on the Technical card validation step. Leave it off until the Tavily key is in the secret |
+| `search_concurrency`                         | Reserved concurrency of the web search Lambda (default 10). Caps parallel Tavily calls                              |
 
 `secret_name` is a Secrets Manager secret holding the provider's client secret. Create the secret before deploying a stack that references it. Secrets never go in `cdk.json`.
 
@@ -228,6 +231,35 @@ Those five runtime roles get `bedrock:ApplyGuardrail` on this guardrail's ARN on
 Thresholds are context keys: `guardrail_grounding_threshold` (0.8), `guardrail_relevance_threshold` (0.5) and `guardrail_filter_strength` (`HIGH`). The grounding thresholds stay on the guardrail resource but are unused while no caller sends a grounding source. The guardrail uses the AWS-owned key. A customer key would also need `kms:Decrypt` for every caller.
 
 **Tested against AWS** (prod, guardrail version 1): a normal technical question passes, a made-up experience claim is blocked by the `FabricatedExperience` topic, and an insult is blocked by the content filter, all with no grounding source.
+
+## Tool gateway and Tavily (tools stack)
+The tools stack holds an AgentCore Gateway with `AWS_IAM` inbound auth and one Lambda target, `web-search`. Over MCP the tool shows as `web-search___web_search`. The Lambda searches a curated list of documentation sites through Tavily and returns titles, links, dates and snippets. It has no table, bucket, Knowledge Base or model access, and it never receives a `user_id`. The gateway name uses hyphens (`interview-coach-<env>-tools`) because the CloudFormation name pattern does not allow underscores.
+
+The Tavily key lives in the secret `interview-coach-<env>/tavily-api-key` (output `TavilySecretArn`). The stack creates it empty. Only the search Lambda role can read it. With no key in it, the Lambda returns an empty result with a short error and nothing breaks.
+
+Setup, by hand:
+1. Create a Tavily account and an API key. The free plan gives 1,000 credits a month. A basic search costs 1 credit and an advanced search 2. Pick a paid plan before real users arrive.
+2. After the first deploy creates the secret, store the key in it, in the console or with `aws secretsmanager put-secret-value` using the `secrets-dashboard` profile. Never paste the key into the repo, a PR or a chat.
+3. Set `"technical_validation": true` in `cdk.json` and deploy through the pipeline.
+4. Rotate the key every 90 days, or at once if it may have leaked. Create a new key in Tavily, put it in the secret with `put-secret-value` (same profile), run a test session to confirm search works, then revoke the old key in Tavily. The Lambda caches the key per container, so warm containers keep using the old key until they are recycled. Leave the old key active until search works with the new one. Put a recurring reminder in your calendar, since nothing rotates it for you.
+5. To turn validation off again, set `"technical_validation": false` and deploy. Tabs built before then keep their validation fields.
+
+Before turning the flag on, run checks 1 to 4 in section 14 of `docs/post-deploy-checks.md`. Section 14 also has the checks for the flag being off and on.
+
+Secrets Manager cannot rotate a third-party key, so the nag rule for rotation is acknowledged with that reason.
+### Technical validation states (ProvisionSession)
+With `technical_validation` true, the Technical branch continues after `WriteTechnical` with `ReportValidating`, `ValidateTechnical` (InvokeAgent, action `validate`) and `ApplyValidation`. With it false the definition is the same as before and none of these states or functions exist.
+
+| Piece | Value | Why |
+| --- | --- | --- |
+| `InvokeValidationFn` Lambda timeout | 900 s | Lambda maximum is 15 minutes |
+| `ValidateTechnical` task timeout | 870 s | Step Functions gives up before Lambda is cut off |
+| AgentCore Runtime request | 15 min, not adjustable | AgentCore quotas page |
+| Gateway invocation | 15 min, not adjustable | AgentCore quotas page |
+| `ApplyValidation` Lambda / task | 120 s / 100 s | Only DynamoDB reads and one conditional write |
+| State machine timeout | 60 min (30 min when validation is off) | Tab build plus up to 14.5 min of validation |
+
+A validation run is capped at 120 model and tool calls for the tab, four cards at a time. A timed-out `ValidateTechnical` is not retried, because a retry would spend the search credits again. If `ValidateTechnical` or `ApplyValidation` fails, `MarkTechnicalUnverified` marks the untouched cards `validation: unverified` and the tab stays `ready`. `ApplyValidation` only replaces cards that are still `not_started`, with a condition on each card, so an answer given meanwhile always wins. The validation log is stored on the session row (`validation_log.technical`, 200 entries at most), so session and profile deletion remove it with the row.
 
 ## Web app hosting (spec 07)
 

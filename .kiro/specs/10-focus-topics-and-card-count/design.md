@@ -55,6 +55,7 @@ A changed focus or count for a built tab marks only that tab `provisioning` and 
 - 24 cards on one topic will repeat. The warning and the batching "do not repeat" list reduce it but do not remove it.
 - Cost and time roughly double at 24 cards per tab.
 
+- Technical validation (tool gateway spec) must handle the larger card counts (4 to 24) and batches.
 ## Tests
 
 Topic building from fixture gap analyses (sources kept and dropped, merging, ids stable), PATCH validation, task-token release and the 7-day expiry path in the ASL runner, Company builds while others wait, per-tab counts in post-checks, batching with no repeats and continuous ids, progress across batches, rebuild keeps answered cards, isolation matrix for the new route, contract text test updated for the approved prompt change, and Playwright plus axe for the picker.

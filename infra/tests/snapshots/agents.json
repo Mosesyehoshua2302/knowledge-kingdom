@@ -2336,12 +2336,21 @@
             "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefSessionState49CFAFDDAE48C4F7"
           },
           "TECHNICAL_MODEL_ID": "us.anthropic.claude-sonnet-4-6",
+          "TECHNICAL_VALIDATION": "off",
           "TENANT_ROLE_ARN": {
             "Fn::GetAtt": [
               "TechnicalTenantRole97970D91",
               "Arn"
             ]
-          }
+          },
+          "TOOL_GATEWAY_TOOLS": "web_search",
+          "TOOL_GATEWAY_URL": {
+            "Fn::ImportValue": "interview-coach-dev-tools:ExportsOutputFnGetAttGatewayGatewayUrl79A4577E"
+          },
+          "VALIDATION_CONCURRENCY": "4",
+          "VALIDATION_MAX_ATTEMPTS": "2",
+          "VALIDATION_MAX_RESULTS": "5",
+          "VALIDATION_MAX_SEARCHES_PER_CARD": "3"
         },
         "NetworkConfiguration": {
           "NetworkMode": "PUBLIC"
@@ -2590,6 +2599,13 @@
               "Effect": "Allow",
               "Resource": {
                 "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttGuardrailGuardrailArnF19CC995"
+              }
+            },
+            {
+              "Action": "bedrock-agentcore:InvokeGateway",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "interview-coach-dev-tools:ExportsOutputFnGetAttGatewayGatewayArnED6C4A59"
               }
             }
           ],

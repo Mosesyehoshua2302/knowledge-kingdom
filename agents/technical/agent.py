@@ -6,21 +6,43 @@ plus two general ones), then one model call. The model sits behind
 sends) returns `{"cards": [...]}` and writes nothing; WriteTab stores the cards.
 `evaluate` takes a card and a transcript and returns an Evaluation Result. user_id
 and session_id come from the invocation, and the mode is read from the session row.
+`validate` runs only when TECHNICAL_VALIDATION=on (otherwise it returns {"skipped": True}):
+it checks the stored cards against current docs with the gateway's web_search tool.
+With validation on, `generate` also asks for reserve cards and returns them as `backup_cards`.
 """
 import json
+import os
+from datetime import date
 from pathlib import Path
 from agents.shared import state
 from agents.shared.jd_tools import Context, JDTools
 from agents.shared.model import BedrockModel
 from agents.shared.specialist import Specialist, SpecialistError, order_key
+from agents.technical import validation
 PROMPT = (Path(__file__).parent / "prompt.txt").read_text()
 GENERAL_QUERIES = ("requirements", "responsibilities")
 MAX_CHUNKS = 40
 MODEL_ENV = "TECHNICAL_MODEL_ID"
+BACKUP_CARDS = 4
+BACKUP_NOTE = (
+    'Also add a second key "backup_cards": a list of {n} more cards with exactly the same keys and rules, '
+    "on other requirements or gaps than the main cards. They are held in reserve and are not shown to the user."
+)
+
+
+def validation_on() -> bool:
+    return os.environ.get("TECHNICAL_VALIDATION", "off").lower() == "on"
 class TechnicalSpecialist(Specialist):
     card_type = "technical"
     id_prefix = "tech"
     own_prompt = PROMPT
+
+    @property
+    def backup_count(self) -> int:
+        return BACKUP_CARDS if validation_on() else 0
+
+    def format_notes(self) -> str:
+        return BACKUP_NOTE.format(n=BACKUP_CARDS) if self.backup_count else ""
 def _gather(tools: JDTools, brief: dict) -> dict[str, str]:
     for gap in brief.get("critical_gaps") or []:
         skill = gap.get("skill") if isinstance(gap, dict) else None
@@ -39,7 +61,11 @@ def run_generate(ctx: Context, brief: dict, model, retriever=None) -> dict:
     if not chunks:
         return {"error": "job description not found or empty for this session"}
     try:
-        return {"cards": TechnicalSpecialist(model).generate_cards(brief, chunks)}
+        cards, backups = TechnicalSpecialist(model).generate_with_backups(brief, chunks)
+        out = {"cards": cards}
+        if validation_on():
+            out["backup_cards"] = backups
+        return out
     except SpecialistError as exc:
         return {"error": str(exc)}
     except Exception as exc:
@@ -56,7 +82,34 @@ def run_evaluate(ctx: Context, card: dict, transcript: str, mode: str, model, re
         return {"error": str(exc)}
     except Exception as exc:
         return {"error": f"model call failed: {type(exc).__name__}"}
-def handler(event: dict, model=None, retriever=None) -> dict:
+def run_validate(ctx: Context, session: dict, model, retriever=None, toolbox=None) -> dict:
+    """Check the stored Technical cards. Returns cards, metadata.validation and validation_log."""
+    cards = [c for c in session.get("flashcards") or [] if c.get("tab") == "technical"]
+    if not cards:
+        return {"error": "no technical cards to check"}
+    gap_analysis = session.get("gap_analysis") or {}
+    backups = state.read_backup_cards(ctx.user_id, ctx.session_id, "technical")
+    tools = JDTools(ctx, retriever)
+    try:
+        chunks = _gather(tools, gap_analysis)
+    except Exception as exc:
+        return {"error": f"could not read the job description: {type(exc).__name__}"}
+    if toolbox is None:
+        from agents.shared.tools import GatewayToolBox
+        url = os.environ.get("TOOL_GATEWAY_URL")
+        if not url:
+            return {"error": "TOOL_GATEWAY_URL is not set"}
+        toolbox = GatewayToolBox(url, [t for t in os.environ.get("TOOL_GATEWAY_TOOLS", "web_search").split(",") if t])
+    covered = brief_covered(session.get("topic_coverage"))
+    settings = validation.Settings.from_env(os.environ, chunks=chunks, covered_topics=covered, today=date.today().isoformat())
+    return validation.validate_and_fill(cards, backups, gap_analysis, toolbox, model, settings)
+
+
+def brief_covered(topic_coverage) -> list[str]:
+    return sorted(t for t, v in (topic_coverage or {}).items() if isinstance(v, dict) and v.get("status") == "covered")
+
+
+def handler(event: dict, model=None, retriever=None, toolbox=None) -> dict:
     try:
         user_id, session_id = event["user_id"], event["session_id"]
         if not all(isinstance(v, str) and v.strip() for v in (user_id, session_id)):
@@ -64,8 +117,10 @@ def handler(event: dict, model=None, retriever=None) -> dict:
     except (KeyError, TypeError, ValueError):
         return {"error": "user_id and session_id are required"}
     action = event.get("action", "generate")
-    if action not in ("generate", "evaluate"):
+    if action not in ("generate", "evaluate", "validate"):
         return {"error": f"unknown action: {action!r}"}
+    if action == "validate" and not validation_on():
+        return {"skipped": True}
     if action == "generate" and event.get("tab", "technical") != "technical":
         return {"error": "this agent only builds the technical tab"}
     state.use_tenant(user_id)
@@ -74,6 +129,8 @@ def handler(event: dict, model=None, retriever=None) -> dict:
         return {"error": "session not found"}
     ctx = Context(user_id, session_id)
     model = model or BedrockModel(MODEL_ENV)
+    if action == "validate":
+        return run_validate(ctx, session, model, retriever, toolbox)
     if action == "generate":
         brief = event.get("brief")
         if not isinstance(brief, dict):

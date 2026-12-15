@@ -34,6 +34,10 @@ class Config:
     guardrail_grounding_threshold: float = 0.8
     guardrail_relevance_threshold: float = 0.5
     guardrail_filter_strength: str = "HIGH"
+    # Turns on the Technical card validation step. Keep false until the Tavily key is in the secret.
+    technical_validation: bool = False
+    # Reserved concurrency for the web search Lambda, which caps how many Tavily calls run at once.
+    search_concurrency: int = 10
 
     @property
     def prefix(self) -> str:
@@ -90,6 +94,9 @@ def load_config(scope: Construct) -> Config:
         raise ValueError("guardrail thresholds must be at least 0 and below 1")
     if strength not in ("NONE", "LOW", "MEDIUM", "HIGH"):
         raise ValueError("context 'guardrail_filter_strength' must be NONE, LOW, MEDIUM or HIGH")
+    search_concurrency = int(ctx("search_concurrency", 10))
+    if search_concurrency < 1:
+        raise ValueError("context 'search_concurrency' must be at least 1")
     return Config(
         env_name=env_name,
         model_id=model_id,
@@ -106,4 +113,6 @@ def load_config(scope: Construct) -> Config:
         guardrail_grounding_threshold=grounding,
         guardrail_relevance_threshold=relevance,
         guardrail_filter_strength=strength,
+        technical_validation=_flag(ctx("technical_validation", False)),
+        search_concurrency=search_concurrency,
     )

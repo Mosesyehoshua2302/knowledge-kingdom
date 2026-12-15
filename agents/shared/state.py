@@ -185,6 +185,10 @@ def read_topic_coverage(user_id: str, session_id: str) -> dict:
     return read_session(user_id, session_id).get("topic_coverage", {})
 
 
+def read_backup_cards(user_id: str, session_id: str, tab: str) -> list:
+    """Reserve cards stored with a tab (Technical validation uses them). [] when there are none."""
+    _check_tab(tab)
+    return [c for c in read_session(user_id, session_id).get("backup_cards", []) if c.get("tab") == tab]
 def set_tab_status(user_id: str, session_id: str, tab: str, status: str) -> None:
     """Set one tab's status on an existing session row."""
     _check(user_id, session_id)
@@ -289,7 +293,9 @@ def fail_tab(user_id: str, session_id: str, tab: str) -> bool:
     return True
 
 
-def write_tab(user_id: str, session_id: str, tab: str, cards: list, extra: dict | None = None) -> bool:
+def write_tab(
+    user_id: str, session_id: str, tab: str, cards: list, extra: dict | None = None, backups: list | None = None
+) -> bool:
     """Append a tab's cards and mark the tab ready, in one update.
 
     Cards are validated first and tagged with `tab`. Returns False, writing
@@ -297,10 +303,14 @@ def write_tab(user_id: str, session_id: str, tab: str, cards: list, extra: dict 
     cards twice. A tab marked failed can still be written. `extra` may carry
     only `company_brief`. The session row must already exist, and its
     tab_status map must too (create_session writes an empty one).
+    `backups` are reserve cards for Technical validation. They are checked like cards,
+    tagged with `tab` and kept under `backup_cards` on the row, which the client never sees.
     """
     _check(user_id, session_id)
     _check_tab(tab)
     _validate.validate("cards", {"cards": cards})
+    if backups:
+        _validate.validate("cards", {"cards": backups})
     extra = extra or {}
     if set(extra) - {"company_brief"}:
         raise ValueError("extra may only contain company_brief")
@@ -310,6 +320,9 @@ def write_tab(user_id: str, session_id: str, tab: str, cards: list, extra: dict 
     if "company_brief" in extra:
         update += ", company_brief = :brief"
         values[":brief"] = extra["company_brief"]
+    if backups:
+        update += ", backup_cards = list_append(if_not_exists(backup_cards, :empty), :backups)"
+        values[":backups"] = [{**card, "tab": tab} for card in backups]
     try:
         _table().update_item(
             Key={"user_id": user_id, "session_id": session_id},
@@ -326,6 +339,49 @@ def write_tab(user_id: str, session_id: str, tab: str, cards: list, extra: dict 
     return True
 
 
+def replace_open_cards(user_id: str, session_id: str, replacements: list, validation_log: dict | None = None) -> bool:
+    """Swap in new versions of cards that are still untouched, in one conditional update.
+    `replacements` is a list of (index, card) pairs, where the index is the card's place in
+    `flashcards` as last read. Every pair is guarded by the card id, the Technical tab, status
+    `not_started` and no hint used, so a card the user started in the meantime makes the whole
+    write fail (returns False and writes nothing) and the caller reads again. `validation_log`
+    replaces the whole `validation_log` map.
+    """
+    _check(user_id, session_id)
+    if not replacements and validation_log is None:
+        return True
+    sets, conditions = [], [_ROW_EXISTS]
+    names, values = {}, {}
+    if replacements:
+        names = {"#st": "status", "#tab": "tab", "#cid": "card_id", "#hu": "hint_used"}
+        values = {":ns": "not_started", ":tech": "technical", ":false": False}
+    for n, (index, card) in enumerate(replacements):
+        if isinstance(index, bool) or not isinstance(index, int) or index < 0:
+            raise ValueError("index must be a whole number")
+        ref = f"flashcards[{index}]"
+        sets.append(f"{ref} = :c{n}")
+        conditions.append(
+            f"({ref}.#cid = :id{n} AND {ref}.#tab = :tech AND {ref}.#st = :ns"
+            f" AND (attribute_not_exists({ref}.#hu) OR {ref}.#hu = :false))"
+        )
+        values[f":c{n}"] = card
+        values[f":id{n}"] = card["card_id"]
+    if validation_log is not None:
+        sets.append("validation_log = :log")
+        values[":log"] = validation_log
+    try:
+        _table().update_item(
+            Key={"user_id": user_id, "session_id": session_id},
+            UpdateExpression="SET " + ", ".join(sets),
+            ConditionExpression=" AND ".join(conditions),
+            **({"ExpressionAttributeNames": names} if names else {}),
+            ExpressionAttributeValues=values,
+        )
+    except Exception as exc:
+        if _is_condition_failure(exc) and read_session_any(user_id, session_id):
+            return False
+        raise
+    return True
 def update_session(user_id: str, session_id: str, mode: str | None = None, title: str | None = None) -> None:
     """Change the mode and/or the title in one update, and move last_active_at.
     Cards, grades and tab status are left alone. The row must exist and not be deleting.

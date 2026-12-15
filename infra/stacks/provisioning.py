@@ -24,6 +24,8 @@ from nag import acknowledge
 REPO = Path(__file__).resolve().parents[2]
 SERVICE_DIR = REPO / "services" / "provisioning"
 SHARED_DIR = REPO / "agents" / "shared"
+# ApplyValidation reuses the merge in agents/technical/validation.py, so that package ships too.
+TECHNICAL_DIR = REPO / "agents" / "technical"
 RUNTIME = lambda_.Runtime.PYTHON_3_12
 
 TABS = ("technical", "behavioral", "experience", "company")
@@ -45,11 +47,27 @@ LAMBDA_TIMEOUT = cdk.Duration.seconds(300)
 AGENT_TASK_TIMEOUT = cdk.Duration.seconds(330)
 QUICK_TASK_TIMEOUT = cdk.Duration.seconds(60)
 
+# Technical validation (spec 6, only built when the `technical_validation` context key is true).
+# Limits read from the AgentCore quotas page (runtime and gateway requests time out after 15
+# minutes, not adjustable) and the Lambda limit of 15 minutes. See coder-notes.md and README.md.
+# A run is at most VALIDATION_MAX_CALLS (120) model and tool calls for the whole tab, four cards at a
+# time, so it normally takes a few minutes. The invoking Lambda gets the full 15 minutes and the
+# task times out a little earlier, so Step Functions gives up before Lambda is cut off.
+VALIDATE_LAMBDA_TIMEOUT = cdk.Duration.seconds(900)
+VALIDATE_TASK_TIMEOUT = cdk.Duration.seconds(870)
+APPLY_LAMBDA_TIMEOUT = cdk.Duration.seconds(120)
+APPLY_TASK_TIMEOUT = cdk.Duration.seconds(100)
+# Tab build, then up to 14.5 minutes of validation in the same execution. 30 minutes stays when validation is off.
+STATE_MACHINE_TIMEOUT = cdk.Duration.minutes(30)
+STATE_MACHINE_TIMEOUT_VALIDATING = cdk.Duration.minutes(60)
+# A validate run is expensive (search credits, model calls), so a timeout is not retried.
+VALIDATE_RETRY_ERRORS = [e for e in RETRY_ERRORS if e != "States.Timeout"]
+
 
 def _source_hash() -> str:
     """Hash of the package and agents/shared, so a change to either makes a new asset."""
     digest = hashlib.sha256()
-    for root in (SERVICE_DIR, SHARED_DIR):
+    for root in (SERVICE_DIR, SHARED_DIR, TECHNICAL_DIR):
         for path in sorted(root.rglob("*")):
             if path.is_file() and "__pycache__" not in path.parts and "tests" not in path.relative_to(root).parts:
                 digest.update(str(path.relative_to(root.parent)).encode())
@@ -63,7 +81,7 @@ def provisioning_code() -> lambda_.Code:
     """
     bundler = LocalBundler(
         SERVICE_DIR / "requirements.txt",
-        trees={"provisioning": SERVICE_DIR, "agents/shared": SHARED_DIR},
+        trees={"provisioning": SERVICE_DIR, "agents/shared": SHARED_DIR, "agents/technical": TECHNICAL_DIR},
         files={"agents/__init__.py": ""},
     )
     return lambda_.Code.from_asset(
@@ -117,12 +135,12 @@ class ProvisioningStack(cdk.Stack):
         **kwargs,
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
-        self._build_functions(session_state, connections, ws_api_id, ws_stage, runtime_arns, key, boundary)
+        self._build_functions(cfg, session_state, connections, ws_api_id, ws_stage, runtime_arns, key, boundary)
         self._build_state_machine(cfg, key, boundary)
 
     # Lambdas and their role
 
-    def _build_functions(self, session_state, connections, ws_api_id, ws_stage, runtime_arns, key, boundary) -> None:
+    def _build_functions(self, cfg, session_state, connections, ws_api_id, ws_stage, runtime_arns, key, boundary) -> None:
         role = iam_helpers.new_role(self, "ProvisionRole", iam.ServicePrincipal("lambda.amazonaws.com"), boundary)
         reason = "Runs for whichever user started the session. user_id and session_id come from the execution input, never from a model."
         iam_helpers.grant_service_table(role, session_state, ["dynamodb:GetItem", "dynamodb:UpdateItem"], reason)
@@ -168,10 +186,20 @@ class ProvisioningStack(cdk.Stack):
         self.report_progress = provisioning_function(
             self, "ReportProgressFn", "report_progress", role, env, cdk.Duration.seconds(30), 256
         )
+        if cfg.technical_validation:
+            # Same handler as InvokeAgentFn with the longer timeout the validate action needs.
+            self.invoke_validation = provisioning_function(
+                self, "InvokeValidationFn", "invoke_agent", role, env, VALIDATE_LAMBDA_TIMEOUT
+            )
+            self.apply_validation = provisioning_function(
+                self, "ApplyValidationFn", "apply_validation", role, env, APPLY_LAMBDA_TIMEOUT, 256
+            )
 
     # State machine
 
-    def _invoke(self, state_id: str, fn: lambda_.IFunction, payload: dict, result_path: str, timeout) -> tasks.LambdaInvoke:
+    def _invoke(
+        self, state_id: str, fn: lambda_.IFunction, payload: dict, result_path: str, timeout, retry_errors=None
+    ) -> tasks.LambdaInvoke:
         """Task that returns the Lambda result as is, so the ASL stays plain."""
         task = tasks.LambdaInvoke(
             self,
@@ -184,7 +212,7 @@ class ProvisioningStack(cdk.Stack):
             task_timeout=sfn.Timeout.duration(timeout),
         )
         task.add_retry(
-            errors=RETRY_ERRORS, max_attempts=2, backoff_rate=2, interval=cdk.Duration.seconds(2)
+            errors=retry_errors or RETRY_ERRORS, max_attempts=2, backoff_rate=2, interval=cdk.Duration.seconds(2)
         )
         return task
 
@@ -229,6 +257,21 @@ class ProvisioningStack(cdk.Stack):
                     here.add_catch(after, errors=["States.ALL"], result_path=sfn.JsonPath.DISCARD)
             return sfn.Chain.start(tasks_in_order[0])
 
+        def unverified_marker() -> tasks.LambdaInvoke:
+            """Where a failed ValidateTechnical or ApplyValidation goes: keep the generated cards, mark them unverified."""
+            task = tasks.LambdaInvoke(
+                self,
+                "MarkTechnicalUnverified",
+                lambda_function=self.apply_validation,
+                payload=sfn.TaskInput.from_object({**ids, "unverified": True}),
+                payload_response_only=True,
+                retry_on_service_exceptions=False,
+                result_path=sfn.JsonPath.DISCARD,
+                task_timeout=sfn.Timeout.duration(APPLY_TASK_TIMEOUT),
+            )
+            task.add_retry(errors=RETRY_ERRORS, max_attempts=2, backoff_rate=2, interval=cdk.Duration.seconds(2))
+            return task
+
         def step(tab: str) -> list[tasks.LambdaInvoke]:
             """Assign (Router brief), run the specialist, write the cards. Progress is reported between them."""
             pascal = "".join(p.capitalize() for p in tab.split("_"))
@@ -256,6 +299,29 @@ class ProvisioningStack(cdk.Stack):
                 "$.write",
                 QUICK_TASK_TIMEOUT,
             )
+            if tab == "technical" and cfg.technical_validation:
+                # The tab is ready after WriteTechnical. These three states check the cards in the background.
+                validating = report("ReportValidating", "validating", tab=tab)
+                validating.is_report = True
+                validate = self._invoke(
+                    "ValidateTechnical",
+                    self.invoke_validation,
+                    {"agent": "technical", "payload": {**ids, "tab": tab, "action": "validate"}},
+                    "$.validation",
+                    VALIDATE_TASK_TIMEOUT,
+                    VALIDATE_RETRY_ERRORS,
+                )
+                apply = self._invoke(
+                    "ApplyValidation",
+                    self.apply_validation,
+                    {**ids, "result": sfn.JsonPath.object_at("$.validation")},
+                    "$.applied",
+                    APPLY_TASK_TIMEOUT,
+                )
+                validate.on_error = apply.on_error = True
+                tail = [validating, validate, apply]
+            else:
+                tail = []
             assigned = report(f"ReportAssigned{pascal}", "assigned", tab=tab)
             generated = report(f"ReportGenerated{pascal}", "generated", tab=tab)
             for r in (assigned, generated):
@@ -265,7 +331,7 @@ class ProvisioningStack(cdk.Stack):
                 briefed = report(f"ReportBriefed{pascal}", "briefed", tab=tab)
                 briefed.is_report = True
                 return [briefed, assign, assigned, run, generated, write]
-            return [assign, assigned, run, generated, write]
+            return [assign, assigned, run, generated, write, *tail]
 
         def branch(tab_names: tuple[str, ...]) -> sfn.IChainable:
             """Tabs run one after another in the same branch. A tab the plan skipped (already
@@ -280,9 +346,19 @@ class ProvisioningStack(cdk.Stack):
                 give_up = sfn.Pass(self, f"GiveUp{pascal}")
                 failed.add_catch(give_up, errors=["States.ALL"], result_path=sfn.JsonPath.DISCARD)
                 states = step(tab)
+                after_error = [failed, give_up]
+                unverified = None
+                if any(getattr(t, "on_error", False) for t in states):
+                    # Validation never fails the tab: the cards stay as generated and are marked unverified.
+                    unverified = unverified_marker()
+                    unverified_give_up = sfn.Pass(self, "GiveUpUnverified")
+                    unverified.add_catch(unverified_give_up, errors=["States.ALL"], result_path=sfn.JsonPath.DISCARD)
+                    after_error += [unverified, unverified_give_up]
                 for task in states:
                     # A progress report that fails must not fail the tab.
-                    if not getattr(task, "is_report", False):
+                    if getattr(task, "on_error", False):
+                        task.add_catch(unverified, errors=["States.ALL"], result_path="$.error")
+                    elif not getattr(task, "is_report", False):
                         task.add_catch(failed, errors=["States.ALL"], result_path="$.error")
                 part = chain_reports(states)
                 choice = (
@@ -290,11 +366,11 @@ class ProvisioningStack(cdk.Stack):
                     .when(sfn.Condition.boolean_equals(f"$.plan.{tab}", True), part)
                     .otherwise(sfn.Pass(self, f"Skip{pascal}"))
                 )
-                sections.append((choice, choice.afterwards(), failed, give_up))
-            for (_, chain, failed, give_up), (nxt, _, _, _) in zip(sections, sections[1:]):
+                sections.append((choice, choice.afterwards(), after_error))
+            for (_, chain, ends), (nxt, _, _) in zip(sections, sections[1:]):
                 chain.next(nxt)
-                failed.next(nxt)
-                give_up.next(nxt)
+                for end in ends:
+                    end.next(nxt)
             return sections[0][1]
 
         profile_failed = mark("MarkAllFailed", "failed", TABS)
@@ -358,7 +434,7 @@ class ProvisioningStack(cdk.Stack):
             state_machine_name=f"{cfg.prefix}-ProvisionSession",
             definition_body=sfn.DefinitionBody.from_chainable(definition),
             role=sm_role,
-            timeout=cdk.Duration.minutes(30),
+            timeout=STATE_MACHINE_TIMEOUT_VALIDATING if cfg.technical_validation else STATE_MACHINE_TIMEOUT,
             tracing_enabled=True,
             logs=sfn.LogOptions(destination=log_group, level=sfn.LogLevel.ALL, include_execution_data=True),
         )

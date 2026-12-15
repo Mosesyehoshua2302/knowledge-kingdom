@@ -34,11 +34,13 @@ PURE = {
 SESSION_CALLS = {
     "state.read_session": lambda u, s: state.read_session(u, s),
     "state.read_topic_coverage": lambda u, s: state.read_topic_coverage(u, s),
+    "state.read_backup_cards": lambda u, s: state.read_backup_cards(u, s, "technical"),
     "state.write_gap_analysis": lambda u, s: state.write_gap_analysis(u, s, GAP),
     "state.set_tab_status": lambda u, s: state.set_tab_status(u, s, "technical", "ready"),
     "state.begin_tab": lambda u, s: state.begin_tab(u, s, "technical"),
     "state.fail_tab": lambda u, s: state.fail_tab(u, s, "technical"),
     "state.write_tab": lambda u, s: state.write_tab(u, s, "technical", CARDS),
+    "state.replace_open_cards": lambda u, s: state.replace_open_cards(u, s, [(0, card("new-1", tab="technical"))]),
     "state.set_progress": lambda u, s: state.set_progress(u, s, "technical", 45, "Writing your questions"),
     "state.set_mode": lambda u, s: state.set_mode(u, s, "grill"),
     "state.update_session": lambda u, s: state.update_session(u, s, title="Mine now"),

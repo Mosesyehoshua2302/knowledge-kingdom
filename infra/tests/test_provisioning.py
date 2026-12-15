@@ -296,3 +296,98 @@ def test_patch_route_and_websocket_handlers_are_wired(templates):
     assert len(patch) == 1 and patch[0]["Properties"]["Integration"]["Type"] == "AWS_PROXY"
     api.resource_count_is("AWS::ApiGatewayV2::Integration", 2)
     assert not any(i["Properties"]["IntegrationType"] == "MOCK" for i in api.find_resources("AWS::ApiGatewayV2::Integration").values())
+
+
+# Technical validation (spec 6.1): three extra states, built only when `technical_validation` is true.
+VALIDATION_STATES = ("ReportValidating", "ValidateTechnical", "ApplyValidation", "MarkTechnicalUnverified", "GiveUpUnverified")
+
+
+@pytest.fixture(scope="module")
+def validating():
+    from aws_cdk.assertions import Template
+    from conftest import ENV, make_app
+    from stacks import build_app
+
+    stacks = build_app(make_app(technical_validation=True), env=ENV, nag=True)
+    template = Template.from_stack(stacks["provisioning"])
+    return template, asl_runner.definition_from_template(template.to_json())
+
+
+def test_validation_off_has_none_of_the_validation_states(templates, definition):
+    names = {n for n, _ in _walk(definition)}
+    assert not names & set(VALIDATION_STATES)
+    assert definition["TimeoutSeconds"] == 1800
+    fns = templates["provisioning"].find_resources("AWS::Lambda::Function")
+    assert not [lid for lid in fns if lid.startswith(("InvokeValidationFn", "ApplyValidationFn"))]
+
+
+def test_validation_on_runs_after_the_tab_is_written(validating):
+    _, definition = validating
+    states = {n: s for n, s in _walk(definition)}
+    assert states["WriteTechnical"]["Next"] == "ReportValidating"
+    assert states["ReportValidating"]["Next"] == "ValidateTechnical"
+    assert states["ValidateTechnical"]["Next"] == "ApplyValidation"
+    assert states["ApplyValidation"].get("End") is True
+    assert states["ReportValidating"]["Parameters"]["stage"] == "validating"
+    validate = states["ValidateTechnical"]
+    assert validate["Parameters"]["agent"] == "technical"
+    assert validate["Parameters"]["payload"]["action"] == "validate"
+    assert validate["ResultPath"] == "$.validation"
+    assert states["ApplyValidation"]["Parameters"]["result.$"] == "$.validation"
+
+
+def test_validation_failure_marks_cards_unverified_and_never_fails_the_tab(validating):
+    _, definition = validating
+    states = {n: s for n, s in _walk(definition)}
+    for name in ("ValidateTechnical", "ApplyValidation"):
+        assert [c["Next"] for c in states[name]["Catch"]] == ["MarkTechnicalUnverified"], name
+    assert states["ReportValidating"]["Catch"][0]["Next"] == "ValidateTechnical"
+    marker = states["MarkTechnicalUnverified"]
+    assert marker["Parameters"]["unverified"] is True
+    assert marker["Catch"][0]["Next"] == "GiveUpUnverified"
+    # Nothing in the validation states goes to MarkFailedTechnical, so the tab stays ready.
+    for name in VALIDATION_STATES:
+        assert "MarkFailedTechnical" not in json.dumps(states[name]), name
+
+
+def test_validation_timeouts_and_retries(validating):
+    template, definition = validating
+    states = {n: s for n, s in _walk(definition)}
+    assert states["ValidateTechnical"]["TimeoutSeconds"] == 870
+    assert states["ApplyValidation"]["TimeoutSeconds"] == 100
+    # A run that timed out is not repeated: it spends search credits.
+    assert "States.Timeout" not in states["ValidateTechnical"]["Retry"][0]["ErrorEquals"]
+    assert definition["TimeoutSeconds"] == 3600
+    fns = template.find_resources("AWS::Lambda::Function")
+    validate_fn = next(f for lid, f in fns.items() if lid.startswith("InvokeValidationFn"))
+    apply_fn = next(f for lid, f in fns.items() if lid.startswith("ApplyValidationFn"))
+    assert validate_fn["Properties"]["Timeout"] == 900
+    assert validate_fn["Properties"]["Handler"] == "provisioning.handlers.invoke_agent"
+    assert apply_fn["Properties"]["Timeout"] == 120
+    assert apply_fn["Properties"]["Handler"] == "provisioning.handlers.apply_validation"
+    # The task times out before the function does, and the function is at the 15 minute Lambda limit.
+    assert states["ValidateTechnical"]["TimeoutSeconds"] < validate_fn["Properties"]["Timeout"] <= 900
+
+
+def test_validation_adds_no_permissions(templates, validating):
+    def actions(t):
+        out = set()
+        for res in t.find_resources("AWS::IAM::Policy").values():
+            for s in res["Properties"]["PolicyDocument"]["Statement"]:
+                out.update(s["Action"] if isinstance(s["Action"], list) else [s["Action"]])
+        return out
+
+    assert actions(validating[0]) == actions(templates["provisioning"])
+
+
+def test_snapshot_with_validation_on(validating):
+    """The services tests run this definition against stub agents. UPDATE_SNAPSHOTS=1 rewrites it."""
+    import os
+    import re
+
+    path = Path(__file__).parent / "snapshots" / "provisioning_validation.json"
+    text = re.sub(r'"[0-9a-f]{64}\.zip"', '"ASSET.zip"', json.dumps(validating[0].to_json()))
+    current = json.loads(text)
+    if os.environ.get("UPDATE_SNAPSHOTS") == "1" or not path.exists():
+        path.write_text(json.dumps(current, indent=2, sort_keys=True) + "\n")
+    assert current == json.loads(path.read_text())

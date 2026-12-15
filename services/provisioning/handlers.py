@@ -178,6 +178,8 @@ def report_progress(event, context=None):
         # Behavioral still runs when Company failed, but then there is no brief to report.
         if stage == "briefed" and not state.read_session(user_id, session_id).get("company_brief"):
             return {"stage": stage, "written": written}
+        if stage == progress.VALIDATING:
+            return _report_validating(user_id, session_id, tabs, written)
         for tab in tabs:
             if plan is not None and not plan.get(tab):
                 continue
@@ -189,6 +191,18 @@ def report_progress(event, context=None):
     except Exception:
         log.exception("could not record progress")
         return {"stage": event.get("stage"), "written": [], "error": True}
+
+
+def _report_validating(user_id: str, session_id: str, tabs: list, written: list) -> dict:
+    """Tell the client a ready tab is being checked. Nothing is stored: the tab is ready, so its percent stays 100."""
+    status = (state.read_session(user_id, session_id).get("tab_status") or {})
+    for tab in tabs:
+        if status.get(tab) != "ready":
+            continue
+        percent, step = progress.stage_value(progress.VALIDATING, tab)
+        written.append(tab)
+        notify.push_quietly(user_id, "tab_progress", _progress_event(session_id, tab, percent, step))
+    return {"stage": progress.VALIDATING, "written": written}
 
 
 def write_tab(event, context=None):
@@ -207,12 +221,81 @@ def write_tab(event, context=None):
         except validate.SchemaError as exc:
             raise ValueError(f"company_brief rejected: {exc}") from None
         extra = {"company_brief": result["company_brief"]}
-    written = state.write_tab(user_id, session_id, tab, result.get("cards"), extra)
+    backups = result.get("backup_cards")
+    if backups is not None and (tab != "technical" or not isinstance(backups, list)):
+        raise ValueError("only the technical tab may carry a backup_cards list")
+    written = state.write_tab(user_id, session_id, tab, result.get("cards"), extra, backups)
     # A retried step finds the tab already ready, writes nothing and stays quiet.
     if written:
         notify.push_quietly(user_id, "tab_progress", _progress_event(session_id, tab, progress.READY_PERCENT, progress.READY_STEP))
         notify.push_quietly(user_id, "tab_ready", {"session_id": session_id, "tab": tab})
     return {"tab": tab, "written": written}
+
+
+VALIDATION_TAB = "technical"
+APPLY_TRIES = 3
+
+
+def _marked_unverified(session: dict) -> list:
+    """(index, card) for every untouched Technical card that has no validation verdict yet."""
+    out = []
+    for index, card in enumerate(session.get("flashcards") or []):
+        if card.get("tab") == VALIDATION_TAB and card.get("status") == "not_started" and "validation" not in card:
+            out.append((index, {**card, "validation": "unverified"}))
+    return out
+
+
+def _merged(session: dict, result: dict) -> tuple[list, dict | None, dict]:
+    """Changes to write for a validation result: [(index, card)], the new log map and the merge summary."""
+    from agents.technical import validation
+
+    merged = validation.apply_validation(session, result)
+    before = session.get("flashcards") or []
+    changes = []
+    for index, card in enumerate(merged["flashcards"]):
+        if card != before[index]:
+            changes.append((index, card))
+    # Schema check before the write, like every other card write. `tab` is added by the store, not the model.
+    if changes:
+        validate.validate("cards", {"cards": [{k: v for k, v in c.items() if k != "tab"} for _, c in changes]})
+    return changes, merged["validation_log"], merged
+
+
+def apply_validation(event, context=None):
+    """Last step of the Technical validation. Event: {user_id, session_id, result} or {user_id, session_id, unverified: true}.
+    `result` is what the validate action returned. Only cards still `not_started` are replaced, ids and order stay,
+    and the write is conditional on each of those cards, so an answer given in the meantime wins. If a card was
+    started between the read and the write the merge is redone, up to three times.
+    With `unverified` (ValidateTechnical or this step failed) the untouched cards are only marked `validation: unverified`.
+    The tab stays ready either way.
+    """
+    user_id, session_id = _scope(event)
+    result = event.get("result")
+    unverified = bool(event.get("unverified"))
+    if not unverified and not (isinstance(result, dict) and isinstance(result.get("cards"), list)):
+        return {"tab": VALIDATION_TAB, "applied": [], "skipped": [], "reason": "nothing to apply"}
+    for _ in range(APPLY_TRIES):
+        session = state.read_session(user_id, session_id)
+        if not session:
+            return {"tab": VALIDATION_TAB, "applied": [], "skipped": [], "reason": "session not found"}
+        if unverified:
+            changes, log_map, summary = _marked_unverified(session), None, {"applied": [], "skipped": []}
+        else:
+            changes, log_map, summary = _merged(session, result)
+        if state.replace_open_cards(user_id, session_id, changes, log_map):
+            break
+    else:
+        log.warning("validation not applied: cards changed during every try")
+        return {"tab": VALIDATION_TAB, "applied": [], "skipped": [], "reason": "cards changed"}
+    changed_ids = [c["card_id"] for _, c in changes]
+    if log_map is not None:
+        entries = (log_map.get(VALIDATION_TAB) or [])
+        # One structured line. Entries hold card text and sources, never a transcript or resume text.
+        log.info(json.dumps({"event": "technical_validation", "session_id": session_id, "entries": entries, "summary": (result.get("metadata") or {}).get("validation")}, default=str))
+    if changed_ids and not unverified:
+        notify.push_quietly(user_id, "tab_progress", _progress_event(session_id, VALIDATION_TAB, progress.READY_PERCENT, progress.READY_STEP))
+        notify.push_quietly(user_id, "tab_ready", {"session_id": session_id, "tab": VALIDATION_TAB})
+    return {"tab": VALIDATION_TAB, "applied": summary["applied"], "skipped": summary["skipped"], "changed": changed_ids}
 
 
 def _guard(fn):

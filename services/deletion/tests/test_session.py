@@ -364,3 +364,29 @@ def test_the_profile_steps_without_a_session_id_still_take_the_whole_user(cloud)
     seed(cloud, A)
     handlers.delete_rows({"user_id": A})
     assert snapshot(cloud, A)["SessionState"] == []
+
+
+def _with_validation_data(cloud, user):
+    """Give every session row of `user` a validation log and a backup pool, as Technical validation leaves them."""
+    for sid in ("s1", "s2"):
+        cloud["ddb"].Table("SessionState").update_item(
+            Key={"user_id": user, "session_id": sid},
+            UpdateExpression="SET validation_log = :l, backup_cards = :b",
+            ExpressionAttributeValues={
+                ":l": {"technical": [{"card_id_before": "tech-0001", "action": "kept"}]},
+                ":b": [{"card_id": "tech-b01", "tab": "technical"}],
+            },
+        )
+
+
+def test_session_deletion_removes_the_validation_log_with_the_row(cloud, definition):
+    world(cloud, A)
+    _with_validation_data(cloud, A)
+    handlers.start_session_deletion(event(A, "s1"), None)
+    machine(definition).run({"user_id": A, "session_id": "s1"})
+    from boto3.dynamodb.conditions import Key
+
+    rows = cloud["ddb"].Table("SessionState").query(KeyConditionExpression=Key("user_id").eq(A))["Items"]
+    assert [r["session_id"] for r in rows] == ["s2"]
+    # The other session keeps its own log.
+    assert rows[0]["validation_log"]["technical"][0]["card_id_before"] == "tech-0001"
