@@ -7,6 +7,7 @@ import time
 import jwt
 
 from agents.shared import state, validate
+from agents.shared.topics import build_focus_topics
 
 from . import aws, notify, progress, retry
 from .common import ProvisionError, env, parse_json_body, response, user_id_from_event, valid_user_id
@@ -158,6 +159,21 @@ def plan_tabs(event, context=None):
         if plan[tab]:
             notify.push_quietly(user_id, "tab_progress", _progress_event(session_id, tab, 0, state.START_STEP))
     return plan
+
+
+def build_topics(event, context=None):
+    """Build the topics the user can pick from the stored gap analysis. Event: {user_id, session_id}.
+
+    Pure code, no model. A rerun keeps the topics (and ids) already stored and never touches a saved
+    `focus`. `focus_ready` is sent later, once the build is waiting for the pick.
+    """
+    user_id, session_id = _scope(event)
+    session = state.read_session(user_id, session_id)
+    if not session:
+        raise ValueError("session not found")
+    topics = build_focus_topics(session.get("gap_analysis") or {}, session_id, session.get("index_version"))
+    state.write_focus_topics(user_id, session_id, topics)
+    return {"topics": {tab: len(items) for tab, items in topics.items()}}
 
 
 def _progress_event(session_id: str, tab: str, percent: int, step: str) -> dict:

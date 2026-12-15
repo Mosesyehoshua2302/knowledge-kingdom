@@ -182,14 +182,15 @@ def test_state_machine_logs_everything_to_an_encrypted_group_and_traces(template
     t.has_resource_properties("AWS::Logs::LogGroup", {"KmsKeyId": Match.any_value()})
 
 
-def test_five_functions_share_the_provision_role(templates):
+def test_six_functions_share_the_provision_role(templates):
     t = templates["provisioning"]
     functions = t.find_resources("AWS::Lambda::Function")
-    assert len(functions) == 5
+    assert len(functions) == 6
     roles = {json.dumps(f["Properties"]["Role"], sort_keys=True) for f in functions.values()}
     assert len(roles) == 1
     handlers = sorted(f["Properties"]["Handler"] for f in functions.values())
     assert handlers == [
+        "provisioning.handlers.build_topics",
         "provisioning.handlers.invoke_agent",
         "provisioning.handlers.mark_tab",
         "provisioning.handlers.plan_tabs",

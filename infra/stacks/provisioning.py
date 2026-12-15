@@ -183,6 +183,7 @@ class ProvisioningStack(cdk.Stack):
         self.mark_tab = provisioning_function(self, "MarkTabFn", "mark_tab", role, env, cdk.Duration.seconds(30), 256)
         self.write_tab = provisioning_function(self, "WriteTabFn", "write_tab", role, env, cdk.Duration.seconds(30), 256)
         self.plan_tabs = provisioning_function(self, "PlanTabsFn", "plan_tabs", role, env, cdk.Duration.seconds(30), 256)
+        self.build_topics = provisioning_function(self, "BuildTopicsFn", "build_topics", role, env, cdk.Duration.seconds(30), 256)
         self.report_progress = provisioning_function(
             self, "ReportProgressFn", "report_progress", role, env, cdk.Duration.seconds(30), 256
         )

@@ -6,7 +6,7 @@ import time
 from . import validate as _validate
 
 TABS = ("technical", "behavioral", "experience", "company")
-TAB_STATUSES = ("provisioning", "ready", "in_progress", "complete", "submitted", "failed")
+TAB_STATUSES = ("awaiting_focus", "provisioning", "ready", "in_progress", "complete", "submitted", "failed")
 MODES = ("learning", "grill")
 START_STEP = "Getting started"
 MAX_PROGRESS = 99  # 100% is only ever shown once the tab is ready
@@ -189,6 +189,22 @@ def read_backup_cards(user_id: str, session_id: str, tab: str) -> list:
     """Reserve cards stored with a tab (Technical validation uses them). [] when there are none."""
     _check_tab(tab)
     return [c for c in read_session(user_id, session_id).get("backup_cards", []) if c.get("tab") == tab]
+def write_focus_topics(user_id: str, session_id: str, topics: dict) -> None:
+    """Store the pickable topics on the user's own session row, once.
+
+    `if_not_exists` keeps the topics (and so their ids) from the first run when the step reruns, and the
+    call never touches `focus`, so a saved pick survives a rerun. The row must exist and not be deleting.
+    """
+    _check(user_id, session_id)
+    _validate.validate("focus_topics", topics)
+    _table().update_item(
+        Key={"user_id": user_id, "session_id": session_id},
+        UpdateExpression="SET focus_topics = if_not_exists(focus_topics, :t)",
+        ConditionExpression=_ROW_EXISTS,
+        ExpressionAttributeValues={":t": topics},
+    )
+
+
 def set_tab_status(user_id: str, session_id: str, tab: str, status: str) -> None:
     """Set one tab's status on an existing session row."""
     _check(user_id, session_id)

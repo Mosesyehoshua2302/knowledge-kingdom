@@ -28,6 +28,107 @@
     }
   },
   "Resources": {
+    "BuildTopicsFn8D152D9C": {
+      "DependsOn": [
+        "ProvisionRoleDefaultPolicy36D291EF",
+        "ProvisionRoleE057B021"
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64"
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-111111111111-us-east-1",
+          "S3Key": "ASSET.zip"
+        },
+        "Environment": {
+          "Variables": {
+            "AGENT_RUNTIME_ARNS": {
+              "Fn::Join": [
+                "",
+                [
+                  "{\"profiler\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttProfilerRuntimeAgentRuntimeArn8CFB5584"
+                  },
+                  "\",\"router\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttRouterRuntimeAgentRuntimeArnC14DF941"
+                  },
+                  "\",\"experience_auditor\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttExperienceAuditorRuntimeAgentRuntimeArn6EE578C7"
+                  },
+                  "\",\"technical\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttTechnicalRuntimeAgentRuntimeArnB4399276"
+                  },
+                  "\",\"behavioral\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttBehavioralRuntimeAgentRuntimeArn52A5C01D"
+                  },
+                  "\",\"company_researcher\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttCompanyResearcherRuntimeAgentRuntimeArn289EDCD4"
+                  },
+                  "\",\"grading\":\"",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-agents:ExportsOutputFnGetAttGradingRuntimeAgentRuntimeArn5EC731F1"
+                  },
+                  "\"}"
+                ]
+              ]
+            },
+            "CONNECTIONS_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-api:ExportsOutputRefConnections827CEF2F0F1035C6"
+            },
+            "SESSION_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefSessionState49CFAFDDAE48C4F7"
+            },
+            "WS_ENDPOINT": {
+              "Fn::Join": [
+                "",
+                [
+                  "https://",
+                  {
+                    "Fn::ImportValue": "interview-coach-dev-api:ExportsOutputRefWebSocketApi6DDF9954"
+                  },
+                  ".execute-api.us-east-1.",
+                  {
+                    "Ref": "AWS::URLSuffix"
+                  },
+                  "/notifications"
+                ]
+              ]
+            }
+          }
+        },
+        "Handler": "provisioning.handlers.build_topics",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "BuildTopicsFnLogs5FF497EE"
+          }
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "ProvisionRoleE057B021",
+            "Arn"
+          ]
+        },
+        "Runtime": "python3.12",
+        "Timeout": 30
+      },
+      "Type": "AWS::Lambda::Function"
+    },
+    "BuildTopicsFnLogs5FF497EE": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "RetentionInDays": 30
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Retain"
+    },
     "InvokeAgentFn0CC7959C": {
       "DependsOn": [
         "ProvisionRoleDefaultPolicy36D291EF",
@@ -740,6 +841,19 @@
               "Resource": {
                 "Fn::GetAtt": [
                   "PlanTabsFnLogs7A2BC6B6",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "BuildTopicsFnLogs5FF497EE",
                   "Arn"
                 ]
               }
