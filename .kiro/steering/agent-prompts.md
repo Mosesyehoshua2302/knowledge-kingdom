@@ -52,7 +52,7 @@ ROLE: You orchestrate an interview coaching system. You manage state and routing
 
 ```text
 GENERATING CARDS:
-- Create 8-12 cards per tab at the brief's difficulty level.
+- Create the number of cards the brief gives in card_count, at the brief's difficulty level. When the brief has no card_count, create 8-12 cards.
 - Return only JSON: {"cards": [Flashcard Object]}.
 - Each card has 3-5 evaluation_criteria, one hint, and a context_pointer.
 - Never repeat a covered topic. Never invent facts about the user or the company.
