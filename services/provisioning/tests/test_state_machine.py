@@ -3,6 +3,7 @@
 The definition comes from the infra snapshot (infra/tests/snapshots/provisioning.json),
 which the infra tests keep in step with the CDK code.
 """
+import copy
 import json
 from pathlib import Path
 
@@ -14,7 +15,7 @@ from agents.company_researcher import agent as company
 from agents.experience_auditor import agent as experience
 from agents.profiler.local import StubKnowledgeBase, StubModel
 from agents.router import agent as router
-from agents.shared import retrieval
+from agents.shared import retrieval, state
 from agents.shared.validate import validate
 from agents.stubs.specialists import StubFailure, stub_specialist
 from agents.technical import agent as technical
@@ -137,7 +138,24 @@ def deployed(seeded, monkeypatch):
     return seeded
 
 
-def machine(definition, specialists):
+def focus_handlers() -> dict:
+    """The Lambdas of the focus wait (spec 10), next to the ones every test machine needs."""
+    return {
+        "BuildTopicsFn": handlers.build_topics,
+        "MarkAwaitingFocusFn": handlers.mark_awaiting_focus,
+        "StoreFocusTokenFn": handlers.store_focus_token,
+        "ReleaseFocusFn": handlers.release_focus,
+        "ExpireFocusFn": handlers.expire_focus,
+    }
+
+
+def choose_defaults(token, payload):
+    """on_wait for tests that are not about the pick: the user presses Use defaults at once."""
+    state.set_focus(payload["user_id"], payload["session_id"], copy.deepcopy(state.DEFAULT_FOCUS))
+    return {}
+
+
+def machine(definition, specialists, on_wait=choose_defaults):
     return Runner(
         definition,
         {
@@ -146,7 +164,9 @@ def machine(definition, specialists):
             "PlanTabsFn": handlers.plan_tabs,
             "ReportProgressFn": handlers.report_progress,
             "WriteTabFn": handlers.write_tab,
+            **focus_handlers(),
         },
+        on_wait=on_wait,
     )
 
 
@@ -196,7 +216,7 @@ def test_one_specialist_fails_and_the_other_tabs_still_become_ready(definition, 
     # Two sockets for user-a, so every event arrives twice, and user-b hears nothing.
     assert sorted(m["tab"] for m in mine if m["type"] == "tab_ready") == sorted(2 * ["behavioral", "company", "experience"])
     assert [m["tab"] for m in mine if m["type"] == "tab_failed"] == ["technical", "technical"]
-    assert len([m for m in mine if m["type"] != "tab_progress"]) == 2 * 4
+    assert len([m for m in mine if m["type"] not in ("tab_progress", "focus_ready")]) == 2 * 4
     assert sent_to(seeded, "user-b") == []
     assert row(seeded, "user-b")["tab_status"] == {}
 

@@ -11,7 +11,7 @@ from provisioning import handlers, progress
 from voice import views
 
 from .conftest import card, open_socket
-from .test_state_machine import START, Specialists, row, sent_to, seeded  # noqa: F401
+from .test_state_machine import START, Specialists, choose_defaults, focus_handlers, row, sent_to, seeded  # noqa: F401
 
 SNAPSHOT = Path(__file__).resolve().parents[3] / "infra" / "tests" / "snapshots" / "provisioning_validation.json"
 
@@ -228,7 +228,9 @@ def on_machine(definition, specialists):
             "PlanTabsFn": handlers.plan_tabs,
             "ReportProgressFn": handlers.report_progress,
             "WriteTabFn": handlers.write_tab,
+            **focus_handlers(),
         },
+        on_wait=choose_defaults,
     )
 
 
@@ -264,7 +266,9 @@ def test_validation_off_never_calls_the_validator(definition, seeded):
             "PlanTabsFn": handlers.plan_tabs,
             "ReportProgressFn": handlers.report_progress,
             "WriteTabFn": handlers.write_tab,
+            **focus_handlers(),
         },
+        on_wait=choose_defaults,
     ).run(START)
     assert specialists.validated == 0
     item = row(seeded)

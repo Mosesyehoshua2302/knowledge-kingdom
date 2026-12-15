@@ -58,8 +58,10 @@ VALIDATE_TASK_TIMEOUT = cdk.Duration.seconds(870)
 APPLY_LAMBDA_TIMEOUT = cdk.Duration.seconds(120)
 APPLY_TASK_TIMEOUT = cdk.Duration.seconds(100)
 # Tab build, then up to 14.5 minutes of validation in the same execution. 30 minutes stays when validation is off.
-STATE_MACHINE_TIMEOUT = cdk.Duration.minutes(30)
-STATE_MACHINE_TIMEOUT_VALIDATING = cdk.Duration.minutes(60)
+# The build can also wait up to FOCUS_WAIT_TIMEOUT for the user's focus pick (spec 10), so both limits grow by that.
+FOCUS_WAIT_TIMEOUT = cdk.Duration.days(7)
+STATE_MACHINE_TIMEOUT = cdk.Duration.minutes(30).plus(FOCUS_WAIT_TIMEOUT)
+STATE_MACHINE_TIMEOUT_VALIDATING = cdk.Duration.minutes(60).plus(FOCUS_WAIT_TIMEOUT)
 # A validate run is expensive (search credits, model calls), so a timeout is not retried.
 VALIDATE_RETRY_ERRORS = [e for e in RETRY_ERRORS if e != "States.Timeout"]
 
@@ -184,6 +186,11 @@ class ProvisioningStack(cdk.Stack):
         self.write_tab = provisioning_function(self, "WriteTabFn", "write_tab", role, env, cdk.Duration.seconds(30), 256)
         self.plan_tabs = provisioning_function(self, "PlanTabsFn", "plan_tabs", role, env, cdk.Duration.seconds(30), 256)
         self.build_topics = provisioning_function(self, "BuildTopicsFn", "build_topics", role, env, cdk.Duration.seconds(30), 256)
+        quick = cdk.Duration.seconds(30)
+        self.mark_awaiting_focus = provisioning_function(self, "MarkAwaitingFocusFn", "mark_awaiting_focus", role, env, quick, 256)
+        self.store_focus_token = provisioning_function(self, "StoreFocusTokenFn", "store_focus_token", role, env, quick, 256)
+        self.release_focus = provisioning_function(self, "ReleaseFocusFn", "release_focus", role, env, quick, 256)
+        self.expire_focus = provisioning_function(self, "ExpireFocusFn", "expire_focus", role, env, quick, 256)
         self.report_progress = provisioning_function(
             self, "ReportProgressFn", "report_progress", role, env, cdk.Duration.seconds(30), 256
         )
@@ -404,22 +411,66 @@ class ProvisioningStack(cdk.Stack):
         )
         start.add_catch(profile_failed, errors=["States.ALL"], result_path="$.error")
         profile.add_catch(profile_failed, errors=["States.ALL"], result_path="$.error")
-        parallel = sfn.Parallel(self, "BuildTabs", result_path=sfn.JsonPath.DISCARD)
-        parallel.branch(branch(("company", "behavioral")))
-        parallel.branch(branch(("technical",)))
-        parallel.branch(branch(("experience",)))
-        parallel.add_catch(
-            sfn.Fail(self, "BuildTabsFailed", error="BuildTabsFailed", cause="A branch could not record its own failure"),
-            errors=["States.ALL"],
-        )
+        def quick_task(state_id: str, fn: lambda_.IFunction, payload: dict, result_path: str) -> tasks.LambdaInvoke:
+            return self._invoke(state_id, fn, payload, result_path, QUICK_TASK_TIMEOUT)
 
+        # BuildTopics turns the gap analysis into the topics the user picks from. It only reads and writes the row.
+        build_topics = quick_task("BuildTopics", self.build_topics, {**ids}, sfn.JsonPath.DISCARD)
+        # Stage 1: Company builds while the user picks. The other branch holds Technical, Behavioral and Experience
+        # (`awaiting_focus`) until PATCH /sessions/{id} sends the task token, or gives up after 7 days.
+        mark_waiting = quick_task(
+            "MarkAwaitingFocus", self.mark_awaiting_focus, {**ids, "plan": sfn.JsonPath.object_at("$.plan")}, "$.focus_gate"
+        )
+        wait_for_focus = tasks.LambdaInvoke(
+            self,
+            "WaitForFocus",
+            lambda_function=self.store_focus_token,
+            integration_pattern=sfn.IntegrationPattern.WAIT_FOR_TASK_TOKEN,
+            payload=sfn.TaskInput.from_object({**ids, "token": sfn.JsonPath.task_token}),
+            retry_on_service_exceptions=False,
+            result_path=sfn.JsonPath.DISCARD,
+            task_timeout=sfn.Timeout.duration(FOCUS_WAIT_TIMEOUT),
+        )
+        # Only Lambda-side errors are retried. A timeout means the wait ran out and is never retried.
+        wait_for_focus.add_retry(errors=VALIDATE_RETRY_ERRORS, max_attempts=2, backoff_rate=2, interval=cdk.Duration.seconds(2))
+        expire = quick_task("ExpireFocus", self.expire_focus, {**ids}, sfn.JsonPath.DISCARD)
+        # A wait that times out, or cannot store its token, ends with the waiting tabs failed. Retry restarts them.
+        wait_for_focus.add_catch(expire, errors=["States.ALL"], result_path=sfn.JsonPath.DISCARD)
+        expire.add_catch(sfn.Pass(self, "GiveUpExpire"), errors=["States.ALL"], result_path=sfn.JsonPath.DISCARD)
+        gate = (
+            sfn.Choice(self, "ShouldWaitForFocus")
+            .when(sfn.Condition.boolean_equals("$.focus_gate.wait", True), wait_for_focus)
+            .otherwise(sfn.Pass(self, "NoFocusWait"))
+        )
+        mark_waiting.next(gate)
+        mark_waiting.add_catch(sfn.Pass(self, "GiveUpMarkAwaiting"), errors=["States.ALL"], result_path=sfn.JsonPath.DISCARD)
+        stage_one = sfn.Parallel(self, "BuildCompanyAndWait", result_path=sfn.JsonPath.DISCARD)
+        stage_one.branch(branch(("company",)))
+        stage_one.branch(mark_waiting)
+        # Stage 2: the three tabs the user picked for. Behavioral still sees the company brief, or its failure.
+        release = quick_task("ReleaseFocus", self.release_focus, {**ids, "plan": sfn.JsonPath.object_at("$.plan")}, "$.plan")
+        stage_two = sfn.Parallel(self, "BuildFocusTabs", result_path=sfn.JsonPath.DISCARD)
+        stage_two.branch(branch(("behavioral",)))
+        stage_two.branch(branch(("technical",)))
+        stage_two.branch(branch(("experience",)))
+        for name, parallel in (("BuildCompanyAndWaitFailed", stage_one), ("BuildFocusTabsFailed", stage_two)):
+            parallel.add_catch(
+                sfn.Fail(self, name, error="BuildTabsFailed", cause="A branch could not record its own failure"),
+                errors=["States.ALL"],
+            )
+        release.add_catch(profile_failed, errors=["States.ALL"], result_path="$.error")
+        build_topics.next(stage_one)
+        # No topics (a gap analysis that cannot be read) still lets the user start with Use defaults.
+        build_topics.add_catch(stage_one, errors=["States.ALL"], result_path=sfn.JsonPath.DISCARD)
+        stage_one.next(release)
+        release.next(stage_two)
+        stage_two.next(sfn.Succeed(self, "Done"))
         # Every tab being built moves to 20% once the profile exists, whether it was just made or already there.
         profiled = report("ReportProfiled", "profiled", tabs=list(TABS), plan=sfn.JsonPath.object_at("$.plan"))
-        profiled.next(parallel)
-        profiled.add_catch(parallel, errors=["States.ALL"], result_path=sfn.JsonPath.DISCARD)
+        profiled.next(build_topics)
+        profiled.add_catch(build_topics, errors=["States.ALL"], result_path=sfn.JsonPath.DISCARD)
         build = sfn.Choice(self, "NeedsProfile").when(sfn.Condition.boolean_equals("$.plan.profile", True), profile).otherwise(profiled)
         profile.next(profiled)
-        parallel.next(sfn.Succeed(self, "Done"))
         definition = sfn.Chain.start(start).next(build)
 
         log_group = logs.LogGroup(
