@@ -62,6 +62,10 @@ class FakeSfn:
     def __init__(self):
         self.started = []
         self.described = []
+        self.task_successes = []
+
+    def send_task_success(self, taskToken, output):
+        self.task_successes.append((taskToken, output))
 
     def describe_execution(self, executionArn):
         self.described.append(executionArn)

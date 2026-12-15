@@ -30,6 +30,7 @@ HANDLERS = {
     ("POST", "sessions"): (ingestion.create_session, {}, JD, 202),
     ("GET", "sessions"): (ingestion.list_sessions, {}, None, 200),
     ("PATCH", "sessions/{id}"): (provisioning.patch_session, {"id": "{sid}"}, {"mode": "grill"}, 200),
+    ("GET", "sessions/{id}/focus"): (provisioning.get_focus, {"id": "{sid}"}, None, 200),
     ("DELETE", "sessions/{id}"): (deletion.start_session_deletion, {"id": "{sid}"}, None, 202),
     ("GET", "sessions/{id}/tabs/{tab}/cards"): (voice.list_cards, {"id": "{sid}", "tab": "experience"}, None, 200),
     ("POST", "sessions/{id}/cards/{card_id}/answer"): (voice.submit_answer, {"id": "{sid}", "card_id": "tech-0001"}, AUDIO, 201),
@@ -239,3 +240,73 @@ def test_a_deleting_session_is_404_on_every_session_route_and_missing_from_the_l
     assert json.loads(_call(("GET", "sessions"), A, SA)["body"]) == {"sessions": []}
     # The repeat is the same 202, not a 404.
     assert _call(("DELETE", "sessions/{id}"), A, SA)["statusCode"] == 202
+
+
+# Focus pick on PATCH, and the focus route
+
+
+def _wait_for_focus(world, user, sid, token, label):
+    """The session is waiting for the pick, with one topic per tab and a stored task token."""
+    topics = {
+        tab: [{"topic_id": f"{tab[:3]}-{label}", "label": f"{label} {tab}", "kind": "gap", "critical": True, "sources": [f"jd:{sid}:requirements:1"]}]
+        for tab in ("technical", "behavioral", "experience")
+    }
+    world["ddb"].Table("SessionState").update_item(
+        Key={"user_id": user, "session_id": sid},
+        UpdateExpression="SET focus_topics = :t, focus_task_token = :k, tab_status = :s",
+        ExpressionAttributeValues={
+            ":t": topics,
+            ":k": token,
+            ":s": {"technical": "awaiting_focus", "behavioral": "awaiting_focus", "experience": "awaiting_focus"},
+        },
+    )
+    return topics
+
+
+PICK = {"focus": {"technical": {"topic_ids": ["tec-alpha"], "count": 12}}}
+
+
+def test_owner_pick_saves_on_the_row_and_releases_only_their_own_token(world):
+    _wait_for_focus(world, A, SA, "token-a", "alpha")
+    _wait_for_focus(world, B, SB, "token-b", "bravo")
+    before_b = snapshot(world, B)
+    got = _call(("PATCH", "sessions/{id}"), A, SA, extra_body={**PICK, "user_id": B, "session_id": SB, "focus_task_token": "token-b"})
+    assert got["statusCode"] == 200, got["body"]
+    assert world["sfn"].task_successes == [("token-a", "{}")]
+    stored = world["ddb"].Table("SessionState").get_item(Key={"user_id": A, "session_id": SA})["Item"]
+    assert stored["focus"]["technical"] == {"topic_ids": ["tec-alpha"], "count": 12} and stored["focus_chosen_at"]
+    assert snapshot(world, B) == before_b
+    assert "token-a" not in got["body"] and "token-b" not in got["body"]
+
+
+def test_another_users_pick_is_404_leaves_both_rows_alone_and_releases_nothing(world):
+    _wait_for_focus(world, A, SA, "token-a", "alpha")
+    _wait_for_focus(world, B, SB, "token-b", "bravo")
+    before_a, before_b = snapshot(world, A), snapshot(world, B)
+    got = _call(("PATCH", "sessions/{id}"), B, SA, extra_body={**PICK, "user_id": A})
+    assert got["statusCode"] == 404 and "alpha" not in got["body"] and "token-a" not in got["body"]
+    got = _call(("PATCH", "sessions/{id}"), B, SA, extra_body={"use_defaults": True, "user_id": A})
+    assert got["statusCode"] == 404
+    assert snapshot(world, A) == before_a and snapshot(world, B) == before_b
+    assert world["sfn"].task_successes == []
+
+
+def test_pick_without_sign_in_is_401_and_changes_nothing(world):
+    _wait_for_focus(world, A, SA, "token-a", "alpha")
+    before = snapshot(world, A)
+    ev = event(None, {"id": SA}, {"use_defaults": True}, claims=False)
+    assert provisioning.patch_session(ev, None)["statusCode"] == 401
+    assert snapshot(world, A) == before and world["sfn"].task_successes == []
+
+
+def test_focus_route_returns_only_the_callers_topics_and_never_the_token_or_sources(world):
+    _wait_for_focus(world, A, SA, "token-a", "alpha")
+    _wait_for_focus(world, B, SB, "token-b", "bravo")
+    got = _call(("GET", "sessions/{id}/focus"), A, SA)
+    assert got["statusCode"] == 200
+    body = json.loads(got["body"])
+    assert body["status"] == "awaiting_focus" and body["topics"]["technical"][0]["label"] == "alpha technical"
+    for secret in ("bravo", "token-a", "token-b", "focus_task_token", "sources", "jd:sa:"):
+        assert secret not in got["body"], secret
+    other = _call(("GET", "sessions/{id}/focus"), B, SA)
+    assert other["statusCode"] == 404 and "alpha" not in other["body"]

@@ -32,6 +32,7 @@ ROUTES = [
     ("POST", "sessions"),
     ("GET", "sessions"),
     ("PATCH", "sessions/{id}"),
+    ("GET", "sessions/{id}/focus"),
     ("DELETE", "sessions/{id}"),
     ("GET", "sessions/{id}/tabs/{tab}/cards"),
     ("POST", "sessions/{id}/cards/{card_id}/answer"),
@@ -110,7 +111,32 @@ class ApiStack(cdk.Stack):
             cdk.Duration.seconds(30),
             256,
         )
-        acknowledge(patch_role, "AwsSolutions-IAM5", "Only log writes, which end in ':*' because Lambda names the log streams.")
+        # A focus pick releases the waiting ProvisionSession build with SendTaskSuccess. Per the AWS Service
+        # Authorization Reference (Step Functions) the action has no resource type, so the grant has to be "*".
+        # The token is a secret kept on the user's own row, and the handler only uses the one it read from that row.
+        patch_role.add_to_principal_policy(iam.PolicyStatement(actions=["states:SendTaskSuccess"], resources=["*"]))
+        acknowledge(
+            patch_role,
+            "AwsSolutions-IAM5",
+            "Log writes end in ':*' because Lambda names the log streams. states:SendTaskSuccess does not support resource-level "
+            "permissions (AWS Service Authorization Reference, Step Functions), so it is granted on '*'. The handler only sends "
+            "the task token stored on the caller's own session row.",
+        )
+        # GET /sessions/{id}/focus: reads one session row of the caller. Read-only.
+        focus_role = iam_helpers.new_role(self, "FocusReadRole", iam.ServicePrincipal("lambda.amazonaws.com"), boundary)
+        focus_tenant = iam_helpers.new_tenant_role(self, "FocusReadTenantRole", focus_role, boundary)
+        iam_helpers.grant_tenant_table(focus_tenant, session_state, ["dynamodb:GetItem"])
+        iam_helpers.grant_key(focus_tenant, key, ["kms:Decrypt"])
+        self.get_focus = provisioning_function(
+            self,
+            "GetFocusFn",
+            "get_focus",
+            focus_role,
+            {"SESSION_TABLE": session_state.table_name, "TENANT_ROLE_ARN": focus_tenant.role_arn},
+            cdk.Duration.seconds(30),
+            256,
+        )
+        acknowledge(focus_role, "AwsSolutions-IAM5", "Only log writes, which end in ':*' because Lambda names the log streams.")
         # POST /sessions/{id}/tabs/{tab}/retry: starts ProvisionSession for one failed tab. The ARN comes from the
         # fixed state machine name in ProvisioningStack, because ApiStack is built first and an import would be a cycle.
         retry_role = iam_helpers.new_role(self, "RetryTabRole", iam.ServicePrincipal("lambda.amazonaws.com"), boundary)
@@ -147,6 +173,7 @@ class ApiStack(cdk.Stack):
             ("POST", "sessions"): apigw.LambdaIntegration(self.ingestion.create_session),
             ("GET", "sessions"): apigw.LambdaIntegration(self.ingestion.list_sessions),
             ("PATCH", "sessions/{id}"): apigw.LambdaIntegration(self.patch_session),
+            ("GET", "sessions/{id}/focus"): apigw.LambdaIntegration(self.get_focus),
             ("DELETE", "sessions/{id}"): apigw.LambdaIntegration(self.deletion.start_session_deletion),
             ("GET", "sessions/{id}/tabs/{tab}/cards"): apigw.LambdaIntegration(self.voice.list_cards),
             ("POST", "sessions/{id}/cards/{card_id}/answer"): apigw.LambdaIntegration(self.voice.submit_answer),

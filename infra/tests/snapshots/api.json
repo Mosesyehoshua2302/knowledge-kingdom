@@ -1192,6 +1192,195 @@
       },
       "Type": "AWS::ApiGatewayV2::Route"
     },
+    "FocusReadRoleDefaultPolicy402B34E5": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "sts:AssumeRole",
+                "sts:TagSession"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "FocusReadTenantRoleC1364D9E",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "GetFocusFnLogs6111B2EB",
+                  "Arn"
+                ]
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "FocusReadRoleDefaultPolicy402B34E5",
+        "Roles": [
+          {
+            "Ref": "FocusReadRoleE22DD2F0"
+          }
+        ]
+      },
+      "Type": "AWS::IAM::Policy"
+    },
+    "FocusReadRoleE22DD2F0": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PermissionsBoundary": {
+          "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputRefRoleBoundary507E8DE008147A7C"
+        }
+      },
+      "Type": "AWS::IAM::Role"
+    },
+    "FocusReadTenantRoleC1364D9E": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "sts:AssumeRole",
+                "sts:TagSession"
+              ],
+              "Condition": {
+                "ForAllValues:StringEquals": {
+                  "aws:TagKeys": [
+                    "user_id"
+                  ]
+                },
+                "StringLike": {
+                  "aws:RequestTag/user_id": "?*"
+                }
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::GetAtt": [
+                    "FocusReadRoleE22DD2F0",
+                    "Arn"
+                  ]
+                }
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PermissionsBoundary": {
+          "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputRefRoleBoundary507E8DE008147A7C"
+        }
+      },
+      "Type": "AWS::IAM::Role"
+    },
+    "FocusReadTenantRoleDefaultPolicy0265DCA5": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "dynamodb:GetItem",
+              "Condition": {
+                "ForAllValues:StringEquals": {
+                  "dynamodb:LeadingKeys": [
+                    "${aws:PrincipalTag/user_id}"
+                  ]
+                }
+              },
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputFnGetAttSessionState49CFAFDDArnC71739A2"
+              }
+            },
+            {
+              "Action": "kms:Decrypt",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttDataKey17AFBB84ArnCE2A1BC6"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "FocusReadTenantRoleDefaultPolicy0265DCA5",
+        "Roles": [
+          {
+            "Ref": "FocusReadTenantRoleC1364D9E"
+          }
+        ]
+      },
+      "Type": "AWS::IAM::Policy"
+    },
+    "GetFocusFn6CE1EF6C": {
+      "DependsOn": [
+        "FocusReadRoleDefaultPolicy402B34E5",
+        "FocusReadRoleE22DD2F0"
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64"
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-111111111111-us-east-1",
+          "S3Key": "ASSET.zip"
+        },
+        "Environment": {
+          "Variables": {
+            "SESSION_TABLE": {
+              "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefSessionState49CFAFDDAE48C4F7"
+            },
+            "TENANT_ROLE_ARN": {
+              "Fn::GetAtt": [
+                "FocusReadTenantRoleC1364D9E",
+                "Arn"
+              ]
+            }
+          }
+        },
+        "Handler": "provisioning.handlers.get_focus",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "GetFocusFnLogs6111B2EB"
+          }
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "FocusReadRoleE22DD2F0",
+            "Arn"
+          ]
+        },
+        "Runtime": "python3.12",
+        "Timeout": 30
+      },
+      "Type": "AWS::Lambda::Function"
+    },
+    "GetFocusFnLogs6111B2EB": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "RetentionInDays": 30
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Retain"
+    },
     "GradeStartRoleDefaultPolicy1D77617A": {
       "Properties": {
         "PolicyDocument": {
@@ -2286,7 +2475,7 @@
       "Type": "AWS::IAM::Role",
       "UpdateReplacePolicy": "Retain"
     },
-    "RestApiDeployment180EC50384430b7b7aaf05f1bd579db7c2a8c9c0": {
+    "RestApiDeployment180EC503a45020580061bb9e4dbc607900504fc6": {
       "DependsOn": [
         "RestApiprofileDELETED7017E23",
         "RestApiprofile3FCEAD9F",
@@ -2299,6 +2488,8 @@
         "RestApisessionsidcardscardid11D90DED",
         "RestApisessionsidcards682E4AC9",
         "RestApisessionsidDELETEE580B403",
+        "RestApisessionsidfocusGETA0C663A9",
+        "RestApisessionsidfocus741B1E36",
         "RestApisessionsidgradePOST14853836",
         "RestApisessionsidgradeA0EA300F",
         "RestApisessionsidgradesGETF38E40FA",
@@ -2346,7 +2537,7 @@
           "Format": "{\"requestId\":\"$context.requestId\",\"ip\":\"$context.identity.sourceIp\",\"requestTime\":\"$context.requestTime\",\"httpMethod\":\"$context.httpMethod\",\"resourcePath\":\"$context.resourcePath\",\"status\":\"$context.status\",\"protocol\":\"$context.protocol\",\"responseLength\":\"$context.responseLength\"}"
         },
         "DeploymentId": {
-          "Ref": "RestApiDeployment180EC50384430b7b7aaf05f1bd579db7c2a8c9c0"
+          "Ref": "RestApiDeployment180EC503a45020580061bb9e4dbc607900504fc6"
         },
         "MethodSettings": [
           {
@@ -3308,6 +3499,122 @@
         }
       },
       "Type": "AWS::ApiGateway::Method"
+    },
+    "RestApisessionsidfocus741B1E36": {
+      "Properties": {
+        "ParentId": {
+          "Ref": "RestApisessionsid93558213"
+        },
+        "PathPart": "focus",
+        "RestApiId": {
+          "Ref": "RestApi0C43BF4B"
+        }
+      },
+      "Type": "AWS::ApiGateway::Resource"
+    },
+    "RestApisessionsidfocusGETA0C663A9": {
+      "Properties": {
+        "AuthorizationType": "COGNITO_USER_POOLS",
+        "AuthorizerId": {
+          "Ref": "AuthorizerBD825682"
+        },
+        "HttpMethod": "GET",
+        "Integration": {
+          "IntegrationHttpMethod": "POST",
+          "Type": "AWS_PROXY",
+          "Uri": {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition"
+                },
+                ":apigateway:us-east-1:lambda:path/2015-03-31/functions/",
+                {
+                  "Fn::GetAtt": [
+                    "GetFocusFn6CE1EF6C",
+                    "Arn"
+                  ]
+                },
+                "/invocations"
+              ]
+            ]
+          }
+        },
+        "RequestValidatorId": {
+          "Ref": "RestApiValidator91FA1047"
+        },
+        "ResourceId": {
+          "Ref": "RestApisessionsidfocus741B1E36"
+        },
+        "RestApiId": {
+          "Ref": "RestApi0C43BF4B"
+        }
+      },
+      "Type": "AWS::ApiGateway::Method"
+    },
+    "RestApisessionsidfocusGETApiPermissionTestinterviewcoachdevapiRestApiCB3C5CD5GETsessionsidfocusC4DF95A2": {
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "GetFocusFn6CE1EF6C",
+            "Arn"
+          ]
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition"
+              },
+              ":execute-api:us-east-1:111111111111:",
+              {
+                "Ref": "RestApi0C43BF4B"
+              },
+              "/test-invoke-stage/GET/sessions/*/focus"
+            ]
+          ]
+        }
+      },
+      "Type": "AWS::Lambda::Permission"
+    },
+    "RestApisessionsidfocusGETApiPermissioninterviewcoachdevapiRestApiCB3C5CD5GETsessionsidfocus6834C205": {
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "GetFocusFn6CE1EF6C",
+            "Arn"
+          ]
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition"
+              },
+              ":execute-api:us-east-1:111111111111:",
+              {
+                "Ref": "RestApi0C43BF4B"
+              },
+              "/",
+              {
+                "Ref": "RestApiDeploymentStagev1FE0EB7F7"
+              },
+              "/GET/sessions/*/focus"
+            ]
+          ]
+        }
+      },
+      "Type": "AWS::Lambda::Permission"
     },
     "RestApisessionsidgradeA0EA300F": {
       "Properties": {
@@ -4349,6 +4656,11 @@
                   "Arn"
                 ]
               }
+            },
+            {
+              "Action": "states:SendTaskSuccess",
+              "Effect": "Allow",
+              "Resource": "*"
             }
           ],
           "Version": "2012-10-17"

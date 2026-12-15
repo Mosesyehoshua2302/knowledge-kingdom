@@ -115,6 +115,7 @@ Optional fields, set only when Technical card validation is on (`technical_valid
 | POST | /sessions/{id}/cards/{card_id}/answer | Start an answer: returns an upload form for the recorded audio (see below) |
 | POST | /sessions/{id}/cards/{card_id}/hint | Request a hint (Learning Mode only) |
 | PATCH | /sessions/{id} | Change the mode, rename the session (`title`), and/or set the focus topics and card count per tab (`focus`, `use_defaults`) |
+| GET | /sessions/{id}/focus | Topics to pick from, the saved pick (`selected`) and card counts per tab, with `status` `not_ready`, `awaiting_focus` or `chosen`. Never returns topic sources or the task token |
 | DELETE | /sessions/{id} | Delete one session, its grades, files and embeddings |
 | POST | /sessions/{id}/tabs/{tab}/retry | Rebuild a failed or stalled tab. Rejected unless the tab is `failed` or stalled |
 | POST | /sessions/{id}/tabs/{tab}/submit | Submit a tab when the user chooses: locks it and returns its score |
