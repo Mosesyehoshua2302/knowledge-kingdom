@@ -2370,6 +2370,18 @@
         },
         "Environment": {
           "Variables": {
+            "PROVISION_STATE_MACHINE_ARN": {
+              "Fn::Join": [
+                "",
+                [
+                  "arn:",
+                  {
+                    "Ref": "AWS::Partition"
+                  },
+                  ":states:us-east-1:111111111111:stateMachine:interview-coach-dev-ProvisionSession"
+                ]
+              ]
+            },
             "SESSION_TABLE": {
               "Fn::ImportValue": "interview-coach-dev-data:ExportsOutputRefSessionState49CFAFDDAE48C4F7"
             },
@@ -4661,6 +4673,22 @@
               "Action": "states:SendTaskSuccess",
               "Effect": "Allow",
               "Resource": "*"
+            },
+            {
+              "Action": "states:StartExecution",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":states:us-east-1:111111111111:stateMachine:interview-coach-dev-ProvisionSession"
+                  ]
+                ]
+              }
             }
           ],
           "Version": "2012-10-17"

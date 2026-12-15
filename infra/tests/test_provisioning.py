@@ -367,11 +367,15 @@ def test_focus_route_is_read_only_with_its_own_tenant_role(templates):
     assert dynamo[0]["Condition"]["ForAllValues:StringEquals"]["dynamodb:LeadingKeys"] == [tenancy.TENANT_TAG]
     fn = next(f for lid, f in t.find_resources("AWS::Lambda::Function").items() if lid.startswith("GetFocusFn"))
     assert fn["Properties"]["Handler"] == "provisioning.handlers.get_focus"
-def test_patch_role_can_release_a_waiting_build_and_nothing_else_on_step_functions(templates):
+def test_patch_role_can_release_a_waiting_build_and_start_a_rebuild_and_nothing_else_on_step_functions(templates):
     statements = _statements(templates["api"], "SessionPatchRole")
     states = [s for s in statements if any(a.startswith("states:") for a in _as_list(s["Action"]))]
     # The action has no resource type (AWS Service Authorization Reference), so the resource is "*".
-    assert [(_as_list(s["Action"]), s["Resource"]) for s in states] == [(["states:SendTaskSuccess"], "*")]
+    by_action = {tuple(_as_list(s["Action"])): s["Resource"] for s in states}
+    assert set(by_action) == {("states:SendTaskSuccess",), ("states:StartExecution",)}
+    assert by_action[("states:SendTaskSuccess",)] == "*"
+    # A rebuild starts one run of ProvisionSession, so the grant names that machine only.
+    assert "ProvisionSession" in json.dumps(by_action[("states:StartExecution",)]) and by_action[("states:StartExecution",)] != "*"
 def test_patch_route_and_websocket_handlers_are_wired(templates):
     api = templates["api"]
     methods = api.find_resources("AWS::ApiGateway::Method")

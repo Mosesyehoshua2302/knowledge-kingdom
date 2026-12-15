@@ -102,12 +102,17 @@ class ApiStack(cdk.Stack):
         patch_tenant = iam_helpers.new_tenant_role(self, "SessionPatchTenantRole", patch_role, boundary)
         iam_helpers.grant_tenant_table(patch_tenant, session_state, ["dynamodb:GetItem", "dynamodb:UpdateItem"])
         iam_helpers.grant_key(patch_tenant, key, ["kms:Decrypt", "kms:GenerateDataKey"])
+        provision_arn = f"arn:{self.partition}:states:{self.region}:{self.account}:stateMachine:{cfg.prefix}-ProvisionSession"
         self.patch_session = provisioning_function(
             self,
             "PatchSessionFn",
             "patch_session",
             patch_role,
-            {"SESSION_TABLE": session_state.table_name, "TENANT_ROLE_ARN": patch_tenant.role_arn},
+            {
+                "SESSION_TABLE": session_state.table_name,
+                "TENANT_ROLE_ARN": patch_tenant.role_arn,
+                "PROVISION_STATE_MACHINE_ARN": provision_arn,
+            },
             cdk.Duration.seconds(30),
             256,
         )
@@ -115,6 +120,8 @@ class ApiStack(cdk.Stack):
         # Authorization Reference (Step Functions) the action has no resource type, so the grant has to be "*".
         # The token is a secret kept on the user's own row, and the handler only uses the one it read from that row.
         patch_role.add_to_principal_policy(iam.PolicyStatement(actions=["states:SendTaskSuccess"], resources=["*"]))
+        # A changed pick on a built tab starts a one-tab ProvisionSession run (rebuild).
+        patch_role.add_to_principal_policy(iam.PolicyStatement(actions=["states:StartExecution"], resources=[provision_arn]))
         acknowledge(
             patch_role,
             "AwsSolutions-IAM5",
@@ -143,7 +150,6 @@ class ApiStack(cdk.Stack):
         retry_tenant = iam_helpers.new_tenant_role(self, "RetryTabTenantRole", retry_role, boundary)
         iam_helpers.grant_tenant_table(retry_tenant, session_state, ["dynamodb:GetItem"])
         iam_helpers.grant_key(retry_tenant, key, ["kms:Decrypt"])
-        provision_arn = f"arn:{self.partition}:states:{self.region}:{self.account}:stateMachine:{cfg.prefix}-ProvisionSession"
         retry_role.add_to_principal_policy(iam.PolicyStatement(actions=["states:StartExecution"], resources=[provision_arn]))
         # Stalled-tab check: is the session's own first run still going? Reads that machine's executions only.
         executions_arn = f"arn:{self.partition}:states:{self.region}:{self.account}:execution:{cfg.prefix}-ProvisionSession:*"
