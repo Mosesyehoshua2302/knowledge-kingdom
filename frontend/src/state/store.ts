@@ -5,11 +5,16 @@ import { createStore, type StoreApi } from "zustand/vanilla";
 import { ApiError, type Api, type JdInput } from "../api/client";
 import { sessionLabel } from "./sessionLabel";
 import {
+  FOCUS_TABS,
   TAB_LABELS,
   TABS,
   type CardView,
   type Difficulty,
   type EvaluationEvent,
+  type FocusPick,
+  type FocusResponse,
+  type FocusTab,
+  type FocusTopic,
   type GradePayload,
   type GradesResponse,
   type GradingCompleteEvent,
@@ -87,6 +92,48 @@ export const DEFAULT_GRADE_TIMING: GradeTiming = {
   maxPolls: 6,
 };
 
+/** Card count limits when GET /focus has not said otherwise. Same as tech.md 2.4. */
+export const FOCUS_LIMITS = { count: 10, min: 4, max: 24 } as const;
+/** Above this many cards per picked topic, questions start to repeat, so the picker warns. */
+export const CARDS_PER_TOPIC = 6;
+
+/**
+ * The focus picker. `awaiting`: the first build waits for the pick and the centre shows the picker.
+ * `change`: the Change focus dialog for a built session.
+ */
+export interface FocusState {
+  open: boolean;
+  mode: "awaiting" | "change";
+  /** GET /focus came back with topics to pick from. */
+  loaded: boolean;
+  topics: Record<FocusTab, FocusTopic[]>;
+  /** The pick on the server. */
+  saved: Record<FocusTab, FocusPick>;
+  /** What the user has picked in the open picker. */
+  draft: Record<FocusTab, FocusPick>;
+  limits: { count: number; min: number; max: number };
+  submitting: boolean;
+  error: string | null;
+  /** The first build was released. Tabs that still read awaiting_focus are on their way. */
+  released: boolean;
+}
+
+const perFocusTab = <T>(make: () => T): Record<FocusTab, T> =>
+  Object.fromEntries(FOCUS_TABS.map((t) => [t, make()])) as Record<FocusTab, T>;
+
+const idleFocus = (): FocusState => ({
+  open: false,
+  mode: "awaiting",
+  loaded: false,
+  topics: perFocusTab(() => []),
+  saved: perFocusTab(() => ({ topic_ids: [], count: FOCUS_LIMITS.count })),
+  draft: perFocusTab(() => ({ topic_ids: [], count: FOCUS_LIMITS.count })),
+  limits: { ...FOCUS_LIMITS },
+  submitting: false,
+  error: null,
+  released: false,
+});
+
 export interface AppState {
   sessions: SessionSummary[];
   sessionsLoaded: boolean;
@@ -126,6 +173,7 @@ export interface AppState {
   submitting: Record<Tab, boolean>;
   /** Why the last submit did not go through, per tab. */
   submitError: Record<Tab, string | null>;
+  focus: FocusState;
 }
 
 export interface AppActions {
@@ -162,6 +210,20 @@ export interface AppActions {
   acceptRefresh(): Promise<void>;
   /** Keep the current index. The offer comes back the next time the session opens. */
   declineRefresh(): void;
+  /** Read the topics and the saved pick. `awaiting` shows the picker only while the build really waits. */
+  loadFocus(mode: FocusState["mode"]): Promise<void>;
+  /** Open the Change focus dialog for the open session. */
+  openChangeFocus(): Promise<void>;
+  closeFocus(): void;
+  toggleFocusTopic(tab: FocusTab, topicId: string): void;
+  /** Set a tab's card count, clamped to the limits. */
+  setFocusCount(tab: FocusTab, count: number): void;
+  /** Send the pick and release the first build. */
+  startFocus(): Promise<void>;
+  /** Release the first build with no topics and the default count. */
+  useDefaultFocus(): Promise<void>;
+  /** Save the changed tabs from the Change focus dialog. Built tabs rebuild their unanswered cards. */
+  saveChangedFocus(): Promise<void>;
   handleEvent(event: ServerEvent): void;
   pushToast(kind: Toast["kind"], text: string): void;
   dismissToast(id: number): void;
@@ -212,6 +274,7 @@ function initial(): AppState {
     submitted: perTab(() => null),
     submitting: perTab(() => false),
     submitError: perTab(() => null),
+    focus: idleFocus(),
   };
 }
 
@@ -234,6 +297,74 @@ export const STALL_MS = 360_000;
 
 export const isBuilding = (status: TabStatus | null) =>
   status === null || status === "provisioning";
+
+/** The tab waits for the user to choose its focus topics and card count. */
+export const isAwaitingFocus = (status: TabStatus | null) =>
+  status === "awaiting_focus";
+
+/** True when any of Technical, Behavioral and Experience waits for the pick. */
+export const sessionAwaitsFocus = (tabs: Record<Tab, TabData>) =>
+  FOCUS_TABS.some((t) => isAwaitingFocus(tabs[t].status));
+
+export const clampCount = (
+  n: number,
+  limits: { min: number; max: number } = FOCUS_LIMITS,
+) => Math.min(limits.max, Math.max(limits.min, Math.round(n)));
+
+const samePick = (a: FocusPick, b: FocusPick) =>
+  a.count === b.count &&
+  a.topic_ids.length === b.topic_ids.length &&
+  a.topic_ids.every((id) => b.topic_ids.includes(id));
+
+/** A warning when the count is high for the topics picked, or null. */
+export function highCountWarning(pick: FocusPick): string | null {
+  const n = pick.topic_ids.length;
+  if (n === 0 || pick.count <= CARDS_PER_TOPIC * n) return null;
+  return `That is a lot of cards for ${n} ${n === 1 ? "topic" : "topics"}. Questions may start to repeat.`;
+}
+
+/** What Change focus would do, per tab: whether it can change, and which tabs rebuild. */
+export interface FocusPlan {
+  /** Why a tab cannot change right now, or null when it can. */
+  locked: Record<FocusTab, string | null>;
+  /** A note about a tab that can change but builds nothing new. */
+  notes: Record<FocusTab, string | null>;
+  /** Tabs whose pick differs from the saved one. */
+  changed: FocusTab[];
+  /** Changed tabs that will rebuild their unanswered cards. */
+  rebuild: FocusTab[];
+}
+
+export function focusPlan(
+  focus: FocusState,
+  tabs: Record<Tab, TabData>,
+): FocusPlan {
+  const locked = perFocusTab<string | null>(() => null);
+  const notes = perFocusTab<string | null>(() => null);
+  const changed: FocusTab[] = [];
+  const rebuild: FocusTab[] = [];
+  for (const t of FOCUS_TABS) {
+    const status = tabs[t].status;
+    if (status === "submitted" || status === "complete")
+      locked[t] = "Submitted, so its cards stay as they are.";
+    else if (isBuilding(status) || isAwaitingFocus(status))
+      locked[t] = "Still being built. You can change it once it is ready.";
+    if (locked[t] || samePick(focus.draft[t], focus.saved[t])) continue;
+    changed.push(t);
+    if (status === "failed") {
+      notes[t] = "Saved for the next retry of this tab.";
+      continue;
+    }
+    const answered = tabs[t].cards.filter(isAnswered).length;
+    if (focus.draft[t].count <= answered) {
+      notes[t] =
+        `You have answered ${answered} cards here, so no new cards are needed.`;
+      continue;
+    }
+    rebuild.push(t);
+  }
+  return { locked, notes, changed, rebuild };
+}
 
 /** True when a tab is being built and its progress has not moved for STALL_MS. */
 export function isStalled(data: TabData, now: number = Date.now()): boolean {
@@ -373,6 +504,90 @@ export function createAppStore(
       if ((get().refreshOffer ?? 0) >= version) return;
       set({ refreshOffer: version, refreshError: null });
     };
+    /** Show tabs as building straight away. The cards route and events take over from here. */
+    const markBuilding = (tabs: readonly Tab[]) =>
+      set((s) => ({
+        tabs: {
+          ...s.tabs,
+          ...Object.fromEntries(
+            tabs.map((t) => [
+              t,
+              {
+                ...s.tabs[t],
+                status: "provisioning" as const,
+                progress: {
+                  percent: 0,
+                  step: "Getting started",
+                  updated_at: new Date().toISOString(),
+                },
+                error: null,
+              },
+            ]),
+          ),
+        },
+      }));
+    const setFocus = (patch: Partial<FocusState>) =>
+      set((s) => ({ focus: { ...s.focus, ...patch } }));
+    const readFocus = (data: FocusResponse) => {
+      const limits = { ...FOCUS_LIMITS, ...data.defaults };
+      const saved = perFocusTab<FocusPick>(() => ({
+        topic_ids: [],
+        count: limits.count,
+      }));
+      const topics = perFocusTab<FocusTopic[]>(() => []);
+      for (const t of FOCUS_TABS) {
+        // Critical gaps first, then the server's order.
+        const list = [...(data.topics[t] ?? [])];
+        topics[t] = [
+          ...list.filter((x) => x.critical),
+          ...list.filter((x) => !x.critical),
+        ];
+        const known = new Set(list.map((x) => x.topic_id));
+        saved[t] = {
+          topic_ids: (data.selected[t] ?? []).filter((id) => known.has(id)),
+          count: clampCount(data.counts[t] ?? limits.count, limits),
+        };
+      }
+      return { limits, saved, topics };
+    };
+    /** PATCH a focus body. Returns the response, or null after showing why it failed. */
+    const sendFocus = async (
+      id: string,
+      body: Parameters<Api["patchFocus"]>[1],
+    ) => {
+      setFocus({ submitting: true, error: null });
+      try {
+        const out = await api.patchFocus(id, body);
+        if (!sessionIs(id)) return null;
+        return out;
+      } catch (e) {
+        if (!sessionIs(id)) return null;
+        setFocus({
+          submitting: false,
+          error: messageOf(
+            e,
+            "Your focus could not be saved. Please try again.",
+          ),
+        });
+        return null;
+      }
+    };
+    const releaseBuild = async (
+      id: string,
+      body: Parameters<Api["patchFocus"]>[1],
+    ) => {
+      const out = await sendFocus(id, body);
+      if (!out) return;
+      set((s) => ({
+        focus: { ...s.focus, open: false, submitting: false, released: true },
+      }));
+      markBuilding(FOCUS_TABS);
+      get().pushToast(
+        "info",
+        "Your questions are being written. We will tell you when each tab is ready.",
+      );
+      await Promise.all(FOCUS_TABS.map((t) => get().refreshTab(t)));
+    };
     const dropPending = (cardId: string) =>
       set((s) => {
         const { [cardId]: _gone, ...rest } = s.pending;
@@ -412,6 +627,8 @@ export function createAppStore(
             ?.pending_index_version,
         );
         await Promise.all([get().refreshAll(), get().loadGrades()]);
+        if (sessionIs(id) && sessionAwaitsFocus(get().tabs))
+          await get().loadFocus("awaiting");
       },
 
       startOnboarding() {
@@ -440,14 +657,20 @@ export function createAppStore(
         try {
           const data = await api.listCards(id, tab, { includeAudio: true });
           if (!sessionIs(id)) return;
+          // Once the pick is sent the build is on its way, even if the row has not moved yet.
+          const status =
+            get().focus.released && isAwaitingFocus(data.tab_status)
+              ? "provisioning"
+              : data.tab_status;
           set((s) => ({
             mode: data.mode,
             tabs: {
               ...s.tabs,
               [tab]: {
-                status: data.tab_status,
-                progress: isBuilding(data.tab_status)
-                  ? (data.progress ?? null)
+                status,
+                progress: isBuilding(status)
+                  ? (data.progress ??
+                    (status !== data.tab_status ? s.tabs[tab].progress : null))
                   : null,
                 difficulty: data.difficulty ?? null,
                 streak: data.streak ?? 0,
@@ -752,10 +975,14 @@ export function createAppStore(
             submitting: { ...s.submitting, [tab]: false },
             submitError: {
               ...s.submitError,
-              [tab]: messageOf(e, "The tab could not be submitted. Please try again."),
+              [tab]: messageOf(
+                e,
+                "The tab could not be submitted. Please try again.",
+              ),
             },
           }));
-          if (e instanceof ApiError && e.status === 409) await get().refreshTab(tab);
+          if (e instanceof ApiError && e.status === 409)
+            await get().refreshTab(tab);
         }
       },
       retryCard(cardId, domain) {
@@ -822,6 +1049,165 @@ export function createAppStore(
         const version = get().refreshOffer;
         if (id && version) declined.set(id, version);
         set({ refreshOffer: null, refreshBusy: false, refreshError: null });
+      },
+
+      async loadFocus(mode) {
+        const id = get().sessionId;
+        if (!id) return;
+        let data: FocusResponse;
+        try {
+          data = await api.getFocus(id);
+        } catch (e) {
+          if (!sessionIs(id)) return;
+          setFocus({
+            error: messageOf(e, "Your topics could not be loaded."),
+          });
+          return;
+        }
+        if (!sessionIs(id)) return;
+        if (mode === "awaiting" && data.status !== "awaiting_focus") {
+          // not_ready: focus_ready comes once the topics are stored. chosen: the build is on its way.
+          if (data.status === "chosen") {
+            setFocus({ released: true, open: false });
+            await Promise.all(FOCUS_TABS.map((t) => get().refreshTab(t)));
+          }
+          return;
+        }
+        const { limits, saved, topics } = readFocus(data);
+        set((s) => ({
+          focus: {
+            ...s.focus,
+            open: true,
+            mode,
+            loaded: true,
+            topics,
+            saved,
+            draft: structuredClone(saved),
+            limits,
+            submitting: false,
+            error: null,
+          },
+        }));
+      },
+
+      async openChangeFocus() {
+        const id = get().sessionId;
+        if (!id) return;
+        setFocus({ error: null });
+        try {
+          const data = await api.getFocus(id);
+          if (!sessionIs(id)) return;
+          const { limits, saved, topics } = readFocus(data);
+          set((s) => ({
+            focus: {
+              ...s.focus,
+              open: true,
+              mode: "change",
+              loaded: true,
+              topics,
+              saved,
+              draft: structuredClone(saved),
+              limits,
+              submitting: false,
+              error: null,
+            },
+          }));
+        } catch (e) {
+          if (!sessionIs(id)) return;
+          get().pushToast(
+            "error",
+            messageOf(e, "Your focus could not be loaded. Please try again."),
+          );
+        }
+      },
+
+      closeFocus() {
+        if (get().focus.submitting) return;
+        setFocus({ open: false, error: null });
+      },
+
+      toggleFocusTopic(tab, topicId) {
+        set((s) => {
+          const pick = s.focus.draft[tab];
+          const topic_ids = pick.topic_ids.includes(topicId)
+            ? pick.topic_ids.filter((x) => x !== topicId)
+            : [...pick.topic_ids, topicId];
+          return {
+            focus: {
+              ...s.focus,
+              draft: { ...s.focus.draft, [tab]: { ...pick, topic_ids } },
+            },
+          };
+        });
+      },
+
+      setFocusCount(tab, count) {
+        if (!Number.isFinite(count)) return;
+        set((s) => ({
+          focus: {
+            ...s.focus,
+            draft: {
+              ...s.focus.draft,
+              [tab]: {
+                ...s.focus.draft[tab],
+                count: clampCount(count, s.focus.limits),
+              },
+            },
+          },
+        }));
+      },
+
+      async startFocus() {
+        const id = get().sessionId;
+        if (!id || get().focus.submitting) return;
+        const draft = get().focus.draft;
+        await releaseBuild(id, {
+          focus: Object.fromEntries(
+            FOCUS_TABS.map((t) => [t, draft[t]]),
+          ) as Record<FocusTab, FocusPick>,
+        });
+      },
+
+      async useDefaultFocus() {
+        const id = get().sessionId;
+        if (!id || get().focus.submitting) return;
+        await releaseBuild(id, { use_defaults: true });
+      },
+
+      async saveChangedFocus() {
+        const id = get().sessionId;
+        const { focus, tabs } = get();
+        if (!id || focus.submitting) return;
+        const plan = focusPlan(focus, tabs);
+        if (plan.changed.length === 0) {
+          setFocus({ open: false });
+          return;
+        }
+        const out = await sendFocus(id, {
+          focus: Object.fromEntries(
+            plan.changed.map((t) => [t, focus.draft[t]]),
+          ),
+        });
+        if (!out) return;
+        const rebuilding = (out.rebuilding ?? []).filter((t): t is FocusTab =>
+          (FOCUS_TABS as readonly string[]).includes(t),
+        );
+        set((s) => ({
+          focus: {
+            ...s.focus,
+            open: false,
+            submitting: false,
+            saved: { ...s.focus.saved, ...s.focus.draft },
+          },
+        }));
+        markBuilding(rebuilding);
+        get().pushToast(
+          "info",
+          rebuilding.length
+            ? `Rebuilding your ${rebuilding.map((t) => TAB_LABELS[t]).join(" and ")} ${rebuilding.length === 1 ? "tab" : "tabs"}. Answered cards stay.`
+            : "Your focus is saved.",
+        );
+        await Promise.all(plan.changed.map((t) => get().refreshTab(t)));
       },
 
       handleEvent(event) {
@@ -912,6 +1298,22 @@ export function createAppStore(
           }
           case "grading_complete": {
             onGradingComplete(event);
+            return;
+          }
+          case "focus_ready": {
+            if (!sessionIs(event.session_id)) {
+              get().pushToast(
+                "info",
+                `Choose your focus for ${sessionTitle(event.session_id)} to start its questions.`,
+              );
+              return;
+            }
+            void Promise.all(FOCUS_TABS.map((t) => get().refreshTab(t))).then(
+              () => {
+                if (sessionIs(event.session_id))
+                  return get().loadFocus("awaiting");
+              },
+            );
             return;
           }
           case "reindex_ready":

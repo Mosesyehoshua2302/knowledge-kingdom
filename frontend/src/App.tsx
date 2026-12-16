@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createApi, type Api } from "./api/client";
-import { TAB_LABELS, type Tab } from "./api/types";
+import { FOCUS_TABS, TAB_LABELS, type Tab } from "./api/types";
 import type { AuthClient, AuthUser } from "./auth/auth";
+import { ChangeFocusDialog } from "./components/ChangeFocusDialog";
 import { RefreshDialog } from "./components/RefreshDialog";
 import { SessionPicker } from "./components/SessionPicker";
 import { SideNav, panelId, tabId, tabMarker } from "./components/SideNav";
@@ -14,7 +15,11 @@ import { SignedOut } from "./pages/SignedOut";
 import { Settings } from "./pages/Settings";
 import { createNotifier } from "./state/notifier";
 import { StoreProvider, useApp } from "./state/StoreContext";
-import { createAppStore, type AppStore } from "./state/store";
+import {
+  createAppStore,
+  sessionAwaitsFocus,
+  type AppStore,
+} from "./state/store";
 
 type Phase =
   | { kind: "loading" }
@@ -158,6 +163,14 @@ function Shell({
   const refreshOffer = useApp((s) => s.refreshOffer);
   const refreshBusy = useApp((s) => s.refreshBusy);
   const refreshError = useApp((s) => s.refreshError);
+  const changingFocus = useApp(
+    (s) => s.focus.open && s.focus.mode === "change",
+  );
+  // Change focus is offered once the first build has its pick and the three tabs are loaded.
+  const canChangeFocus = useApp(
+    (s) =>
+      FOCUS_TABS.every((t) => s.tabs[t].loaded) && !sessionAwaitsFocus(s.tabs),
+  );
   const [resumeOnFile, setResumeOnFile] = useState(
     () => localStorage.getItem(resumeKey(user.sub)) === "1",
   );
@@ -181,7 +194,9 @@ function Shell({
         hasSession={!!sessionId && !showOnboarding && loaded}
         view={view}
         onMode={(m) => void act.changeMode(m)}
-        onSettings={() => setView(view === "settings" ? "practice" : "settings")}
+        onSettings={() =>
+          setView(view === "settings" ? "practice" : "settings")
+        }
         onSignOut={() => auth.signOut()}
         onTab={() => setView("practice")}
       />
@@ -200,6 +215,14 @@ function Shell({
             }}
             onRename={(id, title) => act.renameSession(id, title)}
             onDelete={(id) => act.deleteSession(id)}
+            onChangeFocus={
+              sessionId && canChangeFocus && !showOnboarding
+                ? () => {
+                    setView("practice");
+                    void act.openChangeFocus();
+                  }
+                : undefined
+            }
           />
         </div>
         {loadError ? (
@@ -262,6 +285,7 @@ function Shell({
         ) : null}
       </main>
       <Toasts toasts={toasts} onDismiss={(id) => act.dismissToast(id)} />
+      {changingFocus && sessionId ? <ChangeFocusDialog /> : null}
       {refreshOffer && sessionId ? (
         <RefreshDialog
           busy={refreshBusy}
@@ -281,7 +305,9 @@ function TabStatusLine({ tab }: { tab: Tab }) {
   if (!marker.text) return null;
   return (
     <p className="tab-status">
-      {marker.kind === "progress" ? `In progress · ${marker.text} answered` : marker.text}
+      {marker.kind === "progress"
+        ? `In progress · ${marker.text} answered`
+        : marker.text}
     </p>
   );
 }

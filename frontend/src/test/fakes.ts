@@ -102,6 +102,16 @@ export function fakeApi(
       grades: [],
       trend: [],
     })),
+    getFocus: vi.fn().mockResolvedValue({
+      status: "chosen",
+      topics: {},
+      selected: {},
+      counts: {},
+      defaults: { count: 10, min: 4, max: 24 },
+    }),
+    patchFocus: vi
+      .fn()
+      .mockImplementation(async (id: string) => ({ session_id: id })),
     deleteProfile: vi.fn().mockResolvedValue({ status: "deleting" }),
     renameSession: vi
       .fn()

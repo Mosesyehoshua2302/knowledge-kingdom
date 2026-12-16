@@ -26,6 +26,7 @@ const KNOWN = new Set([
   "tab_ready",
   "tab_failed",
   "tab_progress",
+  "focus_ready",
   "evaluation_ready",
   "evaluation_failed",
   "reindex_ready",
@@ -100,6 +101,8 @@ export function parseEvent(data: unknown): ServerEvent | null {
   ) {
     return null;
   }
+  if (event.type === "focus_ready" && typeof event.session_id !== "string")
+    return null;
   if (
     event.type === "reindex_ready" &&
     typeof (value as { version?: unknown }).version !== "number"

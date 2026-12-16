@@ -66,14 +66,38 @@ describe("colour tokens", () => {
       ).toBe(true);
     },
   );
+  it.each([
+    ["ink", "paper", "text"],
+    ["ink", "plumTint", "text"],
+    ["muted", "paper", "text"],
+    ["white", "clay", "text"],
+    ["ink", "sand", "text"],
+    ["ink", "panel", "text"],
+    ["ink", "white", "text"],
+    ["muted", "paper", "ui"],
+    ["plum", "paper", "ui"],
+    ["plum", "plumTint", "ui"],
+  ] as const)(
+    "the focus picker's %s on %s (%s) is a listed pair",
+    (fg, bg, use) => {
+      expect(
+        PAIRS.some((p) => p.fg === fg && p.bg === bg && p.use === use),
+      ).toBe(true);
+    },
+  );
   it("keeps --recede in tokens.css equal to RECEDE_OPACITY", () => {
     expect(css).toMatch(new RegExp(`--recede:\\s*${RECEDE_OPACITY}\\s*;`));
   });
 
-  it.each(RECEDED_TEXT)("%s text stays AA on the page when the card list recedes", (fg) => {
-    const shown = blend(COLORS[fg], COLORS.paper, RECEDE_OPACITY);
-    expect(contrast(shown, COLORS.paper)).toBeGreaterThanOrEqual(REQUIRED.text);
-  });
+  it.each(RECEDED_TEXT)(
+    "%s text stays AA on the page when the card list recedes",
+    (fg) => {
+      const shown = blend(COLORS[fg], COLORS.paper, RECEDE_OPACITY);
+      expect(contrast(shown, COLORS.paper)).toBeGreaterThanOrEqual(
+        REQUIRED.text,
+      );
+    },
+  );
 
   it("has one light theme and no dark theme", () => {
     expect(css).not.toMatch(/prefers-color-scheme/);

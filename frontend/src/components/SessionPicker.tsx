@@ -26,7 +26,9 @@ export function lastActive(iso: string, now: Date = new Date()): string {
 export function tabSummary(s: SessionSummary): string {
   if (!s.tab_status) return "";
   const ready = TABS.filter((t) =>
-    ["ready", "in_progress", "complete", "submitted"].includes(s.tab_status?.[t] ?? ""),
+    ["ready", "in_progress", "complete", "submitted"].includes(
+      s.tab_status?.[t] ?? "",
+    ),
   ).length;
   return `${ready} of ${TABS.length} tabs ready`;
 }
@@ -55,6 +57,8 @@ interface Props {
   onRename: (id: string, title: string) => Promise<void>;
   /** Deletes the session. Resolves once the server accepts it. */
   onDelete: (id: string) => Promise<void>;
+  /** Opens Change focus for the open session. Left out while its first build waits for a pick. */
+  onChangeFocus?: () => void;
 }
 
 /** A disclosure that opens a list of past job sessions, with a last row for a new one. */
@@ -65,6 +69,7 @@ export function SessionPicker({
   onNew,
   onRename,
   onDelete,
+  onChangeFocus,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [menuFor, setMenuFor] = useState<string | null>(null);
@@ -223,6 +228,15 @@ export function SessionPicker({
                   }}
                   onOpen={() => setMenuFor(s.session_id)}
                   onClose={() => setMenuFor(null)}
+                  onChangeFocus={
+                    selected && onChangeFocus
+                      ? () => {
+                          setMenuFor(null);
+                          setOpen(false);
+                          onChangeFocus();
+                        }
+                      : undefined
+                  }
                   onRename={() => {
                     setMenuFor(null);
                     setEditing(s.session_id);
@@ -274,8 +288,6 @@ export function SessionPicker({
   );
 }
 
-const ITEMS = ["rename", "delete"] as const;
-
 /**
  * The ⋮ button and its menu, following the menu button pattern: the button announces a menu and
  * whether it is open, arrow keys move between items, Escape closes and returns focus to the button.
@@ -286,6 +298,7 @@ function RowMenu({
   buttonRef,
   onOpen,
   onClose,
+  onChangeFocus,
   onRename,
   onDelete,
 }: {
@@ -294,9 +307,18 @@ function RowMenu({
   buttonRef: (el: HTMLButtonElement | null) => void;
   onOpen: () => void;
   onClose: () => void;
+  /** Only on the open session's row, once its first build has its pick. */
+  onChangeFocus?: () => void;
   onRename: () => void;
   onDelete: () => void;
 }) {
+  const ITEMS = [
+    { label: "Rename", danger: false, run: onRename },
+    ...(onChangeFocus
+      ? [{ label: "Change focus", danger: false, run: onChangeFocus }]
+      : []),
+    { label: "Delete", danger: true, run: onDelete },
+  ];
   const menuId = useId();
   const root = useRef<HTMLDivElement | null>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
@@ -403,32 +425,24 @@ function RowMenu({
           role="menu"
           aria-label={`Actions for ${label}`}
         >
-          <button
-            ref={(el) => {
-              items.current[0] = el;
-            }}
-            type="button"
-            role="menuitem"
-            tabIndex={-1}
-            className="menu-item"
-            onKeyDown={(e) => onItemKey(e, 0)}
-            onClick={onRename}
-          >
-            Rename
-          </button>
-          <button
-            ref={(el) => {
-              items.current[1] = el;
-            }}
-            type="button"
-            role="menuitem"
-            tabIndex={-1}
-            className="menu-item menu-item-danger"
-            onKeyDown={(e) => onItemKey(e, 1)}
-            onClick={onDelete}
-          >
-            Delete
-          </button>
+          {ITEMS.map((item, index) => (
+            <button
+              key={item.label}
+              ref={(el) => {
+                items.current[index] = el;
+              }}
+              type="button"
+              role="menuitem"
+              tabIndex={-1}
+              className={
+                item.danger ? "menu-item menu-item-danger" : "menu-item"
+              }
+              onKeyDown={(e) => onItemKey(e, index)}
+              onClick={item.run}
+            >
+              {item.label}
+            </button>
+          ))}
         </div>
       ) : null}
     </div>

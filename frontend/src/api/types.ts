@@ -12,8 +12,10 @@ export type Mode = "learning" | "grill";
 /**
  * `failed` is set by the provisioning flow when a specialist cannot build its tab.
  * `submitted` is set when the user submits the tab: it is locked and shows its score.
+ * `awaiting_focus`: Technical, Behavioral and Experience wait here until the user picks focus topics.
  */
 export type TabStatus =
+  | "awaiting_focus"
   | "provisioning"
   | "ready"
   | "in_progress"
@@ -45,6 +47,54 @@ export const TAB_LABELS: Record<Tab, string> = {
   experience: "Experience",
   company: "Company",
 };
+
+/** The tabs whose topics and card count the user can choose. Company has neither. */
+export type FocusTab = "technical" | "behavioral" | "experience";
+export const FOCUS_TABS: readonly FocusTab[] = [
+  "technical",
+  "behavioral",
+  "experience",
+];
+export function isFocusTab(tab: unknown): tab is FocusTab {
+  return (
+    typeof tab === "string" && (FOCUS_TABS as readonly string[]).includes(tab)
+  );
+}
+
+/** One topic to pick from. The server never sends its sources. */
+export interface FocusTopic {
+  topic_id: string;
+  label: string;
+  kind: string;
+  critical: boolean;
+}
+
+/** 200 from GET /sessions/{id}/focus. */
+export interface FocusResponse {
+  status: "not_ready" | "awaiting_focus" | "chosen";
+  topics: Partial<Record<FocusTab, FocusTopic[]>>;
+  /** The saved pick, so Change focus can start from it. */
+  selected: Partial<Record<FocusTab, string[]>>;
+  counts: Partial<Record<FocusTab, number>>;
+  defaults: { count: number; min: number; max: number };
+}
+
+/** The user's pick for one tab: the topics to focus on (none means everything) and how many cards. */
+export interface FocusPick {
+  topic_ids: string[];
+  count: number;
+}
+
+/** Body of PATCH /sessions/{id} for a focus change: tabs not listed keep their saved pick. */
+export type FocusBody =
+  | { focus: Partial<Record<FocusTab, FocusPick>> }
+  | { use_defaults: true };
+
+/** 200 from PATCH /sessions/{id} with a focus. `rebuilding` is missing while the first build is released. */
+export interface FocusSaveResponse {
+  session_id: string;
+  rebuilding?: Tab[];
+}
 
 /** A card as the client may see it. The answer key and context pointer are never sent. */
 export interface CardView {
@@ -304,6 +354,7 @@ export type ServerEvent =
     }
   | (EvaluationEvent & { type: "evaluation_ready" })
   | (EvaluationFailedEvent & { type: "evaluation_failed" })
+  | { type: "focus_ready"; session_id: string }
   | { type: "reindex_ready"; version: number }
   | { type: "index_failed"; source_type: "resume" | "jd"; session_id?: string }
   | GradingCompleteEvent;

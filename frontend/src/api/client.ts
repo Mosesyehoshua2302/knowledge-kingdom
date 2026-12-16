@@ -5,6 +5,9 @@ import type {
   CreateSessionResponse,
   DeleteProfileResponse,
   DeleteSessionResponse,
+  FocusBody,
+  FocusResponse,
+  FocusSaveResponse,
   GradeStarted,
   GradesResponse,
   HintResponse,
@@ -79,6 +82,13 @@ export interface Api {
   grade(sessionId: string): Promise<GradeStarted>;
   /** The session's stored grades, newest first, and the trend. */
   getGrades(sessionId: string): Promise<GradesResponse>;
+  /** The topics to pick from, the saved pick and the count limits. */
+  getFocus(sessionId: string): Promise<FocusResponse>;
+  /**
+   * Saves the focus pick. While the first build waits it releases the build. For a built tab it
+   * rebuilds the unanswered cards, and the response lists the tabs that rebuild.
+   */
+  patchFocus(sessionId: string, body: FocusBody): Promise<FocusSaveResponse>;
   /** Starts deleting the user's data. The sign-in account stays. */
   deleteProfile(): Promise<DeleteProfileResponse>;
 }
@@ -251,6 +261,12 @@ export function createApi(opts: ApiOptions): Api {
     },
     getGrades(sessionId) {
       return request("GET", `/sessions/${enc(sessionId)}/grades`);
+    },
+    getFocus(sessionId) {
+      return request("GET", `/sessions/${enc(sessionId)}/focus`);
+    },
+    patchFocus(sessionId, body) {
+      return request("PATCH", `/sessions/${enc(sessionId)}`, body);
     },
     deleteProfile() {
       // The route reads no body. The user comes from the token.

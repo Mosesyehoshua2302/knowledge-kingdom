@@ -3,12 +3,19 @@ import { TABS, TAB_LABELS, type Tab } from "../api/types";
 import { BuildProgress } from "../components/BuildProgress";
 import { CardList } from "../components/CardList";
 import { CardView } from "../components/CardView";
+import { FocusPanel } from "../components/FocusPicker";
 import { SubmitBar } from "../components/SubmitTab";
 import { TabSummary } from "../components/TabSummary";
 import type { RecorderDeps } from "../audio/useRecorder";
 import { pickCard } from "../state/cards";
 import { useApp } from "../state/StoreContext";
-import { isAnswered, isBuilding, isPractising, isStalled } from "../state/store";
+import {
+  isAnswered,
+  isAwaitingFocus,
+  isBuilding,
+  isPractising,
+  isStalled,
+} from "../state/store";
 
 /** The current time, updated every `ms` while `active`, so a stall shows without new data. */
 function useNow(active: boolean, ms = 15_000) {
@@ -97,6 +104,9 @@ export function Practice({
     );
   }
 
+  // The three focus tabs show the same picker until the user chooses. Company never waits.
+  if (isAwaitingFocus(data.status)) return <FocusPanel />;
+
   if (isBuilding(data.status)) {
     return (
       <BuildProgress
@@ -116,12 +126,19 @@ export function Practice({
     ? (data.cards.find((c) => c.card_id === viewing) ?? data.cards[0] ?? null)
     : pickCard(data.cards, viewing, pendingIds, mode);
   const answered = data.cards.filter(isAnswered).length;
-  const pendingHere = data.cards.filter((c) => pendingIds.has(c.card_id)).length;
+  const pendingHere = data.cards.filter((c) =>
+    pendingIds.has(c.card_id),
+  ).length;
   return (
     <div className="practice">
       {locked ? (
         <>
-          <TabSummary tab={tab} mode={mode} result={submitted} cards={data.cards} />
+          <TabSummary
+            tab={tab}
+            mode={mode}
+            result={submitted}
+            cards={data.cards}
+          />
           <ReadinessOffer />
         </>
       ) : null}

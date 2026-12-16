@@ -1,5 +1,13 @@
 // Fixture data for the mock API. It is only used by `npm run dev:mock` and the Playwright flows.
-import type { Difficulty, Grade, Mode, Tab, TabStatus } from "../api/types";
+import type {
+  Difficulty,
+  FocusTab,
+  FocusTopic,
+  Grade,
+  Mode,
+  Tab,
+  TabStatus,
+} from "../api/types";
 
 export interface FixtureCard {
   card_id: string;
@@ -318,3 +326,82 @@ export const ALL_CRITERIA: string[] = [
   ...Object.values(FIXTURE_CARDS).flat(),
   FOLLOW_UP,
 ].flatMap((c) => c.evaluation_criteria);
+
+/** Topics for the focus picker, like SessionState.focus_topics without the sources. */
+export const FIXTURE_FOCUS_TOPICS: Record<FocusTab, FocusTopic[]> = {
+  technical: [
+    {
+      topic_id: "t-sql",
+      label: "SQL query tuning",
+      kind: "gap",
+      critical: false,
+    },
+    {
+      topic_id: "t-kafka",
+      label: "Event streaming with Kafka",
+      kind: "gap",
+      critical: true,
+    },
+    {
+      topic_id: "t-k8s",
+      label: "Kubernetes operations",
+      kind: "gap",
+      critical: true,
+    },
+    {
+      topic_id: "t-api",
+      label: "REST API design",
+      kind: "skill",
+      critical: false,
+    },
+  ],
+  behavioral: [
+    {
+      topic_id: "b-conflict",
+      label: "Handling disagreement",
+      kind: "competency",
+      critical: false,
+    },
+    {
+      topic_id: "b-lead",
+      label: "Leading without authority",
+      kind: "competency",
+      critical: false,
+    },
+    {
+      topic_id: "b-own",
+      label: "Ownership under pressure",
+      kind: "competency",
+      critical: false,
+    },
+  ],
+  experience: [
+    {
+      topic_id: "e-migrate",
+      label: "The billing migration at Initrode",
+      kind: "verification",
+      critical: false,
+    },
+    {
+      topic_id: "e-latency",
+      label: "Cutting p99 latency by 40%",
+      kind: "verification",
+      critical: false,
+    },
+  ],
+};
+
+/** A new session whose build waits for the focus pick. Only in the `focus` and `focus-pending` scenarios. */
+export const FOCUS_SESSION: FixtureSession = {
+  session_id: "s-focus",
+  job_title: "Staff Platform Engineer",
+  company: "Umbrella",
+  last_active_at: "2026-03-04T10:00:00Z",
+  mode: "learning",
+  tab_status: {
+    technical: "awaiting_focus",
+    behavioral: "awaiting_focus",
+    experience: "awaiting_focus",
+    company: "provisioning",
+  },
+};
