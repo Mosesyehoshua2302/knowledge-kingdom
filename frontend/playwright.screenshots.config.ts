@@ -5,7 +5,7 @@ const PORT = Number(process.env.PW_PORT ?? 5173);
 // ../.agents/tasks/frontend-restyle/screenshots/ (a gitignored folder).
 export default defineConfig({
   testDir: "./e2e",
-  testMatch: /(screenshots|intro|sessions|layout)\.capture\.ts/,
+  testMatch: /(screenshots|intro|sessions|layout|focus)\.capture\.ts/,
   reporter: "list",
   use: {
     baseURL: `http://localhost:${PORT}`,

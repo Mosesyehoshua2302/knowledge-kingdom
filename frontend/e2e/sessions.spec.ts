@@ -16,12 +16,19 @@ test("the menu opens from the keyboard, moves with arrows and Escape returns foc
 }) => {
   await openApp(page);
   await openPicker(page);
-  const kebab = page.getByRole("button", { name: /^Actions for Senior Backend Engineer at Acme/ });
+  const kebab = page.getByRole("button", {
+    name: /^Actions for Senior Backend Engineer at Acme/,
+  });
   await kebab.focus();
   await page.keyboard.press("Enter");
   await expect(kebab).toHaveAttribute("aria-expanded", "true");
   await expect(page.getByRole("menuitem", { name: "Rename" })).toBeFocused();
   await expectAccessible(page);
+  // The open session's menu also has Change focus, between Rename and Delete.
+  await page.keyboard.press("ArrowDown");
+  await expect(
+    page.getByRole("menuitem", { name: "Change focus" }),
+  ).toBeFocused();
   await page.keyboard.press("ArrowDown");
   await expect(page.getByRole("menuitem", { name: "Delete" })).toBeFocused();
   await page.keyboard.press("Escape");
@@ -38,7 +45,11 @@ test("rename: Enter saves, the picker and the header show the new name, and it s
 }) => {
   await openApp(page);
   await openPicker(page);
-  await page.getByRole("button", { name: /^Actions for Senior Backend Engineer at Acme/ }).click();
+  await page
+    .getByRole("button", {
+      name: /^Actions for Senior Backend Engineer at Acme/,
+    })
+    .click();
   await page.getByRole("menuitem", { name: "Rename" }).click();
   const input = page.getByRole("textbox", { name: "Session name" });
   await expect(input).toBeFocused();
@@ -47,17 +58,27 @@ test("rename: Enter saves, the picker and the header show the new name, and it s
   await expectAccessible(page);
   await input.press("Enter");
   await expect(input).toHaveCount(0);
-  await expect(picker(page).getByText("Acme final round", { exact: true })).toBeVisible();
+  await expect(
+    picker(page).getByText("Acme final round", { exact: true }),
+  ).toBeVisible();
   await expect(page.locator(".picker-value")).toHaveText("Acme final round");
-  expect(await page.evaluate(() => window.__mock!.titleOf("s-learning"))).toBe("Acme final round");
+  expect(await page.evaluate(() => window.__mock!.titleOf("s-learning"))).toBe(
+    "Acme final round",
+  );
   // The job still shows under the new name.
-  await expect(picker(page).getByText("Senior Backend Engineer at Acme")).toBeVisible();
+  await expect(
+    picker(page).getByText("Senior Backend Engineer at Acme"),
+  ).toBeVisible();
 });
 
-test("rename: Escape cancels, and a name over 80 characters cannot be saved", async ({ page }) => {
+test("rename: Escape cancels, and a name over 80 characters cannot be saved", async ({
+  page,
+}) => {
   await openApp(page);
   await openPicker(page);
-  await page.getByRole("button", { name: /^Actions for Data Engineer at Globex/ }).click();
+  await page
+    .getByRole("button", { name: /^Actions for Data Engineer at Globex/ })
+    .click();
   await page.getByRole("menuitem", { name: "Rename" }).click();
   const input = page.getByRole("textbox", { name: "Session name" });
   await input.fill("x".repeat(81));
@@ -66,8 +87,12 @@ test("rename: Escape cancels, and a name over 80 characters cannot be saved", as
   await expectAccessible(page);
   await input.press("Escape");
   await expect(input).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /^Actions for Data Engineer at Globex/ })).toBeFocused();
-  expect(await page.evaluate(() => window.__mock!.titleOf("s-grill"))).toBeNull();
+  await expect(
+    page.getByRole("button", { name: /^Actions for Data Engineer at Globex/ }),
+  ).toBeFocused();
+  expect(
+    await page.evaluate(() => window.__mock!.titleOf("s-grill")),
+  ).toBeNull();
 });
 
 test("delete: the dialog names the session, shows a pending state, the row goes and a toast confirms", async ({
@@ -76,7 +101,9 @@ test("delete: the dialog names the session, shows a pending state, the row goes 
   await openApp(page);
   await page.evaluate(() => window.__mock!.slowDeletes(600));
   await openPicker(page);
-  await page.getByRole("button", { name: /^Actions for Data Engineer at Globex/ }).click();
+  await page
+    .getByRole("button", { name: /^Actions for Data Engineer at Globex/ })
+    .click();
   await page.getByRole("menuitem", { name: "Delete" }).click();
   const dialog = page.getByRole("dialog", { name: "Delete this session?" });
   await expect(dialog).toContainText("Data Engineer at Globex");
@@ -87,50 +114,90 @@ test("delete: the dialog names the session, shows a pending state, the row goes 
   await expect(dialog.getByRole("button", { name: "Deleting…" })).toBeVisible();
   await expectAccessible(page);
   await expect(dialog).toHaveCount(0);
-  await expect(picker(page).getByRole("button", { name: /^Data Engineer/ })).toHaveCount(0);
-  await expect(page.getByRole("status").filter({ hasText: "Deleted Data Engineer at Globex." })).toBeVisible();
-  expect(await page.evaluate(() => window.__mock!.deletedSessions())).toEqual(["s-grill"]);
+  await expect(
+    picker(page).getByRole("button", { name: /^Data Engineer/ }),
+  ).toHaveCount(0);
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Deleted Data Engineer at Globex." }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => window.__mock!.deletedSessions())).toEqual([
+    "s-grill",
+  ]);
 });
 
-test("delete: Cancel keeps the session, and a refused delete says so and keeps it", async ({ page }) => {
+test("delete: Cancel keeps the session, and a refused delete says so and keeps it", async ({
+  page,
+}) => {
   await openApp(page);
   await openPicker(page);
-  await page.getByRole("button", { name: /^Actions for Platform Engineer at Initech/ }).click();
+  await page
+    .getByRole("button", { name: /^Actions for Platform Engineer at Initech/ })
+    .click();
   await page.getByRole("menuitem", { name: "Delete" }).click();
   await page.getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /^Actions for Platform Engineer at Initech/ })).toBeFocused();
+  await expect(
+    page.getByRole("button", {
+      name: /^Actions for Platform Engineer at Initech/,
+    }),
+  ).toBeFocused();
   await page.evaluate(() => window.__mock!.failNextDelete());
-  await page.getByRole("button", { name: /^Actions for Platform Engineer at Initech/ }).click();
+  await page
+    .getByRole("button", { name: /^Actions for Platform Engineer at Initech/ })
+    .click();
   await page.getByRole("menuitem", { name: "Delete" }).click();
   await page.getByRole("button", { name: "Delete session" }).click();
-  await expect(page.getByRole("dialog").getByRole("alert")).toContainText("internal error");
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
+    "internal error",
+  );
   await expectAccessible(page);
   await page.keyboard.press("Escape");
-  await expect(picker(page).getByRole("button", { name: /^Platform Engineer/ })).toBeVisible();
-  expect(await page.evaluate(() => window.__mock!.deletedSessions())).toEqual([]);
+  await expect(
+    picker(page).getByRole("button", { name: /^Platform Engineer/ }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => window.__mock!.deletedSessions())).toEqual(
+    [],
+  );
 });
 
 test("delete: removing the open session opens the next most recent one and keeps its own cards", async ({
   page,
 }) => {
   await openApp(page);
-  await expect(page.locator(".picker-value")).toHaveText("Senior Backend Engineer at Acme");
+  await expect(page.locator(".picker-value")).toHaveText(
+    "Senior Backend Engineer at Acme",
+  );
   await openPicker(page);
-  await page.getByRole("button", { name: /^Actions for Senior Backend Engineer at Acme/ }).click();
+  await page
+    .getByRole("button", {
+      name: /^Actions for Senior Backend Engineer at Acme/,
+    })
+    .click();
   await page.getByRole("menuitem", { name: "Delete" }).click();
   await page.getByRole("button", { name: "Delete session" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.locator(".picker-value")).toHaveText("Data Engineer at Globex");
+  await expect(page.locator(".picker-value")).toHaveText(
+    "Data Engineer at Globex",
+  );
   await expect(page.getByRole("tab", { name: /Technical/ })).toBeVisible();
-  await expect(page.getByRole("status").filter({ hasText: "Deleted Senior Backend Engineer at Acme." })).toBeVisible();
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Deleted Senior Backend Engineer at Acme." }),
+  ).toBeVisible();
 });
 
-test("small screen: the menu and the dialog fit and stay reachable", async ({ page }) => {
+test("small screen: the menu and the dialog fit and stay reachable", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openApp(page);
   await openPicker(page);
-  const kebab = page.getByRole("button", { name: /^Actions for Senior Backend Engineer at Acme/ });
+  const kebab = page.getByRole("button", {
+    name: /^Actions for Senior Backend Engineer at Acme/,
+  });
   await kebab.click();
   const menu = page.getByRole("menu");
   const m = await menu.boundingBox();
