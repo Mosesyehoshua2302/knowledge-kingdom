@@ -184,7 +184,7 @@
         "KmsKeyId": {
           "Fn::ImportValue": "interview-coach-dev-security:ExportsOutputFnGetAttDataKey17AFBB84ArnCE2A1BC6"
         },
-        "Name": "interview-coach-dev/tavily-api-key"
+        "Name": "interview-coach-dev/tavily-api-key-v2"
       },
       "Type": "AWS::SecretsManager::Secret",
       "UpdateReplacePolicy": "Retain"

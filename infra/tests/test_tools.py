@@ -93,6 +93,8 @@ def test_secret_uses_the_stack_key_and_holds_no_value(templates):
     # A failed first create must clean up the secret; plain Retain left an orphan with a fixed name.
     assert secret["DeletionPolicy"] == "RetainExceptOnCreate"
     assert secret["UpdateReplacePolicy"] == "Retain"
+    # The first name is held by an orphaned secret that is scheduled for deletion.
+    assert props["Name"] == "interview-coach-dev/tavily-api-key-v2"
 
 
 def test_lambda_has_no_data_or_model_access(templates):

@@ -87,7 +87,8 @@ class ToolsStack(cdk.Stack):
         self.secret = secretsmanager.CfnSecret(
             self,
             "TavilySecret",
-            name=f"{cfg.prefix}/tavily-api-key",
+            # "-v2": the first name is still reserved by a secret that is scheduled for deletion.
+            name=f"{cfg.prefix}/tavily-api-key-v2",
             description="Tavily API key for the web search tool. Value is set by hand, never in code.",
             kms_key_id=key.key_arn,
         )
