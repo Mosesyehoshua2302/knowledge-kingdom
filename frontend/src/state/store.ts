@@ -581,7 +581,19 @@ export function createAppStore(
       const out = await sendFocus(id, body);
       if (!out) return;
       set((s) => ({
-        focus: { ...s.focus, open: false, submitting: false, released: true },
+        focus: {
+          ...s.focus,
+          open: false,
+          submitting: false,
+          released: true,
+          // What the server now holds, so the focus strip shows it.
+          saved: "use_defaults" in body
+            ? perFocusTab(() => ({
+                topic_ids: [],
+                count: s.focus.limits.count,
+              }))
+            : structuredClone(s.focus.draft),
+        },
       }));
       markBuilding(FOCUS_TABS);
       get().pushToast(

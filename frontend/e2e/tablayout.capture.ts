@@ -26,6 +26,7 @@ for (const [name, viewport] of SIZES) {
     await page.getByRole("button", { name: "Start" }).click();
     await page.getByRole("group", { name: /Focus for Technical/ }).waitFor();
     await page.locator("#card-prompt").waitFor();
+    await dismissToasts(page);
     await page.waitForTimeout(500);
     await page.screenshot({ path: `${OUT}/focus-${name}.png` });
     await page.screenshot({ path: `${OUT}/focus-${name}-full.png`, fullPage: true });
@@ -38,6 +39,14 @@ test("technical tab with no topics picked", async ({ page }) => {
   await page.getByRole("button", { name: "Use defaults" }).click();
   await page.getByText("Whole job description").waitFor();
   await page.locator("#card-prompt").waitFor();
+  await dismissToasts(page);
   await page.waitForTimeout(500);
   await page.screenshot({ path: `${OUT}/no-topics-1440.png` });
 });
+
+// The "tab is ready" toasts sit over the top right of the page, so clear them for a clean shot.
+async function dismissToasts(page: import("@playwright/test").Page) {
+  await page.waitForTimeout(300);
+  const buttons = page.getByRole("button", { name: "Dismiss" });
+  while ((await buttons.count()) > 0) await buttons.first().click();
+}

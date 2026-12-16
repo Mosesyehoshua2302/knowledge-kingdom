@@ -211,3 +211,23 @@ describe("two-column layout", () => {
     expect(outside).not.toMatch(/\.practice-body \{/);
   });
 });
+
+describe("saved focus after the first pick", () => {
+  it("holds the picked topics once Start releases the build", async () => {
+    const api = fakeApi({
+      listCards: vi
+        .fn()
+        .mockImplementation(async (_id: string, t: Tab) =>
+          cardsResponse(t, [], "learning", "awaiting_focus"),
+        ),
+      getFocus: vi
+        .fn()
+        .mockResolvedValue({ ...focus({}), status: "awaiting_focus" }),
+    });
+    const store = createAppStore(api);
+    await store.getState().selectSession("s1");
+    store.getState().toggleFocusTopic("technical", "t1");
+    await store.getState().startFocus();
+    expect(store.getState().focus.saved.technical.topic_ids).toEqual(["t1"]);
+  });
+});
