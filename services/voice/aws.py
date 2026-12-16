@@ -10,6 +10,7 @@ import hashlib
 import os
 
 import boto3
+from botocore.config import Config
 
 from agents.shared import state
 
@@ -46,9 +47,15 @@ def _current():
     return _session or boto3.Session()
 
 
+# The documents bucket is encrypted with a customer KMS key, and S3 only accepts presigned
+# requests for such objects when they are signed with Signature Version 4. The default left the
+# answer upload form on an older signature, which S3 rejected with InvalidArgument (400).
+S3_CONFIG = Config(signature_version="s3v4")
+
+
 @functools.lru_cache(maxsize=None)
 def s3():
-    return _current().client("s3")
+    return _current().client("s3", config=S3_CONFIG)
 
 
 @functools.lru_cache(maxsize=None)

@@ -33,6 +33,10 @@ def test_answer_returns_a_tagged_size_limited_upload_form(cloud):
     assert ["content-length-range", 1, common.MAX_BYTES] in policy["conditions"]
     assert {"tagging": form["fields"]["tagging"]} in policy["conditions"]
     assert {"Content-Type": "audio/webm"} in policy["conditions"]
+    # KMS-encrypted bucket: S3 rejects a form that is not signed with Signature Version 4.
+    assert form["fields"]["x-amz-algorithm"] == "AWS4-HMAC-SHA256"
+    assert "x-amz-credential" in form["fields"] and "x-amz-signature" in form["fields"]
+    assert "AWSAccessKeyId" not in form["fields"] and "signature" not in form["fields"]
     attempt = row(cloud)["attempts"][body["attempt_id"]]
     assert attempt["status"] == "awaiting_upload" and attempt["audio_key"] == key and attempt["card_id"] == "exp-0001"
 
