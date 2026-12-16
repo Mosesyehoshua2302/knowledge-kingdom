@@ -20,6 +20,8 @@ class Config:
     domain_prefix: str = ""
     # {"client_id": "...", "secret_name": "<Secrets Manager name>"}
     google: dict = field(default_factory=dict)
+    # Keep Cognito's own username and password sign-in next to any external provider.
+    password_sign_in: bool = True
     # [{"name", "issuer_url", "client_id", "secret_name"}]
     oidc_providers: list = field(default_factory=list)
     # [{"name", "metadata_url"}]
@@ -108,6 +110,7 @@ def load_config(scope: Construct) -> Config:
         logout_urls=list(ctx("logout_urls", [])),
         domain_prefix=ctx("domain_prefix", "") or "",
         google=dict(ctx("google", {})),
+        password_sign_in=_flag(ctx("password_sign_in", True)),
         oidc_providers=list(ctx("oidc_providers", [])),
         saml_providers=list(ctx("saml_providers", [])),
         provision_on_index=_flag(ctx("provision_on_index", False)),

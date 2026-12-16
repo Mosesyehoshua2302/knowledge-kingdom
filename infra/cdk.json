@@ -9,7 +9,11 @@
     "callback_urls": ["http://localhost:5173/"],
     "logout_urls": ["http://localhost:5173/"],
     "domain_prefix": "",
-    "google": {},
+    "google": {
+      "client_id": "907488845117-d5fhlkpkighemvi4ebnhbaio4eer9ugt.apps.googleusercontent.com",
+      "secret_name": "interview-coach-prod/google-oauth-client-secret"
+    },
+    "password_sign_in": true,
     "oidc_providers": [],
     "saml_providers": [],
     "provision_on_index": true,
