@@ -8,6 +8,8 @@ interface Props {
   busy: boolean;
   onSubmit: (recording: Recording) => Promise<void>;
   deps?: RecorderDeps;
+  /** "recording" while the microphone is live, "recorded" while an answer waits to be sent. */
+  onActiveChange?: (state: "recording" | "recorded" | null) => void;
 }
 
 const MESSAGES = {
@@ -17,7 +19,7 @@ const MESSAGES = {
   error: "The recording did not work. Please try again.",
 } as const;
 
-export function Recorder({ busy, onSubmit, deps }: Props) {
+export function Recorder({ busy, onSubmit, deps, onActiveChange }: Props) {
   const { state, elapsed, audio, start, stop, reset } = useRecorder(deps);
   const [sending, setSending] = useState(false);
   const [prepError, setPrepError] = useState<string | null>(null);
@@ -25,6 +27,11 @@ export function Recorder({ busy, onSubmit, deps }: Props) {
   const previewUrl = useMemo(() => (audio ? URL.createObjectURL(audio.blob) : null), [audio]);
   useEffect(() => () => (previewUrl ? URL.revokeObjectURL(previewUrl) : undefined), [previewUrl]);
 
+  const active = state === "recording" || state === "requesting" ? "recording" : state === "recorded" ? "recorded" : null;
+  useEffect(() => {
+    onActiveChange?.(active);
+  }, [active, onActiveChange]);
+  useEffect(() => () => onActiveChange?.(null), [onActiveChange]);
   async function submit() {
     if (!audio) return;
     setSending(true);
@@ -80,6 +87,11 @@ export function Recorder({ busy, onSubmit, deps }: Props) {
             {state === "recorded" ? "Record again" : state === "denied" || state === "error" ? "Try again" : "Start recording"}
           </button>
         )}
+        {state === "recorded" ? (
+          <button type="button" className="btn" onClick={reset} disabled={sending}>
+            Discard recording
+          </button>
+        ) : null}
         {state === "recorded" ? (
           <button type="button" className="btn btn-primary" onClick={() => void submit()} disabled={sending || busy}>
             {sending ? "Sending…" : "Submit answer"}

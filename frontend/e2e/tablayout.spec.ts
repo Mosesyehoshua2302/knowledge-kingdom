@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { expectAccessible, openApp } from "./helpers";
 
-// The tab view splits into card and question list from 80rem (1280px at default font size).
+// The tab view splits into card and question list from 64rem (1024px at default font size).
 
 async function boxes(page: import("@playwright/test").Page) {
   const card = await page.locator("article.card").boundingBox();
@@ -16,8 +16,9 @@ async function boxes(page: import("@playwright/test").Page) {
 for (const [width, wide] of [
   [1600, true],
   [1280, true],
-  [1279, false],
-  [1024, false],
+  [1024, true],
+  [1023, false],
+  [768, false],
   [390, false],
 ] as const) {
   test(`question list is ${wide ? "beside" : "below"} the card at ${width}px`, async ({
@@ -30,6 +31,11 @@ for (const [width, wide] of [
     if (wide) {
       expect(list.x).toBeGreaterThanOrEqual(card.x + card.width);
       expect(Math.abs(list.y - card.y)).toBeLessThan(80);
+      // No wide gutter: the list starts one gap after the card.
+      expect(list.x - (card.x + card.width)).toBeLessThanOrEqual(40);
+      // The card keeps a readable width; the list never drops under 20rem.
+      expect(card.width).toBeGreaterThanOrEqual(380);
+      expect(list.width).toBeGreaterThanOrEqual(319);
     } else {
       expect(list.y).toBeGreaterThanOrEqual(card.y + card.height);
     }

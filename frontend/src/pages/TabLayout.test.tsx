@@ -198,20 +198,41 @@ describe("two-column layout", () => {
     expect(second.querySelector(".card-list")).not.toBeNull();
   });
 
-  it("splits into two columns from 80rem and stays one column below it", () => {
+  it("splits into two columns from 64rem and stays one column below it", () => {
     const css = readFileSync(resolve(__dirname, "../styles.css"), "utf8");
-    const wide = css.match(/@media \(min-width: 80rem\) \{([\s\S]*?)\n\}\n/);
+    const wide = css.match(/@media \(min-width: 64rem\) \{([\s\S]*?)\n\}\n/);
     expect(wide).not.toBeNull();
     const block = wide![1];
     expect(block).toMatch(/\.practice-body \{[^}]*display: grid/);
-    expect(block).toMatch(/grid-template-columns:\s*minmax\(0, 1fr\) clamp/);
+    // The card takes up to 46rem; the list gets the rest, between 20 and 34rem.
+    expect(block).toMatch(
+      /grid-template-columns:\s*minmax\(0, 46rem\)\s*clamp\(20rem, calc\(100% - 46rem - var\(--list-gap\)\), 34rem\)/,
+    );
     expect(block).toMatch(/\.practice-body \.recede \{[^}]*position: sticky/);
-    // Outside that media query the body is plain block flow.
+    expect(block).toMatch(/\.practice-body \.card-list-rows \{[^}]*overflow-y: auto/);
+    // Outside that media query the body is never a grid, so narrow screens stack.
     const outside = css.replace(wide![0], "");
-    expect(outside).not.toMatch(/\.practice-body \{/);
+    expect(outside).not.toMatch(/\.practice-body \{[^}]*display: grid/);
   });
 });
 
+describe("question list", () => {
+  it("counts answered questions and the card says N of M answered", async () => {
+    await renderTab("technical", {});
+    const region = screen.getByRole("region", { name: "Questions in this tab" });
+    expect(region).toHaveTextContent("0 of 3 answered");
+    expect(screen.getByText("0 of 3 answered", { selector: ".progress-text" })).toBeVisible();
+  });
+  it("marks the picked card current and moves focus to its question", async () => {
+    await renderTab("technical", {});
+    const region = screen.getByRole("region", { name: "Questions in this tab" });
+    const rows = within(region).getAllByRole("listitem");
+    await userEvent.click(within(rows[1]!).getByRole("button"));
+    expect(rows[1]!.querySelector('[aria-current="true"]')).not.toBeNull();
+    expect(document.querySelector("#card-prompt")).toHaveTextContent("Question c2?");
+    expect(document.activeElement).toBe(document.querySelector("#card-prompt"));
+  });
+});
 describe("saved focus after the first pick", () => {
   it("holds the picked topics once Start releases the build", async () => {
     const api = fakeApi({
