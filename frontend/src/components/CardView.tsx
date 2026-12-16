@@ -21,12 +21,15 @@ export function CardView({
   card,
   locked = false,
   recorderDeps,
+  onRecordingChange,
 }: {
   tab: Tab;
   card: Card;
   /** The tab is submitted: no recording or hints, and the card's feedback shows in either mode. */
   locked?: boolean;
   recorderDeps?: RecorderDeps;
+  /** Tells the page whether a recording is under way or waiting to be sent. */
+  onRecordingChange?: (state: "recording" | "recorded" | null) => void;
 }) {
   const mode = useApp((s) => s.mode);
   const cards = useApp((s) => s.tabs[tab].cards);
@@ -97,7 +100,7 @@ export function CardView({
           label="Progress in this tab"
         />
       </header>
-      <p id="card-prompt" className="prompt">
+      <p id="card-prompt" className="prompt" tabIndex={-1}>
         {card.prompt_content}
       </p>
       <div className="button-row">
@@ -124,6 +127,7 @@ export function CardView({
             return submit(card, recording);
           }}
           deps={recorderDeps}
+          onActiveChange={onRecordingChange}
         />
       ) : null}
       <FeedbackPanel

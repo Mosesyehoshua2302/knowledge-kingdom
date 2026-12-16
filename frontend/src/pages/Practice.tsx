@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { TABS, TAB_LABELS, type Tab } from "../api/types";
 import { BuildProgress } from "../components/BuildProgress";
 import { CardList } from "../components/CardList";
@@ -6,6 +6,7 @@ import { CardView } from "../components/CardView";
 import { FocusPanel } from "../components/FocusPicker";
 import { FocusStrip } from "../components/FocusStrip";
 import { SubmitBar } from "../components/SubmitTab";
+import { SwapController, SwapStage } from "../components/SwapStage";
 import { TabSummary } from "../components/TabSummary";
 import type { RecorderDeps } from "../audio/useRecorder";
 import { pickCard } from "../state/cards";
@@ -53,6 +54,19 @@ export function Practice({
   const submitTab = useApp((s) => s.submitTab);
   const building = data.loaded && !data.error && isBuilding(data.status);
   const now = useNow(building);
+  const [swap] = useState(() => new SwapController());
+  // A live or unsent recording on the open card. Opening another card would throw it away.
+  const [recording, setRecording] = useState<"recording" | "recorded" | null>(
+    null,
+  );
+  const [blocked, setBlocked] = useState<string | null>(null);
+  const onRecordingChange = useCallback(
+    (state: "recording" | "recorded" | null) => {
+      setRecording(state);
+      if (!state) setBlocked(null);
+    },
+    [],
+  );
 
   if (!data.loaded) {
     return (
@@ -153,7 +167,7 @@ export function Practice({
         </p>
       ) : null}
       <div className="practice-body">
-        <div className="stage">
+        <SwapStage controller={swap} cardId={card?.card_id ?? null}>
           {card ? (
             <CardView
               key={card.card_id}
@@ -161,17 +175,18 @@ export function Practice({
               card={card}
               locked={locked}
               recorderDeps={recorderDeps}
+              onRecordingChange={onRecordingChange}
             />
           ) : (
             <div className="state">
               <p>
                 {data.cards.length === 0
                   ? "There are no cards in this tab yet."
-                  : "You have answered every card in this tab. Pick any card below to record it again, or submit the tab."}
+                  : "You have answered every card in this tab. Pick any card in the list to record it again, or submit the tab."}
               </p>
             </div>
           )}
-        </div>
+        </SwapStage>
         <div className="recede">
           <CardList
             tab={tab}
@@ -179,7 +194,20 @@ export function Practice({
             currentId={card?.card_id ?? null}
             pendingIds={pendingIds}
             mode={mode}
-            onPick={(id) => next(tab, id)}
+            message={blocked}
+            onPick={(id, row) => {
+              // Never lose a recording: the user stops, then submits or discards it first.
+              if (recording) {
+                setBlocked(
+                  recording === "recording"
+                    ? "You are recording an answer. Stop the recording, then submit or discard it before you open another card."
+                    : "Your recording has not been sent. Submit or discard it before you open another card.",
+                );
+                return;
+              }
+              swap.start(row);
+              next(tab, id);
+            }}
           />
         </div>
       </div>

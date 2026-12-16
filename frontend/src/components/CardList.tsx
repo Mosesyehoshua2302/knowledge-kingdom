@@ -1,4 +1,5 @@
 import type { CardStatus, CardView, Mode, Tab } from "../api/types";
+import { isAnswered } from "../state/store";
 
 const STATUS: Record<CardStatus, string> = {
   not_started: "Not started",
@@ -20,7 +21,10 @@ interface Props {
   currentId: string | null;
   pendingIds: ReadonlySet<string>;
   mode: Mode;
-  onPick: (cardId: string) => void;
+  /** `row` is the picked list item, where the swap animation starts from. */
+  onPick: (cardId: string, row: HTMLElement) => void;
+  /** Shown above the rows when a pick was refused, for example while recording. */
+  message?: string | null;
 }
 
 /**
@@ -35,12 +39,25 @@ export function CardList({
   pendingIds,
   mode,
   onPick,
+  message = null,
 }: Props) {
   if (cards.length < 2) return null;
+  const answered = cards.filter(isAnswered).length;
   return (
     <section className="card-list" aria-labelledby={`card-list-${tab}`}>
-      <h3 id={`card-list-${tab}`}>Questions in this tab</h3>
-      <ol className="rows">
+      <header className="card-list-head">
+        <h3 id={`card-list-${tab}`}>Questions in this tab</h3>
+        <p className="card-list-count">
+          <span aria-hidden="true">· </span>
+          {answered} of {cards.length} answered
+        </p>
+      </header>
+      {message ? (
+        <p className="notice card-list-message" role="alert">
+          {message}
+        </p>
+      ) : null}
+      <ol className="rows card-list-rows">
         {cards.map((card, i) => {
           const current = card.card_id === currentId;
           const pending = pendingIds.has(card.card_id);
@@ -72,12 +89,12 @@ export function CardList({
             </>
           );
           return (
-            <li key={card.card_id}>
+            <li key={card.card_id} data-row-id={card.card_id}>
               {pickable ? (
                 <button
                   type="button"
                   className="row row-lift"
-                  onClick={() => onPick(card.card_id)}
+                  onClick={(e) => onPick(card.card_id, e.currentTarget)}
                 >
                   {body}
                 </button>

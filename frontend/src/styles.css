@@ -783,8 +783,7 @@ fieldset.mode-toggle:disabled {
 }
 .recorder,
 .feedback,
-.panel,
-.card-list {
+.panel {
   margin-top: var(--space-4);
   padding: var(--space-4) var(--space-5);
   border: 1px solid var(--line);
@@ -795,12 +794,81 @@ fieldset.mode-toggle:disabled {
   background: transparent;
   border-color: var(--ink);
 }
+/* The question list: a mono label hanging above a hairline frame, like the card's tab tag,
+   then the rows. The rows scroll on their own in the two-column view. */
+.practice-body {
+  /* Height of the list's label row, and the room kept free for the Submit bar under the list. */
+  --list-tag: 1.5rem;
+  --submit-reserve: 6.5rem;
+}
 .card-list {
-  padding: var(--space-4) var(--space-3);
+  margin-top: var(--space-6);
+  padding: 0;
+  border: 0;
   background: transparent;
 }
-.card-list h3 {
-  margin-left: var(--space-3);
+.card-list-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  min-height: var(--list-tag);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.3;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.card-list-head h3 {
+  margin: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  color: var(--ink);
+}
+.card-list-count {
+  margin: 0;
+  color: var(--muted);
+}
+.card-list-message {
+  margin: var(--space-2) 0;
+  font-weight: 400;
+}
+/* Shadows at the top and bottom edge show there is more to scroll. The paper covers move with
+   the content (background-attachment: local), so a shadow only shows where rows are hidden. */
+.card-list-rows {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  scrollbar-width: thin;
+  scrollbar-color: var(--muted) transparent;
+  background:
+    linear-gradient(var(--paper) 30%, rgba(243, 242, 238, 0)) top / 100% 2rem
+      no-repeat local,
+    linear-gradient(rgba(243, 242, 238, 0), var(--paper) 70%) bottom / 100%
+      2rem no-repeat local,
+    radial-gradient(farthest-side at 50% 0, rgba(33, 15, 55, 0.2), transparent)
+      top / 100% 0.75rem no-repeat scroll,
+    radial-gradient(
+        farthest-side at 50% 100%,
+        rgba(33, 15, 55, 0.2),
+        transparent
+      )
+      bottom / 100% 0.75rem no-repeat scroll,
+    var(--paper);
+}
+/* The outgoing card during a swap: a still copy laid over the stage. */
+.swap-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.card-ghost,
+.card-ghost * {
+  animation: none !important;
+}
+.card-ghost {
+  position: absolute;
+  margin: 0;
 }
 .row-static {
   cursor: default;
@@ -1565,31 +1633,49 @@ fieldset.mode-toggle:disabled {
 .link-button:hover {
   text-decoration-thickness: 2px;
 }
-/* Wide screens (80rem and up): the open card on the left, the tab's question list beside it.
-   Below that the list stays under the card. The card comes first in the source, so reading
+/* Two columns from 64rem (1024px at the default font size): the open card on the left, the tab's
+   question list beside it. The card takes up to 46rem and the list gets what is left, between 20 and
+   34rem, so at laptop widths the list shrinks to 20rem before the card gives up any width, and on
+   wide screens the list grows instead of leaving a gutter. Below 64rem the card would drop under
+   about 25rem, so the list stays under the card. The card comes first in the source, so reading
    and tab order are card, then list. */
-@media (min-width: 80rem) {
+@media (min-width: 64rem) {
   .shell-main-tab {
     max-width: 96rem;
   }
   .practice-body {
+    --list-gap: var(--space-5);
     display: grid;
-    grid-template-columns: minmax(0, 1fr) clamp(20rem, 30%, 28rem);
-    gap: var(--space-6);
+    grid-template-columns:
+      minmax(0, 46rem)
+      clamp(20rem, calc(100% - 46rem - var(--list-gap)), 34rem);
+    gap: var(--list-gap);
     align-items: start;
-  }
-  .practice-body .stage {
-    max-width: 46rem;
   }
   .practice-body .recede {
     position: sticky;
     top: var(--space-4);
-    max-height: calc(100dvh - 9rem);
-    overflow-y: auto;
-    margin-top: var(--space-6);
+    /* The list's frame lines up with the card's frame: the card sits var(--space-6) down and
+       is lifted by --card-lift; the list's label hangs above its frame like the card's tab tag. */
+    margin-top: calc(var(--space-6) + var(--card-lift) - var(--list-tag));
   }
   .practice-body .card-list {
     margin-top: 0;
+    display: flex;
+    flex-direction: column;
+    /* Fills the height under the top of the view, and leaves room for the Submit bar below. */
+    max-height: calc(100dvh - var(--space-4) - var(--submit-reserve));
+  }
+  .practice-body .card-list-rows {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+@media (min-width: 80rem) {
+  .practice-body {
+    --list-gap: var(--space-6);
   }
 }
 .card-tags {
@@ -1790,8 +1876,12 @@ fieldset.mode-toggle:disabled {
     transition: opacity var(--fast) var(--ease);
   }
 }
-/* Reduced motion: the card is shown raised with its shadow only, and nothing moves. */
+/* Reduced motion: the card is shown raised with its shadow only, and nothing moves.
+   With no rise, the list beside it lines up with the unlifted frame. */
 @media (prefers-reduced-motion: reduce) {
+  :root {
+    --card-lift: 0px;
+  }
   .card-raised {
     transform: none;
   }
