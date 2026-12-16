@@ -33,6 +33,8 @@ BOUNDARY_ACTIONS = [
     "lambda:InvokeFunction",
     # The indexer starts ProvisionSession.
     "states:StartExecution",
+    # The focus picker's Start releases the build waiting on a task token.
+    "states:SendTaskSuccess",
     # Profile deletion looks up a run, and stops the user's running work first.
     "states:DescribeExecution", "states:ListExecutions", "states:StopExecution",
     # The state machine role writes execution logs (log delivery is how Step Functions logs).
