@@ -182,6 +182,12 @@ function Shell({
 
   const showOnboarding = loaded && (onboarding || sessions.length === 0);
   const act = store.getState();
+  // The tab view fills the centre area and splits into card and list at wide widths.
+  const wideTab =
+    view === "practice" &&
+    !showOnboarding &&
+    !!sessionId &&
+    active !== "results";
 
   return (
     <div className="app app-shell">
@@ -200,7 +206,11 @@ function Shell({
         onSignOut={() => auth.signOut()}
         onTab={() => setView("practice")}
       />
-      <main id="main" tabIndex={-1} className="app-main shell-main">
+      <main
+        id="main"
+        tabIndex={-1}
+        className={`app-main shell-main${wideTab ? " shell-main-tab" : ""}`}
+      >
         <div className="session-bar">
           <SessionPicker
             sessions={sessions}
@@ -306,7 +316,7 @@ function TabStatusLine({ tab }: { tab: Tab }) {
   return (
     <p className="tab-status">
       {marker.kind === "progress"
-        ? `In progress · ${marker.text} answered`
+        ? `In progress · ${marker.text}`
         : marker.text}
     </p>
   );

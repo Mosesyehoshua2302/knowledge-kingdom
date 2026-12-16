@@ -39,7 +39,7 @@ export function CardList({
   if (cards.length < 2) return null;
   return (
     <section className="card-list" aria-labelledby={`card-list-${tab}`}>
-      <h3 id={`card-list-${tab}`}>All cards in this tab</h3>
+      <h3 id={`card-list-${tab}`}>Questions in this tab</h3>
       <ol className="rows">
         {cards.map((card, i) => {
           const current = card.card_id === currentId;

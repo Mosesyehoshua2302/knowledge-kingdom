@@ -68,7 +68,7 @@ for (const [size, viewport] of Object.entries(SIZES)) {
       // Hover preview on a row in the card list (desktop pointer only).
       if (size === "desktop") {
         await page
-          .getByRole("region", { name: "All cards in this tab" })
+          .getByRole("region", { name: "Questions in this tab" })
           .getByRole("button")
           .first()
           .hover();

@@ -106,6 +106,7 @@ export const PAIRS: Pair[] = [
     where: "hint tag, basic-level tag, highlights",
   },
   { fg: "plum", bg: "white", use: "text", where: "Learning marker" },
+  { fg: "plum", bg: "paper", use: "text", where: "Edit focus link" },
   {
     fg: "plum",
     bg: "paper",

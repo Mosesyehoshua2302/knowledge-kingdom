@@ -71,7 +71,7 @@ export function CountStepper({
   return (
     <div className="stepper">
       <label htmlFor={id} className="stepper-label">
-        Cards
+        Questions in this tab
       </label>
       <div className="stepper-row">
         <button
@@ -285,6 +285,9 @@ export function FocusPanel() {
       <p className="focus-intro">
         Pick the topics you want each tab to dig into and how many cards to
         make. A tab with nothing picked covers the whole role.
+      </p>
+      <p className="focus-intro mono-note">
+        Questions are spread across the topics you pick.
       </p>
       {ready ? (
         <FocusPicker

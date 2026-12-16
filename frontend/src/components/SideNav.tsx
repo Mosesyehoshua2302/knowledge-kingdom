@@ -68,7 +68,7 @@ export function tabMarker(data: TabData): {
   if (answered === 0) return { text: "Ready", spoken: "ready", kind: "ready" };
   const total = data.cards.length;
   return {
-    text: `${answered}/${total}`,
+    text: `${answered}/${total} answered`,
     spoken: `in progress, ${answered} of ${total} answered`,
     kind: "progress",
   };
