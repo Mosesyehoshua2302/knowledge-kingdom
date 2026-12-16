@@ -16,7 +16,7 @@ export function ProgressBar({
         aria-valuemin={0}
         aria-valuemax={total}
         aria-valuenow={shown}
-        aria-valuetext={`${shown} of ${total} cards done`}
+        aria-valuetext={`${shown} of ${total} answered`}
         className="progress-track"
       >
         <div
@@ -25,7 +25,7 @@ export function ProgressBar({
         />
       </div>
       <p className="progress-text">
-        {shown} of {total} cards done
+        {shown} of {total} answered
       </p>
     </div>
   );

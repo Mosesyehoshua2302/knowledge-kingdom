@@ -287,7 +287,7 @@ describe("Practice tab states", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("progressbar")).toHaveAttribute(
       "aria-valuetext",
-      "0 of 2 cards done",
+      "0 of 2 answered",
     );
   });
 });

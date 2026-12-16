@@ -199,7 +199,7 @@ test("Learning mode: hint, answer, feedback, and no criteria for an uncleared ca
   await expect(feedback).toContainText("Cleared");
   await expect(page.getByRole("progressbar")).toHaveAttribute(
     "aria-valuetext",
-    "2 of 3 cards done",
+    "2 of 3 answered",
   );
   await expectAccessible(page);
 });
