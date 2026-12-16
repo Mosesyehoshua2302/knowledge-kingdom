@@ -91,7 +91,10 @@ class ToolsStack(cdk.Stack):
             description="Tavily API key for the web search tool. Value is set by hand, never in code.",
             kms_key_id=key.key_arn,
         )
-        self.secret.apply_removal_policy(cdk.RemovalPolicy.RETAIN)
+        # Kept if the stack is later deleted or the secret replaced, so the key is not lost. A failed first
+        # create still deletes it: plain RETAIN left an orphan behind after the first failed deploy, and the
+        # fixed name then blocked every later create.
+        self.secret.apply_removal_policy(cdk.RemovalPolicy.RETAIN_ON_UPDATE_OR_DELETE)
         acknowledge(
             self.secret,
             "AwsSolutions-SMG4",

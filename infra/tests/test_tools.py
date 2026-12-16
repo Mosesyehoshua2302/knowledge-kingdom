@@ -90,6 +90,9 @@ def test_secret_uses_the_stack_key_and_holds_no_value(templates):
     assert "KmsKeyId" in props
     assert "SecretString" not in props
     assert "GenerateSecretString" not in props
+    # A failed first create must clean up the secret; plain Retain left an orphan with a fixed name.
+    assert secret["DeletionPolicy"] == "RetainExceptOnCreate"
+    assert secret["UpdateReplacePolicy"] == "Retain"
 
 
 def test_lambda_has_no_data_or_model_access(templates):

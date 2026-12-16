@@ -178,7 +178,7 @@
       "Type": "AWS::IAM::Policy"
     },
     "TavilySecret": {
-      "DeletionPolicy": "Retain",
+      "DeletionPolicy": "RetainExceptOnCreate",
       "Properties": {
         "Description": "Tavily API key for the web search tool. Value is set by hand, never in code.",
         "KmsKeyId": {
