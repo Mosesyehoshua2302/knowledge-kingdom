@@ -318,6 +318,7 @@
                 "sqs:GetQueueUrl",
                 "lambda:InvokeFunction",
                 "states:StartExecution",
+                "states:SendTaskSuccess",
                 "states:DescribeExecution",
                 "states:ListExecutions",
                 "states:StopExecution",
