@@ -250,6 +250,8 @@ def test_prompt_audio_is_made_once_and_cached_per_card(cloud):
     again = tts.prompt_audio_url(U, S, c)
     assert len(cloud["polly"].calls) == 1
     assert "user-a/tts/s1/exp-0001.mp3" in url and url.split("?")[0] == again.split("?")[0]
+    # The audio is KMS-encrypted, so the link must use Signature Version 4.
+    assert "X-Amz-Algorithm=AWS4-HMAC-SHA256" in url and "AWSAccessKeyId=" not in url
     assert cloud["s3"].get_object(Bucket="docs-test", Key="user-a/tts/s1/exp-0001.mp3")["Body"].read() == b"mp3-bytes"
     assert cloud["polly"].calls[0]["Engine"] == "neural" and cloud["polly"].calls[0]["VoiceId"] == "Joanna"
 
