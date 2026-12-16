@@ -25,6 +25,13 @@ afterEach(() => {
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
 describe("parseEvent", () => {
+  it("accepts focus_ready with a session id and drops it without one", () => {
+    expect(
+      parseEvent(JSON.stringify({ type: "focus_ready", session_id: "s" })),
+    ).toEqual({ type: "focus_ready", session_id: "s" });
+    expect(parseEvent(JSON.stringify({ type: "focus_ready" }))).toBeNull();
+  });
+
   it("accepts known events", () => {
     expect(
       parseEvent(

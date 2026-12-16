@@ -1,7 +1,19 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { TABS, TAB_LABELS, type Mode } from "../api/types";
 import { useApp } from "../state/StoreContext";
-import { isAnswered, isBuilding, type ActiveTab, type TabData } from "../state/store";
+import {
+  isAnswered,
+  isAwaitingFocus,
+  isBuilding,
+  type ActiveTab,
+  type TabData,
+} from "../state/store";
 import { ModeToggle } from "./ModeToggle";
 import { useFocusTrap } from "./useFocusTrap";
 
@@ -13,7 +25,8 @@ export const tabId = (tab: ActiveTab) => `tab-${tab}`;
 export const PHONE_QUERY = "(max-width: 48rem)";
 
 export function useMediaQuery(query: string): boolean {
-  const get = () => typeof window !== "undefined" && !!window.matchMedia?.(query).matches;
+  const get = () =>
+    typeof window !== "undefined" && !!window.matchMedia?.(query).matches;
   const [matches, setMatches] = useState(get);
   useEffect(() => {
     const list = window.matchMedia?.(query);
@@ -27,18 +40,38 @@ export function useMediaQuery(query: string): boolean {
 }
 
 /** The status marker beside a tab: what it shows, and the words a screen reader hears. */
-export function tabMarker(data: TabData): { text: string; spoken: string; kind: string } {
+export function tabMarker(data: TabData): {
+  text: string;
+  spoken: string;
+  kind: string;
+} {
   if (!data.loaded) return { text: "", spoken: "", kind: "none" };
-  if (data.status === "failed") return { text: "Failed", spoken: "could not be built", kind: "failed" };
-  if (data.status === "submitted") return { text: "Submitted", spoken: "submitted", kind: "submitted" };
+  if (data.status === "failed")
+    return { text: "Failed", spoken: "could not be built", kind: "failed" };
+  if (data.status === "submitted")
+    return { text: "Submitted", spoken: "submitted", kind: "submitted" };
+  if (isAwaitingFocus(data.status))
+    return {
+      text: "Focus",
+      spoken: "waiting for you to choose focus",
+      kind: "awaiting",
+    };
   if (isBuilding(data.status)) {
     const percent = data.progress?.percent ?? 0;
-    return { text: `${percent}%`, spoken: `building, ${percent} percent`, kind: "building" };
+    return {
+      text: `${percent}%`,
+      spoken: `building, ${percent} percent`,
+      kind: "building",
+    };
   }
   const answered = data.cards.filter(isAnswered).length;
   if (answered === 0) return { text: "Ready", spoken: "ready", kind: "ready" };
   const total = data.cards.length;
-  return { text: `${answered}/${total}`, spoken: `in progress, ${answered} of ${total} answered`, kind: "progress" };
+  return {
+    text: `${answered}/${total}`,
+    spoken: `in progress, ${answered} of ${total} answered`,
+    kind: "progress",
+  };
 }
 
 const ICON_PATHS: Record<ActiveTab, ReactNode> = {
@@ -56,13 +89,24 @@ const ICON_PATHS: Record<ActiveTab, ReactNode> = {
 
 function NavIcon({ tab }: { tab: ActiveTab }) {
   return (
-    <svg className="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <svg
+      className="nav-icon"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      focusable="false"
+    >
       {ICON_PATHS[tab]}
     </svg>
   );
 }
 
-function Tabs({ onPicked, panelShown }: { onPicked: () => void; panelShown: boolean }) {
+function Tabs({
+  onPicked,
+  panelShown,
+}: {
+  onPicked: () => void;
+  panelShown: boolean;
+}) {
   const active = useApp((s) => s.activeTab);
   const tabs = useApp((s) => s.tabs);
   const setActive = useApp((s) => s.setActiveTab);
@@ -76,8 +120,10 @@ function Tabs({ onPicked, panelShown }: { onPicked: () => void; panelShown: bool
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
     const index = ORDER.indexOf(active);
     let next = index;
-    if (event.key === "ArrowDown" || event.key === "ArrowRight") next = (index + 1) % ORDER.length;
-    else if (event.key === "ArrowUp" || event.key === "ArrowLeft") next = (index - 1 + ORDER.length) % ORDER.length;
+    if (event.key === "ArrowDown" || event.key === "ArrowRight")
+      next = (index + 1) % ORDER.length;
+    else if (event.key === "ArrowUp" || event.key === "ArrowLeft")
+      next = (index - 1 + ORDER.length) % ORDER.length;
     else if (event.key === "Home") next = 0;
     else if (event.key === "End") next = ORDER.length - 1;
     else return;
@@ -88,7 +134,12 @@ function Tabs({ onPicked, panelShown }: { onPicked: () => void; panelShown: bool
   }
 
   return (
-    <div role="tablist" aria-label="Interview areas" aria-orientation="vertical" className="nav-tabs">
+    <div
+      role="tablist"
+      aria-label="Interview areas"
+      aria-orientation="vertical"
+      className="nav-tabs"
+    >
       {ORDER.map((tab) => {
         const label = tab === "results" ? "Results" : TAB_LABELS[tab];
         const marker = tab === "results" ? null : tabMarker(tabs[tab]);
@@ -113,7 +164,10 @@ function Tabs({ onPicked, panelShown }: { onPicked: () => void; panelShown: bool
             <span className="nav-label">{label}</span>
             {marker?.text ? (
               <>
-                <span className={`nav-marker nav-marker-${marker.kind}`} aria-hidden="true">
+                <span
+                  className={`nav-marker nav-marker-${marker.kind}`}
+                  aria-hidden="true"
+                >
                   {marker.text}
                 </span>
                 <span className="sr-only">, {marker.spoken}</span>
@@ -142,7 +196,16 @@ interface Props {
  * The left-hand panel: wordmark, the session's tabs as a vertical tab list, the mode toggle and the
  * account cell. On a phone it becomes a top bar whose menu button opens the same panel as a drawer.
  */
-export function SideNav({ email, mode, hasSession, view, onMode, onSettings, onSignOut, onTab }: Props) {
+export function SideNav({
+  email,
+  mode,
+  hasSession,
+  view,
+  onMode,
+  onSettings,
+  onSignOut,
+  onTab,
+}: Props) {
   const phone = useMediaQuery(PHONE_QUERY);
   const [wanted, setOpen] = useState(false);
   // Widening the window past phone size closes the drawer.
@@ -160,7 +223,11 @@ export function SideNav({ email, mode, hasSession, view, onMode, onSettings, onS
           <h1 className="brand">Interview Coach</h1>
         )}
         {phone ? (
-          <button type="button" className="btn btn-quiet nav-close" onClick={close}>
+          <button
+            type="button"
+            className="btn btn-quiet nav-close"
+            onClick={close}
+          >
             Close
           </button>
         ) : null}
@@ -229,7 +296,12 @@ export function SideNav({ email, mode, hasSession, view, onMode, onSettings, onS
         </button>
       </header>
       {/* Closed, the drawer stays in the page (hidden) so the tab panel keeps its tab label. */}
-      <div className="drawer-backdrop" hidden={!open} onClick={close} aria-hidden="true" />
+      <div
+        className="drawer-backdrop"
+        hidden={!open}
+        onClick={close}
+        aria-hidden="true"
+      />
       <aside
         ref={drawer}
         id="nav-drawer"

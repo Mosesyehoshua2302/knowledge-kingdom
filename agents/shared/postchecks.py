@@ -64,11 +64,17 @@ def check_card(
     return errors
 
 
-def check_cards(cards: list[dict], **kwargs) -> list[str]:
+def check_cards(cards: list[dict], *, count: int | None = None, prior_prompts=(), **kwargs) -> list[str]:
+    """With `count` the list must hold exactly that many cards (the brief's card_count) and 8 to 12 does not apply.
+    `prior_prompts` are questions already made in earlier batches; repeating one is an error.
+    """
     errors = []
-    if not MIN_CARDS <= len(cards) <= MAX_CARDS:
+    if count is not None:
+        if len(cards) != count:
+            errors.append(f"{len(cards)} cards returned, it must be exactly {count}")
+    elif not MIN_CARDS <= len(cards) <= MAX_CARDS:
         errors.append(f"{len(cards)} cards returned, it must be 8 to 12")
-    seen = set()
+    seen = {normalise(p) for p in prior_prompts}
     for i, card in enumerate(cards):
         errors += check_card(card, where=f"cards/{i}", **kwargs)
         key = normalise(card["prompt_content"])

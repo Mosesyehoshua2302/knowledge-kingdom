@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://interview-coach.local/schemas/focus_topics.schema.json",
+  "title": "FocusTopics",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["technical", "behavioral", "experience"],
+  "properties": {
+    "technical": {"$ref": "#/$defs/focus_topic_list"},
+    "behavioral": {"$ref": "#/$defs/focus_topic_list"},
+    "experience": {"$ref": "#/$defs/focus_topic_list"}
+  },
+  "$defs": {
+    "focus_topic_list": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["topic_id", "label", "kind", "critical", "sources"],
+        "properties": {
+          "topic_id": {"type": "string", "pattern": "^[0-9a-f]{10}$"},
+          "label": {"type": "string", "minLength": 1},
+          "kind": {"enum": ["gap", "skill", "competency", "claim"]},
+          "critical": {"type": "boolean"},
+          "sources": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
+        }
+      }
+    }
+  }
+}

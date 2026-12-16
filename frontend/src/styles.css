@@ -1764,3 +1764,249 @@ fieldset.mode-toggle:disabled {
     top: 4.5rem;
   }
 }
+
+/* Choose your focus: three hairline columns (stacked on phones), topic checkboxes as outlined chips,
+   a count stepper per column. Colours reuse listed pairs: ink on paper and plum-tint, white on clay
+   for the critical tag, ink on sand for the awaiting marker, ink on panel beside a sand rule for the warning. */
+.focus {
+  max-width: 64rem;
+}
+.focus-title {
+  font-size: var(--step-1);
+  margin: var(--space-4) 0 var(--space-2);
+}
+.focus-intro {
+  max-width: 60ch;
+}
+.focus-company {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-4) 0;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+.focus-cols {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-m);
+}
+.focus-col {
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-6) var(--space-4) var(--space-4);
+  border: 0;
+  position: relative;
+}
+.focus-col + .focus-col {
+  border-left: 1px solid var(--line);
+}
+/* The legend sits on the top edge like a detection-box tag. */
+.focus-legend {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-4);
+  padding: 0.2rem 0.55rem;
+}
+.focus-hint {
+  margin: 0 0 var(--space-2);
+}
+.topic-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+.topic-chip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--muted);
+  border-radius: var(--radius-m);
+  cursor: pointer;
+}
+.topic-chip:has(.topic-check:checked) {
+  border-color: var(--plum);
+  background: var(--plum-tint);
+}
+.topic-chip:has(.topic-check:focus-visible) {
+  outline: 3px solid var(--plum);
+  outline-offset: 3px;
+}
+.topic-check {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0;
+  accent-color: var(--plum);
+}
+.topic-check:focus-visible {
+  outline: none;
+}
+.topic-chip {
+  font-family: var(--font-body);
+  font-size: var(--step-0);
+  letter-spacing: normal;
+  text-transform: none;
+}
+/* The label fills the line beside the box, so the critical tag wraps under it at its own width. */
+.topic-label {
+  flex: 1 0 calc(100% - 1.1rem - var(--space-2) - 1px);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tag-critical {
+  margin-left: calc(1.1rem + var(--space-2));
+  background: var(--clay);
+  color: var(--white);
+}
+.focus-col:disabled .topic-chip {
+  border-style: dashed;
+  cursor: not-allowed;
+  color: var(--muted);
+}
+.focus-locked,
+.focus-note {
+  margin: 0 0 var(--space-3);
+  color: var(--muted);
+}
+.focus-empty {
+  margin: 0 0 var(--space-4);
+}
+.stepper-label {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-family: var(--font-mono);
+  font-size: var(--mono-s);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.stepper-row {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-2);
+}
+.stepper-btn {
+  min-width: 2.75rem;
+  padding-inline: 0;
+  font-size: 1.1rem;
+}
+.stepper-btn[aria-disabled="true"] {
+  cursor: not-allowed;
+  color: var(--muted);
+  border-color: var(--muted);
+  border-style: dashed;
+}
+.stepper-input {
+  width: 4.5rem;
+  min-height: 2.75rem;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--muted);
+  border-radius: var(--radius-m);
+  background: var(--white);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--step-0);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.stepper-range {
+  margin: var(--space-1) 0 0;
+}
+.focus-warning {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border-left: 6px solid var(--sand);
+  border-radius: var(--radius-s);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: var(--step--1);
+  font-weight: 500;
+}
+/* The Fewer and More buttons replace the browser's spinner. Arrow keys still step the field. */
+.stepper-input {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.stepper-input::-webkit-inner-spin-button,
+.stepper-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.focus-actions {
+  margin-top: var(--space-5);
+}
+.focus-rebuild {
+  margin: var(--space-4) 0 0;
+  font-weight: 600;
+}
+.nav-marker-awaiting {
+  border-color: var(--sand);
+  background: var(--sand);
+  color: var(--ink);
+}
+.dialog-wide {
+  width: min(60rem, 100%);
+  max-height: calc(100dvh - 2 * var(--space-4));
+  overflow-y: auto;
+}
+.btn-primary[aria-disabled="true"] {
+  cursor: not-allowed;
+  background: transparent;
+  color: var(--muted);
+  border-color: var(--muted);
+  border-style: dashed;
+  box-shadow: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .topic-chip:hover {
+    background: var(--plum-tint);
+  }
+  .btn-primary[aria-disabled="true"]:hover,
+  .stepper-btn[aria-disabled="true"]:hover {
+    background-color: transparent;
+    transform: none;
+  }
+  .btn-primary[aria-disabled="true"]:hover::after,
+  .stepper-btn[aria-disabled="true"]:hover::after {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .focus-col {
+    animation: focus-col-in var(--slow) var(--ease) both;
+  }
+  .focus-col:nth-child(2) {
+    animation-delay: var(--stagger);
+  }
+  .focus-col:nth-child(3) {
+    animation-delay: calc(var(--stagger) * 2);
+  }
+  @keyframes focus-col-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+@media (max-width: 48rem) {
+  .focus-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .focus-col + .focus-col {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .dialog-wide {
+    padding: var(--space-4);
+  }
+}

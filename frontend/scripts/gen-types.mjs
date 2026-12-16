@@ -16,6 +16,7 @@ const NAMES = [
   "evaluation_result",
   "cards",
   "gap_analysis",
+  "focus_topics",
   "grade",
 ];
 const ID_PREFIX = "https://interview-coach.local/schemas/";
@@ -44,7 +45,7 @@ for (const name of NAMES) {
     additionalProperties: false,
     // Flashcard is declared once, from its own schema. The schemas that refer to it reuse that name.
     declareExternallyReferenced:
-      name === "flashcard" || name === "gap_analysis" || name === "grade",
+      name === "flashcard" || name === "gap_analysis" || name === "grade" || name === "focus_topics",
     // A plain array for "at most three weaknesses" instead of a union of tuples.
     ...(name === "grade" ? { maxItems: -1 } : {}),
     $refOptions: { resolve: { interview: resolver } },

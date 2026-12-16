@@ -11,7 +11,7 @@ from provisioning import handlers, progress
 from voice import views
 
 from .conftest import card, open_socket
-from .test_state_machine import START, Specialists, row, sent_to, seeded  # noqa: F401
+from .test_state_machine import START, Specialists, choose_defaults, focus_handlers, row, sent_to, seeded  # noqa: F401
 
 SNAPSHOT = Path(__file__).resolve().parents[3] / "infra" / "tests" / "snapshots" / "provisioning_validation.json"
 
@@ -171,6 +171,45 @@ def test_apply_tells_the_client_when_cards_changed_and_logs_no_transcript(cloud,
     assert "transcript" not in line
 
 
+# big tabs (spec 10): a tab built in batches has up to 24 cards, and validation sees all of them
+
+
+@pytest.mark.parametrize("n", [20, 24])
+def test_apply_replaces_every_untouched_card_of_a_big_tab_in_place(cloud, n):
+    cards = [tech(i) for i in range(1, n + 1)]
+    cards[2]["status"] = "cleared"
+    seed_cards(cloud, cards)
+    out = handlers.apply_validation(event(result=result_for(cards)), None)
+    assert out["skipped"] == ["tech-0003"] and len(out["applied"]) == n - 1
+    stored = state.read_session("user-a", "s1")["flashcards"]
+    assert [c["card_id"] for c in stored] == [f"tech-{i:04d}" for i in range(1, n + 1)]
+    assert stored[2]["prompt_content"] == "Question 3?" and stored[3]["prompt_content"] == "Question 4 today?"
+    assert len(state.read_session("user-a", "s1")["validation_log"]["technical"]) == n - 1
+
+
+def test_the_validate_step_reads_the_stored_cards_not_a_fixed_count(on_definition, seeded):
+    """With a 20 card Technical tab the validate action is asked about the stored tab, and every card comes back checked."""
+    from .test_batching import BatchSpecialists, pick
+
+    class Batched(BatchSpecialists, ValidatingSpecialists):
+        def invoke_agent(self, event):
+            if event["payload"].get("action") == "validate":
+                return ValidatingSpecialists.invoke_agent(self, event)
+            return BatchSpecialists.invoke_agent(self, event)
+
+    specialists = Batched()
+    runner = on_machine(on_definition, specialists)
+    runner.on_wait = pick(20)
+    runner.run(START)
+    item = row(seeded)
+    technical = [c for c in item["flashcards"] if c["tab"] == "technical"]
+    assert len(technical) == 20 and all(c["prompt_content"].endswith("today?") for c in technical)
+    assert len(item["validation_log"]["technical"]) == 20
+    validate_calls = [e for fn, e in runner.calls if fn == "InvokeValidationFn"]
+    assert len(validate_calls) == 1 and set(validate_calls[0]["payload"]) == {"user_id", "session_id", "tab", "action"}
+    assert specialists.validated == 1
+
+
 # progress step
 
 
@@ -228,7 +267,9 @@ def on_machine(definition, specialists):
             "PlanTabsFn": handlers.plan_tabs,
             "ReportProgressFn": handlers.report_progress,
             "WriteTabFn": handlers.write_tab,
+            **focus_handlers(),
         },
+        on_wait=choose_defaults,
     )
 
 
@@ -264,7 +305,9 @@ def test_validation_off_never_calls_the_validator(definition, seeded):
             "PlanTabsFn": handlers.plan_tabs,
             "ReportProgressFn": handlers.report_progress,
             "WriteTabFn": handlers.write_tab,
+            **focus_handlers(),
         },
+        on_wait=choose_defaults,
     ).run(START)
     assert specialists.validated == 0
     item = row(seeded)

@@ -213,10 +213,10 @@ def test_real_specialists_only_see_their_own_brief(definition, deployed, monkeyp
     for agent in real:
         monkeypatch.setitem(REAL, agent, Recording(agent))
     machine(definition, RealSpecialists()).run(START)
-    assert set(seen["technical"]) == {"critical_gaps", "covered_topics", "difficulty", "mode"}
-    assert set(seen["experience_auditor"]) == {"verification_points", "covered_topics", "difficulty", "mode"}
+    assert set(seen["technical"]) == {"critical_gaps", "covered_topics", "difficulty", "mode", "focus_topics", "card_count"}
+    assert set(seen["experience_auditor"]) == {"verification_points", "covered_topics", "difficulty", "mode", "focus_topics", "card_count"}
     assert set(seen["company_researcher"]) == {"company", "covered_topics", "difficulty", "mode"}
-    assert set(seen["behavioral"]) == {"competencies", "company_brief", "covered_topics", "difficulty", "mode"}
+    assert set(seen["behavioral"]) == {"competencies", "company_brief", "covered_topics", "difficulty", "mode", "focus_topics", "card_count"}
 
 
 # POST /sessions/{id}/tabs/{tab}/retry

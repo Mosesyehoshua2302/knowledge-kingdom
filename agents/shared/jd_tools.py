@@ -22,3 +22,17 @@ class JDTools:
         for x in kept:
             self.retrieved[x["chunk_id"]] = x["text"]
         return kept
+
+    def fetch_jd_chunk(self, chunk_id: str) -> list[dict]:
+        """Read one JD chunk by id (a focus topic's source). A miss or an error is ignored: the label query still ran."""
+        c = self._ctx
+        try:
+            chunks = self._retrieve(
+                c.user_id, JD_VERSION, chunk_id, session_id=c.session_id, source_type="jd", top_k=1, chunk_id=chunk_id
+            )
+        except Exception:
+            return []
+        kept = [x for x in chunks if x.get("chunk_id") == chunk_id]
+        for x in kept:
+            self.retrieved[x["chunk_id"]] = x["text"]
+        return kept

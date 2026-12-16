@@ -3,6 +3,11 @@
 It runs a real state machine definition in process. It handles Task, Parallel,
 Pass, Wait (no delay), Choice, Succeed and Fail states, Retry, Catch, Parameters with `.$` paths, and
 ResultPath. Choice states handle BooleanEquals only. Map states are not supported.
+A Task whose Resource ends in `.waitForTaskToken` calls the function named in
+Parameters.FunctionName with Parameters.Payload (`$$.Task.Token` resolves to a fresh token),
+then waits: the `on_wait(token, payload)` hook returns the success output, or raises
+`TaskError("States.Timeout")` to model the task timing out. The hook is the only way out of the
+wait. Without one the wait fails the test loudly.
 
 `definition_from_template` pulls the definition out of a synthesized CloudFormation
 template, so tests run the same ASL that would be deployed.
@@ -71,17 +76,22 @@ def _path(data, path: str):
     return cur
 
 
-def _params(spec, data):
+def _params(spec, data, context=None):
     if isinstance(spec, dict):
         out = {}
         for key, value in spec.items():
             if key.endswith(".$"):
-                out[key[:-2]] = _path(data, value)
+                if value.startswith("$$"):
+                    if context is None:
+                        raise KeyError(f"no context for {value}")
+                    out[key[:-2]] = _path(context, "$" + value[2:])
+                else:
+                    out[key[:-2]] = _path(data, value)
             else:
-                out[key] = _params(value, data)
+                out[key] = _params(value, data, context)
         return out
     if isinstance(spec, list):
-        return [_params(v, data) for v in spec]
+        return [_params(v, data, context) for v in spec]
     return spec
 
 
@@ -107,12 +117,15 @@ def _matches(names: list[str], error: str) -> bool:
 class Runner:
     """`handlers` maps a function name prefix to a callable taking the event.
     `calls` records every attempt as (function prefix, event).
+    `on_wait(token, payload)` answers a `.waitForTaskToken` task (see the module note).
     """
 
-    def __init__(self, definition: dict, handlers: dict):
+    def __init__(self, definition: dict, handlers: dict, on_wait=None):
         self.definition = definition
         self.handlers = handlers
+        self.on_wait = on_wait
         self.calls: list[tuple[str, dict]] = []
+        self.tokens: list[str] = []
 
     def run(self, event: dict) -> dict:
         return self._run_states(self.definition, event)
@@ -175,7 +188,36 @@ class Runner:
             return self._task(state, data)
         raise NotImplementedError(kind)
 
+    def _wait_task(self, state: dict, data):
+        """Invoke the function with the task token in its payload, then wait for the hook's answer."""
+        token = f"token-{len(self.tokens) + 1}"
+        self.tokens.append(token)
+        params = _params(state["Parameters"], data, {"Task": {"Token": token}})
+        payload = params["Payload"]
+        prefix, fn = self._handler_for(params["FunctionName"])
+        retries = state.get("Retry", [])
+        used = [0] * len(retries)
+        while True:
+            self.calls.append((prefix, copy.deepcopy(payload)))
+            try:
+                fn(copy.deepcopy(payload))
+                break
+            except Exception as exc:
+                error = _error_name(exc)
+                for i, rule in enumerate(retries):
+                    if _matches(rule["ErrorEquals"], error) and used[i] < rule.get("MaxAttempts", 3):
+                        used[i] += 1
+                        break
+                else:
+                    raise
+        if self.on_wait is None:
+            raise RuntimeError("the machine is waiting for a task token and no on_wait hook was given")
+        result = self.on_wait(token, copy.deepcopy(payload))
+        return _put(data, state.get("ResultPath", "$"), result)
+
     def _task(self, state: dict, data):
+        if state["Resource"].endswith(".waitForTaskToken"):
+            return self._wait_task(state, data)
         event = _params(state["Parameters"], data) if "Parameters" in state else data
         prefix, fn = self._handler_for(state["Resource"])
         retries = state.get("Retry", [])

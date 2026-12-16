@@ -8,6 +8,7 @@ the progress shown to the user carries no card content in either mode.
     30%  Company brief ready              Behavioral only, once the company tab has finished
     45%  Writing your questions           the Router briefed the specialist
     85%  Checking your questions          the specialist returned its cards
+    45-84% Writing your questions (n of N)  a tab built in several batches (spec 10), after each batch but the last
     100% Ready                            the cards were validated and saved (write_tab)
 
 Technical validation runs after the tab is already ready (100%). Its step is only sent as
@@ -23,9 +24,20 @@ STAGES = {
     "assigned": (45, "Writing your questions"),
     "generated": (85, "Checking your questions"),
 }
+BATCH = "batch"
+BATCH_START, BATCH_SPAN = 45, 40  # Writing your questions runs from 45% to 85%, in even steps per batch
 VALIDATING = "validating"
 VALIDATING_STEP = "Checking questions against current docs"
 BEHAVIORAL_WAITING = "Waiting for the company brief"
+
+
+def batch_value(done: int, total: int) -> tuple[int, str]:
+    """(percent, label) after `done` of `total` batches. Only sent between batches, so it stays under 85."""
+    if isinstance(done, bool) or isinstance(total, bool) or not isinstance(done, int) or not isinstance(total, int):
+        raise ValueError("done and total must be whole numbers")
+    if not 0 < done < total:
+        raise ValueError("a batch report needs 0 < done < total")
+    return BATCH_START + BATCH_SPAN * done // total, f"Writing your questions ({done} of {total})"
 
 
 def stage_value(stage: str, tab: str, plan: dict | None = None) -> tuple[int, str]:

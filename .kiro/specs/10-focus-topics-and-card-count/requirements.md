@@ -1,6 +1,6 @@
 # 10 Focus topics and card count: requirements
 
-Status: planned, not started. Decisions are recorded in design.md.
+Status: built, not yet deployed. Decisions are recorded in design.md.
 
 Goal: let the user choose which topics a session focuses on and how many cards each tab gets, instead of a fixed 8 to 12 cards drawn from the whole JD.
 

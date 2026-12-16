@@ -3,10 +3,11 @@ import functools
 import hashlib
 import os
 import time
+from . import open_cards as _open
 from . import validate as _validate
 
 TABS = ("technical", "behavioral", "experience", "company")
-TAB_STATUSES = ("provisioning", "ready", "in_progress", "complete", "submitted", "failed")
+TAB_STATUSES = ("awaiting_focus", "provisioning", "ready", "in_progress", "complete", "submitted", "failed")
 MODES = ("learning", "grill")
 START_STEP = "Getting started"
 MAX_PROGRESS = 99  # 100% is only ever shown once the tab is ready
@@ -189,6 +190,154 @@ def read_backup_cards(user_id: str, session_id: str, tab: str) -> list:
     """Reserve cards stored with a tab (Technical validation uses them). [] when there are none."""
     _check_tab(tab)
     return [c for c in read_session(user_id, session_id).get("backup_cards", []) if c.get("tab") == tab]
+def write_focus_topics(user_id: str, session_id: str, topics: dict) -> None:
+    """Store the pickable topics on the user's own session row, once.
+
+    `if_not_exists` keeps the topics (and so their ids) from the first run when the step reruns, and the
+    call never touches `focus`, so a saved pick survives a rerun. The row must exist and not be deleting.
+    """
+    _check(user_id, session_id)
+    _validate.validate("focus_topics", topics)
+    _table().update_item(
+        Key={"user_id": user_id, "session_id": session_id},
+        UpdateExpression="SET focus_topics = if_not_exists(focus_topics, :t)",
+        ConditionExpression=_ROW_EXISTS,
+        ExpressionAttributeValues={":t": topics},
+    )
+
+
+FOCUS_TABS = ("technical", "behavioral", "experience")
+FOCUS_DEFAULT_COUNT, FOCUS_MIN_COUNT, FOCUS_MAX_COUNT = 10, 4, 24
+# What `use_defaults` stores: no topics and the default count, for each tab the user can pick for. Copy before changing.
+DEFAULT_FOCUS = {tab: {"topic_ids": [], "count": FOCUS_DEFAULT_COUNT} for tab in FOCUS_TABS}
+def set_focus(user_id: str, session_id: str, focus: dict) -> None:
+    """Save the user's pick (`focus{tab: {topic_ids, count}}`) and stamp `focus_chosen_at`.
+    The whole map is replaced, so the caller passes every tab. The row must exist and not be deleting.
+    The pick is written before the build is released, so the build reads it from the row.
+    """
+    _check(user_id, session_id)
+    if set(focus) != set(FOCUS_TABS):
+        raise ValueError("focus must cover technical, behavioral and experience")
+    _table().update_item(
+        Key={"user_id": user_id, "session_id": session_id},
+        UpdateExpression="SET focus = :f, focus_chosen_at = :now, last_active_at = :now",
+        ConditionExpression=_ROW_EXISTS,
+        ExpressionAttributeValues={":f": focus, ":now": _now()},
+    )
+def store_focus_token(user_id: str, session_id: str, token: str) -> None:
+    """Keep the Step Functions task token the build is waiting on. Internal: no response ever carries it."""
+    _check(user_id, session_id)
+    if not isinstance(token, str) or not token.strip():
+        raise ValueError("token is required")
+    _table().update_item(
+        Key={"user_id": user_id, "session_id": session_id},
+        UpdateExpression="SET focus_task_token = :t",
+        ConditionExpression=_ROW_EXISTS,
+        ExpressionAttributeValues={":t": token},
+    )
+def read_focus_token(user_id: str, session_id: str) -> str | None:
+    """The stored task token, or None."""
+    return read_session(user_id, session_id).get("focus_task_token") or None
+def clear_focus_token(user_id: str, session_id: str, token: str | None = None) -> bool:
+    """Remove the task token. With `token` only that value is removed, so a newer token is never wiped.
+    Returns True when a token was removed. A missing or deleting row is a quiet False.
+    """
+    _check(user_id, session_id)
+    kwargs = {}
+    condition = _ROW_EXISTS + " AND attribute_exists(focus_task_token)"
+    if token is not None:
+        condition += " AND focus_task_token = :t"
+        kwargs["ExpressionAttributeValues"] = {":t": token}
+    try:
+        _table().update_item(
+            Key={"user_id": user_id, "session_id": session_id},
+            UpdateExpression="REMOVE focus_task_token",
+            ConditionExpression=condition,
+            **kwargs,
+        )
+    except Exception as exc:
+        if _is_condition_failure(exc):
+            return False
+        raise
+    return True
+def mark_awaiting_focus(user_id: str, session_id: str, tabs: list) -> list:
+    """Move the given tabs from `provisioning` to `awaiting_focus`. Returns the tabs that are now awaiting.
+    A tab already awaiting stays so (a retried step is harmless). A tab in any other status is left alone.
+    """
+    _check(user_id, session_id)
+    awaiting = []
+    for tab in tabs:
+        _check_tab(tab)
+        try:
+            _table().update_item(
+                Key={"user_id": user_id, "session_id": session_id},
+                UpdateExpression="SET tab_status.#t = :a",
+                ConditionExpression=_ROW_EXISTS + " AND tab_status.#t IN (:p, :a)",
+                ExpressionAttributeNames={"#t": tab},
+                ExpressionAttributeValues={":p": "provisioning", ":a": "awaiting_focus"},
+            )
+            awaiting.append(tab)
+        except Exception as exc:
+            if not _is_condition_failure(exc):
+                raise
+    return awaiting
+def release_focus(user_id: str, session_id: str, plan: dict) -> dict:
+    """Start the tabs that were waiting for the pick and return the plan for the build that follows.
+    A planned tab that is `awaiting_focus` goes back to `provisioning` (its percent is kept, its
+    `updated_at` is renewed so the wait is not read as a stall). A planned tab that is still
+    `provisioning` stays planned. Any other planned tab (for example `failed` after the wait expired)
+    drops out of the plan. A session that is gone or deleting plans nothing.
+    """
+    _check(user_id, session_id)
+    session = read_session(user_id, session_id)
+    status = session.get("tab_status") or {}
+    progress = session.get("tab_progress") or {}
+    out = dict(plan)
+    for tab in FOCUS_TABS:
+        if not plan.get(tab):
+            continue
+        current = status.get(tab)
+        if current == "awaiting_focus":
+            have = progress.get(tab) or {}
+            value = {"percent": have.get("percent", 0), "step": have.get("step", START_STEP), "updated_at": _now()}
+            try:
+                _update_with_progress(
+                    Key={"user_id": user_id, "session_id": session_id},
+                    UpdateExpression="SET tab_status.#t = :p, tab_progress.#t = :v REMOVE focus_task_token",
+                    ConditionExpression=_ROW_EXISTS + " AND tab_status.#t = :a",
+                    ExpressionAttributeNames={"#t": tab},
+                    ExpressionAttributeValues={":p": "provisioning", ":a": "awaiting_focus", ":v": value},
+                )
+            except Exception as exc:
+                if not _is_condition_failure(exc):
+                    raise
+                out[tab] = False
+        elif current != "provisioning":
+            out[tab] = False
+    if session:
+        clear_focus_token(user_id, session_id)
+    return out
+def expire_focus(user_id: str, session_id: str) -> list:
+    """The wait ended with no pick: every `awaiting_focus` tab becomes `failed` and the token is dropped.
+    Returns the tabs that were failed. The retry route works on them as it does on any failed tab.
+    """
+    _check(user_id, session_id)
+    failed = []
+    for tab in FOCUS_TABS:
+        try:
+            _table().update_item(
+                Key={"user_id": user_id, "session_id": session_id},
+                UpdateExpression="SET tab_status.#t = :f",
+                ConditionExpression=_ROW_EXISTS + " AND tab_status.#t = :a",
+                ExpressionAttributeNames={"#t": tab},
+                ExpressionAttributeValues={":a": "awaiting_focus", ":f": "failed"},
+            )
+            failed.append(tab)
+        except Exception as exc:
+            if not _is_condition_failure(exc):
+                raise
+    clear_focus_token(user_id, session_id)
+    return failed
 def set_tab_status(user_id: str, session_id: str, tab: str, status: str) -> None:
     """Set one tab's status on an existing session row."""
     _check(user_id, session_id)
@@ -231,6 +380,62 @@ def begin_tab(user_id: str, session_id: str, tab: str) -> bool:
             return False
         raise
     return True
+
+
+REBUILD_TRIES = 3
+
+
+def begin_rebuild(user_id: str, session_id: str, tab: str) -> bool:
+    """Start a one-tab rebuild after a focus or count change. Returns True when the tab should be built.
+    A `ready` or `in_progress` tab drops its open cards (see open_cards.is_open) and, for Technical, its reserve cards.
+    Answered cards and their attempts stay. The tab goes to `provisioning` at 0%. The write is conditional on the
+    card list read, so an answer given in between makes it read again (up to REBUILD_TRIES times). A tab that is
+    already `provisioning` is left as it is and built (this step ran twice). Any other status returns False.
+    """
+    _check(user_id, session_id)
+    _check_tab(tab)
+    for _ in range(REBUILD_TRIES):
+        session = read_session(user_id, session_id)
+        if not session:
+            return False
+        current = (session.get("tab_status") or {}).get(tab)
+        if current == "provisioning":
+            return True
+        if current not in ("ready", "in_progress"):
+            return False
+        old = session.get("flashcards") or []
+        applied = _open.applied_card_ids(session)
+        kept = [c for c in old if not (c.get("tab") == tab and _open.is_open(c, applied))]
+        update = "SET flashcards = :new, tab_status.#t = :p, tab_progress.#t = :start"
+        values = {
+            ":new": kept,
+            ":old": old,
+            ":p": "provisioning",
+            ":start": {"percent": 0, "step": START_STEP, "updated_at": _now()},
+            ":ready": "ready",
+            ":prog": "in_progress",
+        }
+        condition = _ROW_EXISTS + " AND flashcards = :old AND tab_status.#t IN (:ready, :prog)"
+        backups = session.get("backup_cards")
+        if backups:
+            update += ", backup_cards = :backups"
+            condition += " AND backup_cards = :oldbackups"
+            values[":backups"] = [c for c in backups if c.get("tab") != tab]
+            values[":oldbackups"] = backups
+        try:
+            _update_with_progress(
+                Key={"user_id": user_id, "session_id": session_id},
+                UpdateExpression=update,
+                ConditionExpression=condition,
+                ExpressionAttributeNames={"#t": tab},
+                ExpressionAttributeValues=values,
+            )
+        except Exception as exc:
+            if _is_condition_failure(exc):
+                continue
+            raise
+        return True
+    return False
 
 
 def set_progress(user_id: str, session_id: str, tab: str, percent: int, step: str) -> bool:

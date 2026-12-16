@@ -15,11 +15,14 @@ import type {
   TabStatus,
   TrendPoint,
 } from "../api/types";
-import { TABS, isTab } from "../api/types";
+import { FOCUS_TABS, TABS, isFocusTab, isTab } from "../api/types";
+import type { FocusPick, FocusTab } from "../api/types";
 import {
   FIXTURE_CARDS,
+  FIXTURE_FOCUS_TOPICS,
   FIXTURE_GRADES,
   FIXTURE_SESSIONS,
+  FOCUS_SESSION,
   FOLLOW_UP,
   NULL_GRADE,
   type FixtureCard,
@@ -60,7 +63,21 @@ interface MockSession extends FixtureSession {
   evaluations: Record<string, StoredEvaluation[]>;
   index_version: number;
   pending_index_version?: number;
+  /** Like SessionState.focus. Missing means the defaults. */
+  focus?: Record<FocusTab, FocusPick>;
+  focusChosen: boolean;
+  /** Like focus_task_token being stored: the build waits and can be released. */
+  focusToken: boolean;
 }
+
+const FOCUS_MIN = 4;
+const FOCUS_MAX = 24;
+const FOCUS_DEFAULT = 10;
+const defaultFocus = (): Record<FocusTab, FocusPick> => ({
+  technical: { topic_ids: [], count: FOCUS_DEFAULT },
+  behavioral: { topic_ids: [], count: FOCUS_DEFAULT },
+  experience: { topic_ids: [], count: FOCUS_DEFAULT },
+});
 
 const OPEN = ["not_started", "in_progress"];
 
@@ -107,7 +124,10 @@ export function createMockServer(scenario: string = "ready") {
   const sessions: MockSession[] =
     scenario === "empty"
       ? []
-      : FIXTURE_SESSIONS.map((s) => ({
+      : [
+          ...(scenario.startsWith("focus") ? [FOCUS_SESSION] : []),
+          ...FIXTURE_SESSIONS,
+        ].map((s) => ({
           ...s,
           tab_status: { ...s.tab_status },
           // Tabs still being built start a little way in, and fresh, so they are not stalled.
@@ -125,6 +145,11 @@ export function createMockServer(scenario: string = "ready") {
           attempts: {},
           evaluations: {},
           index_version: 1,
+          focusChosen: s.session_id !== FOCUS_SESSION.session_id,
+          // `focus-pending`: the topics are still loading until the test calls focusReady.
+          focusToken:
+            s.session_id === FOCUS_SESSION.session_id &&
+            scenario !== "focus-pending",
         }));
   /** The newest ready resume index, like UserProfile.indexed_version. */
   let latestIndex = 1;
@@ -132,6 +157,8 @@ export function createMockServer(scenario: string = "ready") {
   let nextGrade: "ok" | "fail" = "ok";
   /** What the next retry request gets: started, "not failed any more" (409) or a server error. */
   let nextRetry: "ok" | "conflict" | "error" = "ok";
+  /** What the next focus PATCH gets after validation. */
+  let nextFocus: "ok" | "error" = "ok";
   /** When set, the next grade is stored but its event is never sent, like a dropped socket. */
   let dropGradeEvent = false;
   // The user's GradingHistory, oldest first. Kept in sessionStorage so it survives a page
@@ -461,6 +488,152 @@ export function createMockServer(scenario: string = "ready") {
     });
   }
 
+  /** Build a tab in the background like a ProvisionSession run: stages, then ready. */
+  function buildLater(session: MockSession, tab: Tab, keepAnswered: boolean) {
+    session.tab_status[tab] = "provisioning";
+    session.progress[tab] = {
+      percent: 0,
+      step: "Getting started",
+      updated_at: nowIso(),
+    };
+    STAGES.forEach(([percent, step], i) =>
+      setTimeout(() => setProgress(session, tab, percent, step), 150 * (i + 1)),
+    );
+    setTimeout(() => {
+      if (!keepAnswered) {
+        buildTab(session, tab);
+      } else {
+        // Like begin_rebuild: answered cards stay, unanswered ones are replaced, new ids do not collide.
+        emit({
+          type: "tab_progress",
+          session_id: session.session_id,
+          tab,
+          percent: 100,
+          step: "Ready",
+        });
+        delete session.progress[tab];
+        const answered = session.cards.filter(
+          (c) =>
+            c.tab === tab && (session.evaluations[c.card_id] ?? []).length > 0,
+        );
+        session.cards = session.cards.filter(
+          (c) => c.tab !== tab || answered.includes(c),
+        );
+        const round = ++counter;
+        session.cards.push(
+          ...FIXTURE_CARDS[tab].map((c) => ({
+            ...c,
+            card_id: `${c.card_id}-r${round}`,
+            tab,
+            status: "not_started" as const,
+            hint_used: false,
+          })),
+        );
+        session.tab_status[tab] = answered.length ? "in_progress" : "ready";
+      }
+      emit({ type: "tab_ready", session_id: session.session_id, tab });
+    }, 600);
+  }
+
+  /** Like patch_session with `focus` or `use_defaults`. */
+  function patchFocus(
+    session: MockSession,
+    body: { focus?: unknown; use_defaults?: unknown },
+  ) {
+    const bad = (error: string) =>
+      HttpResponse.json({ error }, { status: 400 });
+    const conflict = (error: string) =>
+      HttpResponse.json({ error }, { status: 409 });
+    if ("use_defaults" in body && body.use_defaults !== true)
+      return bad("use_defaults must be true");
+    if ("use_defaults" in body && "focus" in body)
+      return bad("use_defaults cannot be combined with focus");
+    const saved = session.focus ?? defaultFocus();
+    let focus: Record<FocusTab, FocusPick>;
+    if (body.use_defaults === true) {
+      focus = defaultFocus();
+    } else {
+      const raw = body.focus;
+      if (!raw || typeof raw !== "object" || Array.isArray(raw))
+        return bad("focus must be an object with at least one tab");
+      const entries = Object.entries(raw as Record<string, unknown>);
+      if (entries.length === 0)
+        return bad("focus must be an object with at least one tab");
+      focus = { ...saved };
+      for (const [tab, pick] of entries) {
+        if (!isFocusTab(tab))
+          return bad("focus tabs are technical, behavioral and experience");
+        const { topic_ids: ids, count } = (pick ?? {}) as {
+          topic_ids?: unknown;
+          count?: unknown;
+        };
+        if (
+          !Array.isArray(ids) ||
+          !ids.every((x) => typeof x === "string") ||
+          new Set(ids).size !== ids.length
+        )
+          return bad(
+            `focus.${tab}.topic_ids must be a list of distinct topic ids`,
+          );
+        if (
+          typeof count !== "number" ||
+          !Number.isInteger(count) ||
+          count < FOCUS_MIN ||
+          count > FOCUS_MAX
+        )
+          return bad(
+            `focus.${tab}.count must be a whole number from ${FOCUS_MIN} to ${FOCUS_MAX}`,
+          );
+        const known = new Set(FIXTURE_FOCUS_TOPICS[tab].map((x) => x.topic_id));
+        if (!ids.every((x) => known.has(x)))
+          return bad(`focus.${tab} has a topic that is not in this session`);
+        focus[tab] = { topic_ids: [...ids], count };
+      }
+    }
+    if (nextFocus === "error") {
+      nextFocus = "ok";
+      return HttpResponse.json({ error: "internal error" }, { status: 500 });
+    }
+    const awaiting = FOCUS_TABS.some(
+      (t) => session.tab_status[t] === "awaiting_focus",
+    );
+    if (awaiting) {
+      if (!session.focusToken)
+        return conflict("the topics are still loading, try again in a moment");
+      session.focus = focus;
+      session.focusChosen = true;
+      session.focusToken = false;
+      session.last_active_at = nowIso();
+      FOCUS_TABS.forEach((t) => buildLater(session, t, false));
+      return HttpResponse.json({ session_id: session.session_id });
+    }
+    const answered = (tab: Tab) =>
+      session.cards.filter(
+        (c) =>
+          c.tab === tab && (session.evaluations[c.card_id] ?? []).length > 0,
+      ).length;
+    const rebuild: FocusTab[] = [];
+    for (const t of FOCUS_TABS) {
+      const same =
+        saved[t].count === focus[t].count &&
+        saved[t].topic_ids.join() === focus[t].topic_ids.join();
+      const status = session.tab_status[t];
+      if (same || status === "failed") continue;
+      if (status !== "ready" && status !== "in_progress")
+        return conflict(
+          `the ${t} tab cannot be changed while it is ${status ?? "not built"}`,
+        );
+      if (focus[t].count - answered(t) > 0) rebuild.push(t);
+    }
+    session.focus = focus;
+    session.last_active_at = nowIso();
+    rebuild.forEach((t) => buildLater(session, t, true));
+    return HttpResponse.json({
+      session_id: session.session_id,
+      rebuilding: rebuild,
+    });
+  }
+
   const handlers = [
     link.addEventListener("connection", () => {}),
 
@@ -538,6 +711,9 @@ export function createMockServer(scenario: string = "ready") {
         cards: [],
         attempts: {},
         evaluations: {},
+        // The mock's new sessions skip the focus wait, so the older build flows stay as they were.
+        focusChosen: true,
+        focusToken: false,
       };
       sessions.push(created);
       // Like ProvisionSession once the JD is indexed: every tab moves through the first stages.
@@ -575,9 +751,19 @@ export function createMockServer(scenario: string = "ready") {
       const body = (await request.json()) as {
         mode?: unknown;
         title?: unknown;
+        focus?: unknown;
+        use_defaults?: unknown;
       };
       const bad = (error: string) =>
         HttpResponse.json({ error }, { status: 400 });
+      if ("focus" in body || "use_defaults" in body) {
+        if (!session)
+          return HttpResponse.json(
+            { error: "session not found" },
+            { status: 404 },
+          );
+        return patchFocus(session, body);
+      }
       if (body.mode === undefined && body.title === undefined)
         return bad("send a mode or a title");
       if (
@@ -634,6 +820,32 @@ export function createMockServer(scenario: string = "ready") {
         { session_id: gone!.session_id, status: "deleting" },
         { status: 202 },
       );
+    }),
+    // Like get_focus: topics without sources, the saved pick and the limits. Never the task token.
+    http.get(`${API}/sessions/:id/focus`, ({ params }) => {
+      const session = find(params.id);
+      if (!session)
+        return HttpResponse.json(
+          { error: "session not found" },
+          { status: 404 },
+        );
+      const saved = session.focus ?? defaultFocus();
+      const waiting =
+        FOCUS_TABS.some((t) => session.tab_status[t] === "awaiting_focus") &&
+        session.focusToken;
+      return HttpResponse.json({
+        status: session.focusChosen
+          ? "chosen"
+          : waiting
+            ? "awaiting_focus"
+            : "not_ready",
+        topics: FIXTURE_FOCUS_TOPICS,
+        selected: Object.fromEntries(
+          FOCUS_TABS.map((t) => [t, saved[t].topic_ids]),
+        ),
+        counts: Object.fromEntries(FOCUS_TABS.map((t) => [t, saved[t].count])),
+        defaults: { count: FOCUS_DEFAULT, min: FOCUS_MIN, max: FOCUS_MAX },
+      });
     }),
     http.get(`${API}/sessions/:id/tabs/:tab/cards`, ({ params, request }) => {
       const session = find(params.id);
@@ -955,6 +1167,18 @@ export function createMockServer(scenario: string = "ready") {
     setNextRetry(result: "ok" | "conflict" | "error") {
       nextRetry = result;
     },
+    /** The topics are stored and the build waits: like store_focus_token, then `focus_ready`. */
+    focusReady(sessionId: string) {
+      const session = find(sessionId);
+      if (!session) throw new Error(`no session ${sessionId}`);
+      session.focusToken = true;
+      emit({ type: "focus_ready", session_id: sessionId });
+    },
+    /** The next valid focus PATCH answers 500. */
+    failNextFocus() {
+      nextFocus = "error";
+    },
+    focusOf: (sessionId: string) => find(sessionId)?.focus ?? null,
     /** Finish building a tab: add its cards, set it ready and send `tab_ready`. */
     markReady(sessionId: string, tab: Tab) {
       const session = find(sessionId);

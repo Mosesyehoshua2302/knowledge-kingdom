@@ -16,7 +16,7 @@ from pathlib import Path
 
 from agents.shared import state
 from agents.shared.model import BedrockModel
-from agents.shared.specialist import Specialist, SpecialistError, order_key
+from agents.shared.specialist import Specialist, SpecialistError, batch_spec, card_count, focus_labels, focus_sources, trim_chunks
 
 from .tools import Context, ExperienceTools
 
@@ -33,6 +33,13 @@ class ExperienceAuditor(Specialist):
 
 
 def _gather(tools: ExperienceTools, brief: dict) -> dict[str, str]:
+    """The user's focus topics first (label queries, then their source chunks), then the claims and general queries.
+    The source chunks are kept through the MAX_CHUNKS cut."""
+    for label in focus_labels(brief):
+        tools.retrieve_resume(label)
+    sources = focus_sources(brief)
+    for chunk_id in sources:
+        tools.fetch_resume_chunk(chunk_id)
     for point in brief.get("verification_points") or []:
         claim = point.get("claim") if isinstance(point, dict) else None
         if isinstance(claim, str) and claim.strip():
@@ -40,11 +47,10 @@ def _gather(tools: ExperienceTools, brief: dict) -> dict[str, str]:
     for query in GENERAL_QUERIES:
         tools.retrieve_resume(query)
     # Verification points are cited first by the model; the rest fill in by chunk order.
-    ids = sorted(tools.retrieved, key=order_key)[:MAX_CHUNKS]
-    return {cid: tools.retrieved[cid] for cid in ids}
+    return trim_chunks(tools.retrieved, sources, MAX_CHUNKS)
 
 
-def run_generate(ctx: Context, brief: dict, model, retriever=None) -> dict:
+def run_generate(ctx: Context, brief: dict, model, retriever=None, batch=None) -> dict:
     tools = ExperienceTools(ctx, retriever)
     try:
         chunks = _gather(tools, brief)
@@ -53,7 +59,7 @@ def run_generate(ctx: Context, brief: dict, model, retriever=None) -> dict:
     if not chunks:
         return {"error": "resume not found or empty for this index version"}
     try:
-        return {"cards": ExperienceAuditor(model).generate_cards(brief, chunks)}
+        return {"cards": ExperienceAuditor(model).generate_with_backups(brief, chunks, batch)[0]}
     except SpecialistError as exc:
         return {"error": str(exc)}
     except Exception as exc:
@@ -99,7 +105,12 @@ def handler(event: dict, model=None, retriever=None) -> dict:
         brief = event.get("brief")
         if not isinstance(brief, dict):
             return {"error": "brief is required"}
-        return run_generate(ctx, brief, model, retriever)
+        try:
+            card_count(brief)
+            batch = batch_spec(event.get("batch"))
+        except ValueError as exc:
+            return {"error": str(exc)}
+        return run_generate(ctx, brief, model, retriever, batch)
     card, transcript = event.get("card"), event.get("transcript")
     if not isinstance(card, dict):
         return {"error": "card is required"}

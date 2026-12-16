@@ -2,18 +2,18 @@
 
 One spec per build step from `.kiro/steering/structure.md`. Each folder has `requirements.md`, `design.md` and `tasks.md`. Work them in order; the "Needs" column lists hard dependencies.
 
-| #   | Spec                             | Needs                 | Delivers                                                                                                |
-| --- | -------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------- |
-| 01  | `01-infrastructure`              | none                  | CDK app: Cognito, DynamoDB, S3, KMS, Knowledge Base, API Gateway shell                                  |
-| 02  | `02-ingestion-indexing`          | 01                    | Resume/JD upload, chunking, versioned index, two-version retention                                      |
-| 03  | `03-profiler-agent`              | 01, 02                | Profiler on AgentCore, gap analysis schema and validator                                                |
-| 04  | `04-router-provisioning`         | 03                    | Router, Step Functions parallel provisioning, tab status, WebSocket notifications                       |
-| 05  | `05-experience-auditor-contract` | 04                    | Shared Specialist Contract, Flashcard and Evaluation schemas, Experience Auditor (first end-to-end tab) |
-| 06  | `06-voice-answer-loop`           | 05                    | Record, S3, Transcribe, evaluate, state update, Polly, adaptive difficulty, hints, modes                |
-| 07  | `07-frontend`                    | 04, 06 (API contract) | Tabbed flashcard UI, mode toggle, hint button, notifications                                            |
-| 08  | `08-specialists-and-grading`     | 05, 06                | Technical, Behavioral, Company Researcher, Grading Agent, Results view                                  |
-| 09  | `09-history-reindex-isolation`   | 02, 08                | Session history, re-index refresh prompt, deletion, tenant-isolation tests, guardrails                  |
-| 10  | `10-focus-topics-and-card-count` | 03, 04, 05, 08 | Planned. Pick focus topics per tab from the Profiler output and a card count per tab (4 to 24) before Technical, Behavioral and Experience build |
+| #   | Spec                             | Needs                 | Delivers                                                                                                                                                         |
+| --- | -------------------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 01  | `01-infrastructure`              | none                  | CDK app: Cognito, DynamoDB, S3, KMS, Knowledge Base, API Gateway shell                                                                                           |
+| 02  | `02-ingestion-indexing`          | 01                    | Resume/JD upload, chunking, versioned index, two-version retention                                                                                               |
+| 03  | `03-profiler-agent`              | 01, 02                | Profiler on AgentCore, gap analysis schema and validator                                                                                                         |
+| 04  | `04-router-provisioning`         | 03                    | Router, Step Functions parallel provisioning, tab status, WebSocket notifications                                                                                |
+| 05  | `05-experience-auditor-contract` | 04                    | Shared Specialist Contract, Flashcard and Evaluation schemas, Experience Auditor (first end-to-end tab)                                                          |
+| 06  | `06-voice-answer-loop`           | 05                    | Record, S3, Transcribe, evaluate, state update, Polly, adaptive difficulty, hints, modes                                                                         |
+| 07  | `07-frontend`                    | 04, 06 (API contract) | Tabbed flashcard UI, mode toggle, hint button, notifications                                                                                                     |
+| 08  | `08-specialists-and-grading`     | 05, 06                | Technical, Behavioral, Company Researcher, Grading Agent, Results view                                                                                           |
+| 09  | `09-history-reindex-isolation`   | 02, 08                | Session history, re-index refresh prompt, deletion, tenant-isolation tests, guardrails                                                                           |
+| 10  | `10-focus-topics-and-card-count` | 03, 04, 05, 08        | Built, not yet deployed. Pick focus topics per tab from the Profiler output and a card count per tab (4 to 24) before Technical, Behavioral and Experience build |
 
 Step 07 can start once the API paths in `tech.md` section 2.4 are stubbed; it does not need 05 or 06 finished.
 

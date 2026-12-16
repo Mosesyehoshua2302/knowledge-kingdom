@@ -95,6 +95,24 @@ export interface Error {
   error: string;
 }
 
+// focus_topics.schema.json
+export type FocusTopicList = {
+  topic_id: string;
+  label: string;
+  kind: "gap" | "skill" | "competency" | "claim";
+  critical: boolean;
+  /**
+   * @minItems 1
+   */
+  sources: [string, ...string[]];
+}[];
+
+export interface FocusTopics {
+  technical: FocusTopicList;
+  behavioral: FocusTopicList;
+  experience: FocusTopicList;
+}
+
 // grade.schema.json
 export type Score = number | null;
 

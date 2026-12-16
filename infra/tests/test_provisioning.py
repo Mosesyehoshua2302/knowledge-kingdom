@@ -45,23 +45,50 @@ def test_plan_comes_first_then_profile_only_when_needed_then_one_parallel(defini
     assert choice["Choices"] == [{"Variable": "$.plan.profile", "BooleanEquals": True, "Next": "Profile"}]
     assert choice["Default"] == "ReportProfiled"
     assert states["Profile"]["Next"] == "ReportProfiled"
-    assert states["ReportProfiled"]["Next"] == "BuildTabs"
+    assert states["ReportProfiled"]["Next"] == "BuildTopics"
+    assert states["BuildTopics"]["Next"] == "BuildCompanyAndWait"
+    assert states["BuildCompanyAndWait"]["Next"] == "ReleaseFocus"
+    assert states["ReleaseFocus"]["Next"] == "BuildFocusTabs"
     assert states["PlanTabs"]["Catch"][0]["Next"] == "MarkAllFailed"
-    parallel = definition["States"]["BuildTabs"]
-    assert parallel["Type"] == "Parallel"
-    assert len(parallel["Branches"]) == 3
+    for name, branches in (("BuildCompanyAndWait", 2), ("BuildFocusTabs", 3)):
+        assert states[name]["Type"] == "Parallel"
+        assert len(states[name]["Branches"]) == branches
 
 
-def test_behavioral_follows_company_in_the_same_branch(definition):
-    branches = definition["States"]["BuildTabs"]["Branches"]
-    names = [set(b["States"]) for b in branches]
-    company = next(n for n in names if "WriteCompany" in n)
-    assert "AssignBehavioral" in company and "WriteBehavioral" in company
-    company_branch = definition["States"]["BuildTabs"]["Branches"][0]["States"]
-    assert company_branch["WriteCompany"]["Next"] == "ShouldBuildBehavioral"
-    assert company_branch["SkipCompany"]["Next"] == "ShouldBuildBehavioral"
-    for other in (n for n in names if n is not company):
-        assert "AssignBehavioral" not in other
+def test_behavioral_builds_in_the_stage_after_company(definition):
+    first = [set(b["States"]) for b in definition["States"]["BuildCompanyAndWait"]["Branches"]]
+    second = [set(b["States"]) for b in definition["States"]["BuildFocusTabs"]["Branches"]]
+    assert any("WriteCompany" in n for n in first)
+    assert not any(n & {"AssignBehavioral", "AssignTechnical", "AssignExperience"} for n in first)
+    for tab in ("Behavioral", "Technical", "Experience"):
+        assert sum(f"Write{tab}" in n for n in second) == 1
+    assert not any("WriteCompany" in n for n in second)
+def test_the_focus_wait_holds_the_three_tabs_while_company_builds(definition):
+    company, wait = definition["States"]["BuildCompanyAndWait"]["Branches"]
+    assert wait["StartAt"] == "MarkAwaitingFocus"
+    states = wait["States"]
+    assert states["MarkAwaitingFocus"]["Parameters"]["plan.$"] == "$.plan"
+    assert states["MarkAwaitingFocus"]["ResultPath"] == "$.focus_gate"
+    assert states["MarkAwaitingFocus"]["Next"] == "ShouldWaitForFocus"
+    gate = states["ShouldWaitForFocus"]
+    assert gate["Choices"] == [{"Variable": "$.focus_gate.wait", "BooleanEquals": True, "Next": "WaitForFocus"}]
+    assert gate["Default"] == "NoFocusWait"
+    waiting = states["WaitForFocus"]
+    assert waiting["Resource"].endswith(":lambda:invoke.waitForTaskToken")
+    assert waiting["Parameters"]["Payload"]["token.$"] == "$$.Task.Token"
+    assert waiting["TimeoutSeconds"] == 7 * 24 * 3600
+    assert waiting["ResultPath"] is None
+    # A timeout is never retried, and any error ends the wait with the tabs failed.
+    assert "States.Timeout" not in waiting["Retry"][0]["ErrorEquals"]
+    assert [c["Next"] for c in waiting["Catch"]] == ["ExpireFocus"]
+    assert states["ExpireFocus"].get("End") or states["ExpireFocus"]["Catch"][0]["Next"] == "GiveUpExpire"
+    assert states["NoFocusWait"].get("End") is True
+    assert "WriteCompany" in company["States"]
+def test_release_recomputes_the_plan_for_the_three_tabs(definition):
+    release = definition["States"]["ReleaseFocus"]
+    assert release["ResultPath"] == "$.plan"
+    assert release["Parameters"]["plan.$"] == "$.plan"
+    assert release["Catch"][0]["Next"] == "MarkAllFailed"
 
 
 def test_each_tab_is_built_only_when_the_plan_says_so(definition):
@@ -88,11 +115,34 @@ def test_each_specialist_runs_after_a_router_assign_and_before_a_write(definitio
         assert assign["Parameters"]["payload"]["action"] == "assign"
         assert assign["Next"] == f"ReportAssigned{pascal}"
         reported = next(s for n, s in _walk(definition) if n == f"ReportAssigned{pascal}")
-        assert reported["Next"] == f"Run{pascal}"
         run = next(s for n, s in _walk(definition) if n == f"Run{pascal}")
-        assert run["Next"] == f"ReportGenerated{pascal}"
         generated = next(s for n, s in _walk(definition) if n == f"ReportGenerated{pascal}")
         assert generated["Next"] == f"Write{pascal}"
+        if tab == "company":
+            assert reported["Next"] == f"Run{pascal}"
+            assert run["Next"] == f"ReportGenerated{pascal}"
+        else:
+            # Batched tabs plan first, and the loop (see test_batch_loop_runs_until_no_batches_are_left) ends at ReportGenerated.
+            assert reported["Next"] == f"PlanBatches{pascal}"
+            assert run["Next"] == f"Accumulate{pascal}"
+
+
+def test_batch_loop_runs_until_no_batches_are_left(definition):
+    states = dict(_walk(definition))
+    for tab in ("Technical", "Behavioral", "Experience"):
+        assert states[f"PlanBatches{tab}"]["Next"] == f"Run{tab}"
+        assert states[f"PlanBatches{tab}"]["ResultPath"] == "$.batch_state"
+        assert states[f"Accumulate{tab}"]["ResultPath"] == "$.batch_state"
+        assert states[f"Accumulate{tab}"]["Next"] == f"MoreBatches{tab}"
+        more = states[f"MoreBatches{tab}"]
+        assert more["Type"] == "Choice"
+        assert more["Choices"] == [{"Variable": "$.batch_state.more", "BooleanEquals": True, "Next": f"ReportBatch{tab}"}]
+        assert more["Default"] == f"ReportGenerated{tab}"
+        assert states[f"ReportBatch{tab}"]["Next"] == f"Run{tab}"
+        assert states[f"Run{tab}"]["Parameters"]["payload"]["batch.$"] == "$.batch_state.batch"
+        # One WriteTab, after the loop, with every card.
+        assert states[f"Write{tab}"]["Parameters"]["result"]["cards.$"] == "$.batch_state.cards"
+    assert "PlanBatchesCompany" not in states
 
 
 def test_progress_reports_never_fail_the_run_or_mark_a_tab_failed(definition):
@@ -126,7 +176,8 @@ def test_retry_only_covers_throttling_and_timeouts(definition):
         retries = state.get("Retry", [])
         assert len(retries) == 1, name
         rule = retries[0]
-        assert rule["ErrorEquals"] == RETRY_ERRORS
+        # The focus wait is the one task whose timeout is final: the user did not answer.
+        assert rule["ErrorEquals"] == [e for e in RETRY_ERRORS if e != "States.Timeout" or name != "WaitForFocus"]
         assert "States.ALL" not in rule["ErrorEquals"]
         assert rule["MaxAttempts"] == 2
         assert rule["BackoffRate"] == 2
@@ -138,9 +189,10 @@ def test_every_task_has_a_timeout(definition):
 
 
 def test_a_failed_branch_ends_without_failing_the_parallel(definition):
-    for branch in definition["States"]["BuildTabs"]["Branches"]:
-        fails = [n for n, s in branch["States"].items() if s["Type"] == "Fail"]
-        assert fails == []
+    for stage in ("BuildCompanyAndWait", "BuildFocusTabs"):
+        for branch in definition["States"][stage]["Branches"]:
+            fails = [n for n, s in branch["States"].items() if s["Type"] == "Fail"]
+            assert fails == []
     for name, state in _walk(definition):
         if name.startswith("MarkFailed"):
             assert state["Parameters"]["status"] == "failed"
@@ -148,11 +200,12 @@ def test_a_failed_branch_ends_without_failing_the_parallel(definition):
 
 
 def test_a_failed_tab_marks_only_itself_and_the_branch_goes_on(definition):
-    states = definition["States"]["BuildTabs"]["Branches"][0]["States"]
+    states = definition["States"]["BuildCompanyAndWait"]["Branches"][0]["States"]
     assert states["MarkFailedCompany"]["Parameters"]["tabs"] == ["company"]
-    assert states["MarkFailedCompany"]["Next"] == "ShouldBuildBehavioral"
-    assert states["GiveUpCompany"]["Next"] == "ShouldBuildBehavioral"
-    assert states["MarkFailedBehavioral"]["Parameters"]["tabs"] == ["behavioral"]
+    assert states["MarkFailedCompany"]["Catch"][0]["Next"] == "GiveUpCompany"
+    assert states["GiveUpCompany"].get("End") is True
+    behavioral = next(b for b in definition["States"]["BuildFocusTabs"]["Branches"] if "WriteBehavioral" in b["States"])
+    assert behavioral["States"]["MarkFailedBehavioral"]["Parameters"]["tabs"] == ["behavioral"]
     for name, state in _walk(definition):
         if name.startswith("MarkFailed"):
             assert len(state["Parameters"]["tabs"]) == 1, name
@@ -168,7 +221,7 @@ def test_profile_failure_marks_all_four_tabs_then_fails(definition):
 def test_scope_ids_come_from_the_execution_input_only(definition):
     for name, state in _tasks(definition):
         params = state["Parameters"]
-        payload = params.get("payload", params)
+        payload = params.get("payload", params.get("Payload", params))
         assert payload["user_id.$"] == "$.user_id", name
         assert payload["session_id.$"] == "$.session_id", name
 
@@ -182,18 +235,25 @@ def test_state_machine_logs_everything_to_an_encrypted_group_and_traces(template
     t.has_resource_properties("AWS::Logs::LogGroup", {"KmsKeyId": Match.any_value()})
 
 
-def test_five_functions_share_the_provision_role(templates):
+def test_twelve_functions_share_the_provision_role(templates):
     t = templates["provisioning"]
     functions = t.find_resources("AWS::Lambda::Function")
-    assert len(functions) == 5
+    assert len(functions) == 12
     roles = {json.dumps(f["Properties"]["Role"], sort_keys=True) for f in functions.values()}
     assert len(roles) == 1
     handlers = sorted(f["Properties"]["Handler"] for f in functions.values())
     assert handlers == [
+        "provisioning.handlers.accumulate_batch",
+        "provisioning.handlers.build_topics",
+        "provisioning.handlers.expire_focus",
         "provisioning.handlers.invoke_agent",
+        "provisioning.handlers.mark_awaiting_focus",
         "provisioning.handlers.mark_tab",
+        "provisioning.handlers.plan_batches",
         "provisioning.handlers.plan_tabs",
+        "provisioning.handlers.release_focus",
         "provisioning.handlers.report_progress",
+        "provisioning.handlers.store_focus_token",
         "provisioning.handlers.write_tab",
     ]
 
@@ -289,6 +349,33 @@ def test_flag_parsing():
     from config import _flag
     assert [_flag(v) for v in (True, "true", "1", "on", "yes")] == [True] * 5
     assert [_flag(v) for v in (False, "false", "0", "", None)] == [False] * 5
+def _statements(template, role_prefix):
+    out = []
+    for lid, res in template.find_resources("AWS::IAM::Policy").items():
+        roles = [r.get("Ref", "") for r in res["Properties"].get("Roles", []) if isinstance(r, dict)]
+        if any(r.startswith(role_prefix) for r in roles):
+            out += _as_list(res["Properties"]["PolicyDocument"]["Statement"])
+    return out
+def test_focus_route_is_read_only_with_its_own_tenant_role(templates):
+    t = templates["api"]
+    methods = t.find_resources("AWS::ApiGateway::Method")
+    gets = [m for m in methods.values() if m["Properties"]["HttpMethod"] == "GET" and "GetFocusFn" in json.dumps(m["Properties"]["Integration"])]
+    assert len(gets) == 1 and gets[0]["Properties"]["AuthorizationType"] == "COGNITO_USER_POOLS"
+    tenant = _statements(t, "FocusReadTenantRole")
+    dynamo = [s for s in tenant if any(a.startswith("dynamodb:") for a in _as_list(s["Action"]))]
+    assert [_as_list(s["Action"]) for s in dynamo] == [["dynamodb:GetItem"]]
+    assert dynamo[0]["Condition"]["ForAllValues:StringEquals"]["dynamodb:LeadingKeys"] == [tenancy.TENANT_TAG]
+    fn = next(f for lid, f in t.find_resources("AWS::Lambda::Function").items() if lid.startswith("GetFocusFn"))
+    assert fn["Properties"]["Handler"] == "provisioning.handlers.get_focus"
+def test_patch_role_can_release_a_waiting_build_and_start_a_rebuild_and_nothing_else_on_step_functions(templates):
+    statements = _statements(templates["api"], "SessionPatchRole")
+    states = [s for s in statements if any(a.startswith("states:") for a in _as_list(s["Action"]))]
+    # The action has no resource type (AWS Service Authorization Reference), so the resource is "*".
+    by_action = {tuple(_as_list(s["Action"])): s["Resource"] for s in states}
+    assert set(by_action) == {("states:SendTaskSuccess",), ("states:StartExecution",)}
+    assert by_action[("states:SendTaskSuccess",)] == "*"
+    # A rebuild starts one run of ProvisionSession, so the grant names that machine only.
+    assert "ProvisionSession" in json.dumps(by_action[("states:StartExecution",)]) and by_action[("states:StartExecution",)] != "*"
 def test_patch_route_and_websocket_handlers_are_wired(templates):
     api = templates["api"]
     methods = api.find_resources("AWS::ApiGateway::Method")
@@ -316,7 +403,8 @@ def validating():
 def test_validation_off_has_none_of_the_validation_states(templates, definition):
     names = {n for n, _ in _walk(definition)}
     assert not names & set(VALIDATION_STATES)
-    assert definition["TimeoutSeconds"] == 1800
+    # 30 minutes of building plus the 7 day wait for the user's focus pick.
+    assert definition["TimeoutSeconds"] == 1800 + 7 * 24 * 3600
     fns = templates["provisioning"].find_resources("AWS::Lambda::Function")
     assert not [lid for lid in fns if lid.startswith(("InvokeValidationFn", "ApplyValidationFn"))]
 
@@ -357,7 +445,7 @@ def test_validation_timeouts_and_retries(validating):
     assert states["ApplyValidation"]["TimeoutSeconds"] == 100
     # A run that timed out is not repeated: it spends search credits.
     assert "States.Timeout" not in states["ValidateTechnical"]["Retry"][0]["ErrorEquals"]
-    assert definition["TimeoutSeconds"] == 3600
+    assert definition["TimeoutSeconds"] == 3600 + 7 * 24 * 3600
     fns = template.find_resources("AWS::Lambda::Function")
     validate_fn = next(f for lid, f in fns.items() if lid.startswith("InvokeValidationFn"))
     apply_fn = next(f for lid, f in fns.items() if lid.startswith("ApplyValidationFn"))
