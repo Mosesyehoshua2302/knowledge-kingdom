@@ -4,6 +4,7 @@ import { BuildProgress } from "../components/BuildProgress";
 import { CardList } from "../components/CardList";
 import { CardView } from "../components/CardView";
 import { FocusPanel } from "../components/FocusPicker";
+import { FocusStrip } from "../components/FocusStrip";
 import { SubmitBar } from "../components/SubmitTab";
 import { TabSummary } from "../components/TabSummary";
 import type { RecorderDeps } from "../audio/useRecorder";
@@ -131,6 +132,7 @@ export function Practice({
   ).length;
   return (
     <div className="practice">
+      <FocusStrip tab={tab} />
       {locked ? (
         <>
           <TabSummary
@@ -150,34 +152,36 @@ export function Practice({
             : " That was the last card in this tab."}
         </p>
       ) : null}
-      <div className="stage">
-        {card ? (
-          <CardView
-            key={card.card_id}
+      <div className="practice-body">
+        <div className="stage">
+          {card ? (
+            <CardView
+              key={card.card_id}
+              tab={tab}
+              card={card}
+              locked={locked}
+              recorderDeps={recorderDeps}
+            />
+          ) : (
+            <div className="state">
+              <p>
+                {data.cards.length === 0
+                  ? "There are no cards in this tab yet."
+                  : "You have answered every card in this tab. Pick any card below to record it again, or submit the tab."}
+              </p>
+            </div>
+          )}
+        </div>
+        <div className="recede">
+          <CardList
             tab={tab}
-            card={card}
-            locked={locked}
-            recorderDeps={recorderDeps}
+            cards={data.cards}
+            currentId={card?.card_id ?? null}
+            pendingIds={pendingIds}
+            mode={mode}
+            onPick={(id) => next(tab, id)}
           />
-        ) : (
-          <div className="state">
-            <p>
-              {data.cards.length === 0
-                ? "There are no cards in this tab yet."
-                : "You have answered every card in this tab. Pick any card below to record it again, or submit the tab."}
-            </p>
-          </div>
-        )}
-      </div>
-      <div className="recede">
-        <CardList
-          tab={tab}
-          cards={data.cards}
-          currentId={card?.card_id ?? null}
-          pendingIds={pendingIds}
-          mode={mode}
-          onPick={(id) => next(tab, id)}
-        />
+        </div>
       </div>
       {isPractising(data.status) && data.cards.length > 0 ? (
         <SubmitBar

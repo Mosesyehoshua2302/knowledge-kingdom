@@ -59,7 +59,7 @@ test("Learning mode: record again on a cleared card, then submit the tab", async
   await page.getByRole("button", { name: "Record again" }).click();
   await answerCurrent(page);
   await expect(feedback).toContainText("Cleared. Score 85");
-  const list = page.getByRole("region", { name: "All cards in this tab" });
+  const list = page.getByRole("region", { name: "Questions in this tab" });
   await expect(list).toContainText("Answered 2 times");
   await expect(
     page.getByRole("tab", { name: /Technical.*in progress, 1 of 3 answered/ }),

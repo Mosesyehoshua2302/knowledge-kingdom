@@ -212,6 +212,8 @@ export interface AppActions {
   declineRefresh(): void;
   /** Read the topics and the saved pick. `awaiting` shows the picker only while the build really waits. */
   loadFocus(mode: FocusState["mode"]): Promise<void>;
+  /** Read the saved pick and its topic labels for the focus strip, without opening anything. */
+  peekFocus(): Promise<void>;
   /** Open the Change focus dialog for the open session. */
   openChangeFocus(): Promise<void>;
   closeFocus(): void;
@@ -579,7 +581,19 @@ export function createAppStore(
       const out = await sendFocus(id, body);
       if (!out) return;
       set((s) => ({
-        focus: { ...s.focus, open: false, submitting: false, released: true },
+        focus: {
+          ...s.focus,
+          open: false,
+          submitting: false,
+          released: true,
+          // What the server now holds, so the focus strip shows it.
+          saved: "use_defaults" in body
+            ? perFocusTab(() => ({
+                topic_ids: [],
+                count: s.focus.limits.count,
+              }))
+            : structuredClone(s.focus.draft),
+        },
       }));
       markBuilding(FOCUS_TABS);
       get().pushToast(
@@ -629,6 +643,7 @@ export function createAppStore(
         await Promise.all([get().refreshAll(), get().loadGrades()]);
         if (sessionIs(id) && sessionAwaitsFocus(get().tabs))
           await get().loadFocus("awaiting");
+        else if (sessionIs(id)) await get().peekFocus();
       },
 
       startOnboarding() {
@@ -1090,6 +1105,29 @@ export function createAppStore(
         }));
       },
 
+      async peekFocus() {
+        const id = get().sessionId;
+        if (!id) return;
+        try {
+          const data = await api.getFocus(id);
+          // Only a pick that exists is shown. An open picker keeps its own draft.
+          if (!sessionIs(id) || data.status !== "chosen" || get().focus.open)
+            return;
+          const { limits, saved, topics } = readFocus(data);
+          set((s) => ({
+            focus: {
+              ...s.focus,
+              loaded: true,
+              topics,
+              saved,
+              draft: structuredClone(saved),
+              limits,
+            },
+          }));
+        } catch {
+          // The strip stays hidden. Change focus loads the pick again when opened.
+        }
+      },
       async openChangeFocus() {
         const id = get().sessionId;
         if (!id) return;

@@ -64,7 +64,7 @@ describe("Record again", () => {
   it("shows in the card list that a card was answered more than once", async () => {
     const twice = makeCard("c1", { status: "failed", answers: 2, evaluation: evaluation("c1", 30, "failed") });
     await renderPractice({ cards: [twice, makeCard("c2")] });
-    const list = screen.getByRole("region", { name: "All cards in this tab" });
+    const list = screen.getByRole("region", { name: "Questions in this tab" });
     expect(within(list).getByText(/Answered 2 times/)).toBeInTheDocument();
   });
 
@@ -200,7 +200,7 @@ describe("tab status markers", () => {
   it.each([
     [data({ status: "provisioning", progress: { percent: 45, step: "x", updated_at: null } }), "45%"],
     [data({ cards: [makeCard("a")] }), "Ready"],
-    [data({ status: "in_progress", cards: [makeCard("a", { status: "cleared" }), makeCard("b")] }), "1/2"],
+    [data({ status: "in_progress", cards: [makeCard("a", { status: "cleared" }), makeCard("b")] }), "1/2 answered"],
     [data({ status: "submitted" }), "Submitted"],
     [data({ status: "failed" }), "Failed"],
   ])("shows the right marker", (tab, text) => {
