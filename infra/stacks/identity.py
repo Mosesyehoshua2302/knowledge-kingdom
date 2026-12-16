@@ -84,9 +84,10 @@ class IdentityStack(cdk.Stack):
             )
             supported.append(cognito.UserPoolClientIdentityProvider.custom(p["name"]))
 
-        if not supported:
-            # No provider configured yet. Fall back to the pool's own sign-in so the client is valid.
-            supported = [cognito.UserPoolClientIdentityProvider.COGNITO]
+        if cfg.password_sign_in or not supported:
+            # Username and password stay available next to external providers unless turned off.
+            # With no provider configured it is the only way in, so the client stays valid.
+            supported.append(cognito.UserPoolClientIdentityProvider.COGNITO)
 
         self.client = self.user_pool.add_client(
             "WebClient",

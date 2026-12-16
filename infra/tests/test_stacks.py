@@ -93,12 +93,36 @@ def test_identity_providers_from_config():
     t.has_resource_properties("AWS::Cognito::UserPoolIdentityProvider", {"ProviderType": "SAML", "ProviderName": "Corp"})
     t.has_resource_properties(
         "AWS::Cognito::UserPoolClient",
-        {"SupportedIdentityProviders": Match.array_with(["Google", "Yahoo", "Corp"])},
+        {"SupportedIdentityProviders": Match.array_with(["Google", "Yahoo", "Corp", "COGNITO"])},
     )
     # Secrets come from Secrets Manager, never plain text.
     body = json.dumps(t.to_json())
     assert "resolve:secretsmanager:ic/google" in body
     assert "resolve:secretsmanager:ic/yahoo" in body
+
+
+def _client_providers(**ctx):
+    from aws_cdk.assertions import Template
+
+    stacks = build_app(make_app(**ctx), env=ENV, nag=False)
+    clients = Template.from_stack(stacks["identity"]).find_resources("AWS::Cognito::UserPoolClient")
+    (client,) = clients.values()
+    return client["Properties"]["SupportedIdentityProviders"]
+
+
+def test_google_sign_in_from_the_committed_config():
+    # cdk.json turns on Google and keeps username and password sign-in next to it.
+    providers = _client_providers()
+    assert "Google" in providers and "COGNITO" in providers
+
+
+def test_password_sign_in_can_be_turned_off_when_a_provider_exists():
+    google = {"client_id": "g-client", "secret_name": "ic/google"}
+    assert _client_providers(google=google, password_sign_in="false") == ["Google"]
+
+
+def test_password_sign_in_is_kept_when_no_provider_exists():
+    assert _client_providers(google={}, password_sign_in="false") == ["COGNITO"]
 
 
 # 3. Data (task 4.1)

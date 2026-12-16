@@ -44,6 +44,24 @@
     }
   },
   "Resources": {
+    "GoogleAF1E99FA": {
+      "Properties": {
+        "AttributeMapping": {
+          "email": "email"
+        },
+        "ProviderDetails": {
+          "authorize_scopes": "openid email profile",
+          "client_id": "907488845117-d5fhlkpkighemvi4ebnhbaio4eer9ugt.apps.googleusercontent.com",
+          "client_secret": "{{resolve:secretsmanager:interview-coach-prod/google-oauth-client-secret:SecretString:::}}"
+        },
+        "ProviderName": "Google",
+        "ProviderType": "Google",
+        "UserPoolId": {
+          "Ref": "UserPool6BA7E5F2"
+        }
+      },
+      "Type": "AWS::Cognito::UserPoolIdentityProvider"
+    },
     "UserPool6BA7E5F2": {
       "DeletionPolicy": "Retain",
       "Properties": {
@@ -105,6 +123,9 @@
       "Type": "AWS::Cognito::UserPoolDomain"
     },
     "UserPoolWebClient4C9370B0": {
+      "DependsOn": [
+        "GoogleAF1E99FA"
+      ],
       "Properties": {
         "AccessTokenValidity": 60,
         "AllowedOAuthFlows": [
@@ -128,6 +149,7 @@
         "PreventUserExistenceErrors": "ENABLED",
         "RefreshTokenValidity": 43200,
         "SupportedIdentityProviders": [
+          "Google",
           "COGNITO"
         ],
         "TokenValidityUnits": {
