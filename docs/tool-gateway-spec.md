@@ -68,7 +68,7 @@ Wire it into `stacks/__init__.py` after `security` and before `agents`, and pass
 New CDK context keys in `config.py` and `cdk.json`, with defaults that synth cleanly:
 
 - `technical_validation` (default `false`): turns the validation step on. It stays `false` until the Tavily key is in the secret (section 3.2).
-- `search_concurrency` (default 10).
+- `search_concurrency` (default 0, meaning no reserved concurrency). Lambda requires at least 10 executions to stay unreserved in the account, so a new account with the default concurrency limit of 10 cannot reserve any; the first deploy failed on this. Parallel searches are capped by the validation concurrency instead. Set a value above 0 only after raising the account quota.
 
 Outputs: `GatewayArn`, `GatewayIdentifier`, `GatewayUrl`, `TavilySecretArn`.
 
