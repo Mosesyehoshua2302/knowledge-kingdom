@@ -49,4 +49,5 @@ jobs:
             ordered by severity, and say plainly when there are none. Do not suggest style-only changes.
             Do not push commits.
           claude_args: |
+            --model claude-sonnet-4-6
             --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*),Read,Grep,Glob"
