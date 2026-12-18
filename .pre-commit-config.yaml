@@ -1,0 +1,106 @@
+# Install once: pre-commit install --hook-type pre-commit --hook-type pre-push
+# Run on everything: pre-commit run --all-files
+#
+# Commit hooks are fast and mirror the cheap CI checks. Pre-push hooks run the
+# test suites that CI runs, so a push does not fail on something found locally.
+
+default_install_hook_types: [pre-commit, pre-push]
+
+exclude: |
+  (?x)^(
+    frontend/dist/|
+    frontend/test-results/|
+    frontend/playwright-report/|
+    frontend/package-lock\.json$|
+    infra/cdk\.out/|
+    infra/tests/snapshots/
+  )
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-merge-conflict
+      - id: check-yaml
+        args: [--allow-multiple-documents]
+        exclude: ^\.github/workflows/  # CloudFormation-style and Actions expressions are checked by CI
+      - id: check-json
+        exclude: tsconfig.*\.json$
+      - id: check-added-large-files
+        args: [--maxkb=500]
+      - id: detect-private-key
+      - id: detect-aws-credentials
+        args: [--allow-missing-credentials]
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+      - id: mixed-line-ending
+        args: [--fix=lf]
+
+  # Secret scan. The repo is private today, but keys in history are hard to remove.
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.21.2
+    hooks:
+      - id: gitleaks
+
+  - repo: local
+    hooks:
+      # Frontend: same checks as the `frontend` CI job, minus the slow ones.
+      - id: frontend-lint
+        name: frontend lint
+        entry: npm --prefix frontend run lint --silent
+        language: system
+        files: ^frontend/.*\.(ts|tsx|js|jsx|mjs)$
+        pass_filenames: false
+
+      - id: frontend-typecheck
+        name: frontend typecheck
+        entry: npm --prefix frontend run typecheck --silent
+        language: system
+        files: ^frontend/.*\.(ts|tsx|json)$
+        pass_filenames: false
+
+      # Fails when frontend/src types are stale against agents/shared/schemas.
+      - id: frontend-generated-types
+        name: generated types are current
+        entry: npm --prefix frontend run check:types --silent
+        language: system
+        files: ^(agents/shared/schemas/|frontend/scripts/gen-types\.mjs|frontend/src/.*types)
+        pass_filenames: false
+
+      # Snapshots must be refreshed on purpose (UPDATE_SNAPSHOTS=1), never by hand.
+      - id: no-hand-edited-snapshots
+        name: infra snapshots change with their stack
+        entry: >-
+          bash -c 'if git diff --cached --name-only | grep -q "^infra/tests/snapshots/" &&
+          ! git diff --cached --name-only | grep -q "^infra/\(stacks/\|config\.py\|cdk\.json\|app\.py\)";
+          then echo "Snapshot changed without a stack or config change."; exit 1; fi'
+        language: system
+        always_run: true
+        pass_filenames: false
+
+      # Pre-push: the same suites CI runs.
+      - id: services-tests
+        name: services and agents tests
+        entry: services/.venv/bin/python -m pytest -q
+        language: system
+        stages: [pre-push]
+        pass_filenames: false
+        always_run: true
+
+      - id: infra-tests
+        name: infra tests
+        entry: bash -c 'cd infra && .venv/bin/python -m pytest -q'
+        language: system
+        stages: [pre-push]
+        pass_filenames: false
+        files: ^infra/
+        always_run: false
+
+      - id: frontend-unit-tests
+        name: frontend unit tests
+        entry: npm --prefix frontend test --silent
+        language: system
+        stages: [pre-push]
+        pass_filenames: false
+        files: ^frontend/
